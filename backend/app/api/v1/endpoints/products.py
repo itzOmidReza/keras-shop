@@ -232,7 +232,10 @@ async def list_products(
         count_stmt = count_stmt.where(Product.division == division)
 
     if category and category != "all":
-        cat_filter = or_(Category.slug == category, Product.category_id == category)
+        if _is_valid_uuid(category):
+            cat_filter = or_(Category.slug == category, Product.category_id == uuid.UUID(str(category)))
+        else:
+            cat_filter = Category.slug == category
         stmt = stmt.join(Product.category, isouter=True).where(cat_filter)
         count_stmt = count_stmt.join(Product.category, isouter=True).where(cat_filter)
 

@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +17,8 @@ from app.models.user import User
 from app.models.otp import OTPCode
 from app.models.enums import UserRole
 from app.services.sms import sms_service
+
+logger = logging.getLogger("sage.auth")
 
 OTP_EXPIRY_MINUTES = 2
 COOLDOWN_SECONDS = 120
@@ -72,8 +75,22 @@ class AuthService:
         db.add(new_otp)
         await db.commit()
 
-        if settings.FARAZSMS_API_KEY and not is_dev:
-            await sms_service.send_otp(phone, otp)
+        if not is_dev:
+            if not settings.FARAZSMS_API_KEY:
+                logger.error(f"❌ FARAZSMS_API_KEY is not configured! Cannot send SMS to {phone}")
+                raise DomainException(
+                    message="سامانه ارسال پیامک در سرور پیکربندی نشده است. لطفاً تنظیمات پیامک را بررسی کنید.",
+                    code="SMS_NOT_CONFIGURED",
+                    status_code=500,
+                )
+            sent = await sms_service.send_otp(phone, otp)
+            if not sent:
+                logger.error(f"❌ Failed to send SMS to {phone}")
+                raise DomainException(
+                    message="خطا در ارسال پیامک تأیید. لطفاً دقایقی دیگر مجدداً تلاش کنید.",
+                    code="SMS_SEND_FAILED",
+                    status_code=502,
+                )
 
         return otp
 
