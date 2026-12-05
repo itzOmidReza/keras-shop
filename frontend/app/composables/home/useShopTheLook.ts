@@ -4,9 +4,8 @@ import type { LookItem, OutfitLook, StyleLookbook } from '~/types/domain'
 
 export type { LookItem, OutfitLook }
 
-export const sharedLookbooks = ref<StyleLookbook[]>([])
-
 export function useShopTheLook() {
+  const sharedLookbooks = useState<StyleLookbook[]>('shared_lookbooks', () => [])
   const cartStore = useCartStore()
   const selectedSizes = reactive<Record<string | number, string>>({})
   const activeHotspotId = ref<string | number | null>(null)

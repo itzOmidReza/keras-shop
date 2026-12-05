@@ -19,6 +19,7 @@ import {
   X,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 
 const props = defineProps<{
   open: boolean
@@ -109,7 +110,7 @@ const handleVerifyOtp = async () => {
     emit('update:open', false)
     emit('success')
   } else {
-    otpError.value = 'کد وارد شده صحیح نمی‌باشد.'
+    otpError.value = authStore.lastAuthError || 'کد وارد شده صحیح نمی‌باشد.'
   }
 }
 
@@ -140,8 +141,7 @@ const handleResendOtp = async () => {
     startTimer()
     toast.info('کد تایید مجدداً ارسال گردید.')
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string } }
-    otpError.value = fetchErr?.data?.statusMessage || 'خطا در ارسال مجدد کد تایید.'
+    otpError.value = extractApiErrorMessage(err, 'خطا در ارسال مجدد کد تایید.')
   }
 }
 </script>

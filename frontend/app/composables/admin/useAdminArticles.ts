@@ -1,6 +1,7 @@
 // frontend/app/composables/admin/useAdminArticles.ts
 import { toast } from 'vue-sonner'
-import { sharedJournalArticles } from '~/composables/journal/useJournalArticles'
+import { useJournalArticlesState } from '~/composables/journal/useJournalArticles'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type { JournalArticle, ArticleCategory, LinkedGarment } from '~/types/domain'
 
 export const ADMIN_ARTICLE_CATEGORIES: { id: ArticleCategory; label: string }[] = [
@@ -36,31 +37,41 @@ export const PRESET_ARTICLE_COVERS = [
   },
 ]
 
-let pendingArticlesFetch: Promise<void> | null = null
+const pendingArticlesFetchMap = new WeakMap<object, Promise<void>>()
 
 export function useAdminArticles() {
-  const searchQuery = ref('')
-  const selectedCategory = ref<string>('all')
-  const selectedStatus = ref<'all' | 'published' | 'draft'>('all')
+  const nuxtApp = useNuxtApp()
+  const authStore = useAuthStore()
+  const sharedJournalArticles = useJournalArticlesState()
+  const searchQuery = useState<string>('admin_articles_search', () => '')
+  const selectedCategory = useState<string>('admin_articles_category', () => 'all')
+  const selectedStatus = useState<'all' | 'published' | 'draft'>('admin_articles_status', () => 'all')
 
   const fetchArticles = async (force = false) => {
     if (sharedJournalArticles.value.length > 0 && !force) return
-    if (pendingArticlesFetch && !force) return pendingArticlesFetch
+    const existingFetch = pendingArticlesFetchMap.get(nuxtApp)
+    if (existingFetch && !force) return existingFetch
 
-    pendingArticlesFetch = (async () => {
+    const fetchPromise = (async () => {
       try {
-        const data = await $fetch<JournalArticle[]>('/api/articles')
+        const data = await $fetch<JournalArticle[]>('/api/articles', {
+          headers: authStore.getAuthHeaders(),
+        })
         if (Array.isArray(data)) {
           sharedJournalArticles.value = data
         }
       } catch (err) {
         console.error('Failed to fetch admin articles from API:', err)
-      } finally {
-        pendingArticlesFetch = null
+        toast.error(extractApiErrorMessage(err, 'خطا در دریافت لیست مقالات.'))
       }
     })()
 
-    return pendingArticlesFetch
+    pendingArticlesFetchMap.set(nuxtApp, fetchPromise)
+    return fetchPromise.finally(() => {
+      if (pendingArticlesFetchMap.get(nuxtApp) === fetchPromise) {
+        pendingArticlesFetchMap.delete(nuxtApp)
+      }
+    })
   }
 
   const filteredArticles = computed(() => {
@@ -122,6 +133,7 @@ export function useAdminArticles() {
     try {
       const created = await $fetch<JournalArticle>('/api/articles', {
         method: 'POST',
+        headers: authStore.getAuthHeaders(),
         body: payload,
       })
       sharedJournalArticles.value.unshift(created)
@@ -134,7 +146,7 @@ export function useAdminArticles() {
       return created
     } catch (err) {
       console.error('Failed to create article:', err)
-      toast.error('خطا در ثبت مقاله در سرور.')
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت مقاله در سرور.'))
       throw err
     }
   }
@@ -159,6 +171,7 @@ export function useAdminArticles() {
     try {
       const updated = await $fetch<JournalArticle>(`/api/articles/${id}`, {
         method: 'PUT',
+        headers: authStore.getAuthHeaders(),
         body: payload,
       })
       const index = sharedJournalArticles.value.findIndex(a => String(a.id) === String(id))
@@ -170,14 +183,17 @@ export function useAdminArticles() {
       return true
     } catch (err) {
       console.error('Failed to update article:', err)
-      toast.error('خطا در ذخیره‌سازی تغییرات مقاله.')
+      toast.error(extractApiErrorMessage(err, 'خطا در ذخیره‌سازی تغییرات مقاله.'))
       return false
     }
   }
 
   const deleteArticle = async (id: number | string): Promise<boolean> => {
     try {
-      await $fetch(`/api/articles/${id}`, { method: 'DELETE' })
+      await $fetch(`/api/articles/${id}`, {
+        method: 'DELETE',
+        headers: authStore.getAuthHeaders(),
+      })
       const index = sharedJournalArticles.value.findIndex(a => String(a.id) === String(id))
       if (index !== -1) {
         const deleted = sharedJournalArticles.value.splice(index, 1)[0]
@@ -189,7 +205,7 @@ export function useAdminArticles() {
       return true
     } catch (err) {
       console.error('Failed to delete article:', err)
-      toast.error('خطا در حذف مقاله.')
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف مقاله.'))
       return false
     }
   }
@@ -202,6 +218,7 @@ export function useAdminArticles() {
     try {
       await $fetch(`/api/articles/${id}`, {
         method: 'PUT',
+        headers: authStore.getAuthHeaders(),
         body: { status: nextStatus },
       })
       article.status = nextStatus
@@ -214,7 +231,7 @@ export function useAdminArticles() {
       return true
     } catch (err) {
       console.error('Failed to toggle article status:', err)
-      toast.error('خطا در تغییر وضعیت انتشار مقاله.')
+      toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت انتشار مقاله.'))
       return false
     }
   }

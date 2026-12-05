@@ -1,8 +1,10 @@
 // app/composables/admin/useAdminReviews.ts
 import type { ProductReview, ReviewStatus } from '~/types/domain'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import { toast } from 'vue-sonner'
 
 export function useAdminReviews() {
+  const authStore = useAuthStore()
   const reviews = useState<ProductReview[]>('admin_reviews_list', () => [])
   const activeTabFilter = useState<'all' | ReviewStatus>('admin_reviews_tab', () => 'all')
   const searchQuery = useState<string>('admin_reviews_search', () => '')
@@ -57,13 +59,14 @@ export function useAdminReviews() {
 
     try {
       isLoading.value = true
-      const data = await $fetch<ProductReview[] | { reviews: ProductReview[] }>('/api/reviews')
+      const data = await $fetch<ProductReview[] | { reviews: ProductReview[] }>('/api/reviews', {
+        headers: authStore.getAuthHeaders(),
+      })
       const items = Array.isArray(data) ? data : (data?.reviews || [])
       reviews.value = items
       isInitialized.value = true
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'خطا در واکشی نظرات'
-      toast.error(msg)
+      toast.error(extractApiErrorMessage(err, 'خطا در واکشی نظرات'))
     } finally {
       isLoading.value = false
     }
@@ -73,6 +76,7 @@ export function useAdminReviews() {
     try {
       await $fetch(`/api/reviews/${id}/status`, {
         method: 'PUT',
+        headers: authStore.getAuthHeaders(),
         body: { status: 'approved' },
       })
 
@@ -83,8 +87,7 @@ export function useAdminReviews() {
 
       toast.success('دیدگاه با موفقیت تایید و در ویترین فروشگاه منتشر شد.')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'خطا در تایید دیدگاه'
-      toast.error(msg)
+      toast.error(extractApiErrorMessage(err, 'خطا در تایید دیدگاه'))
     }
   }
 
@@ -92,6 +95,7 @@ export function useAdminReviews() {
     try {
       await $fetch(`/api/reviews/${id}/status`, {
         method: 'PUT',
+        headers: authStore.getAuthHeaders(),
         body: { status: 'rejected' },
       })
 
@@ -102,8 +106,7 @@ export function useAdminReviews() {
 
       toast.info('دیدگاه رد شد و از ویترین مخفی گردید.')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'خطا در رد دیدگاه'
-      toast.error(msg)
+      toast.error(extractApiErrorMessage(err, 'خطا در رد دیدگاه'))
     }
   }
 
@@ -117,6 +120,7 @@ export function useAdminReviews() {
     try {
       const data = await $fetch<{ success: boolean; review: ProductReview }>(`/api/reviews/${id}/reply`, {
         method: 'POST',
+        headers: authStore.getAuthHeaders(),
         body: { replyText: text },
       })
 
@@ -127,8 +131,7 @@ export function useAdminReviews() {
 
       toast.success('پاسخ رسمی آتلیه با موفقیت ثبت و پیوست شد.')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'خطا در ثبت پاسخ'
-      toast.error(msg)
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت پاسخ'))
     }
   }
 
@@ -136,13 +139,13 @@ export function useAdminReviews() {
     try {
       await $fetch(`/api/reviews/${id}`, {
         method: 'DELETE',
+        headers: authStore.getAuthHeaders(),
       })
 
       reviews.value = reviews.value.filter((r) => String(r.id) !== String(id))
       toast.success('دیدگاه با موفقیت حذف شد.')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'خطا در حذف دیدگاه'
-      toast.error(msg)
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف دیدگاه'))
     }
   }
 

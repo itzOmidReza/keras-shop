@@ -1,68 +1,10 @@
 // frontend/app/composables/admin/useAdminLookbooks.ts
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type { StyleLookbook } from '~/types/domain'
 
-export const sharedAdminLookbooks = ref<StyleLookbook[]>([])
-
-type ApiErrorStructure = {
-  message?: string
-  detail?: string | Array<{ loc?: Array<string | number>; msg?: string }>
-  error?: {
-    message?: string
-    detail?: string
-    code?: string
-  }
-} | string
-
-function extractApiErrorMessage(err: unknown, fallback: string): string {
-  if (!err || typeof err !== 'object') return fallback
-  const anyErr = err as { data?: ApiErrorStructure; response?: { _data?: ApiErrorStructure }; message?: string }
-  const data = anyErr.data || anyErr.response?._data
-
-  if (data) {
-    if (typeof data === 'string' && data.trim()) {
-      return data.trim()
-    }
-    if (typeof data === 'object') {
-      if (data.error && typeof data.error === 'object') {
-        if (typeof data.error.message === 'string' && data.error.message.trim()) {
-          return data.error.message.trim()
-        }
-        if (typeof data.error.detail === 'string' && data.error.detail.trim()) {
-          return data.error.detail.trim()
-        }
-      }
-      if (typeof data.message === 'string' && data.message.trim()) {
-        return data.message.trim()
-      }
-      if (typeof data.detail === 'string' && data.detail.trim()) {
-        return data.detail.trim()
-      }
-      if (Array.isArray(data.detail)) {
-        const msgs = data.detail.map((item) => {
-          if (typeof item === 'string') return item
-          const field = Array.isArray(item.loc)
-            ? item.loc.filter(p => p !== 'body').join(' > ')
-            : ''
-          const msg = item.msg || ''
-          return field ? `${field}: ${msg}` : msg
-        }).filter(Boolean)
-
-        if (msgs.length > 0) {
-          return msgs.join(' — ')
-        }
-      }
-    }
-  }
-
-  if (typeof anyErr.message === 'string' && anyErr.message.trim()) {
-    return anyErr.message.trim()
-  }
-
-  return fallback
-}
-
 export function useAdminLookbooks() {
+  const sharedAdminLookbooks = useState<StyleLookbook[]>('admin_lookbooks_list', () => [])
   const authStore = useAuthStore()
   const searchQuery = ref('')
   const selectedStatus = ref<'all' | 'active' | 'inactive'>('all')
@@ -80,7 +22,7 @@ export function useAdminLookbooks() {
       }
     } catch (err) {
       console.error('Failed to fetch admin lookbooks:', err)
-      toast.error('خطا در دریافت لیست ست‌ها و استایل‌ها.')
+      toast.error(extractApiErrorMessage(err, 'خطا در دریافت لیست ست‌ها و استایل‌ها.'))
     } finally {
       isLoading.value = false
     }
@@ -260,7 +202,7 @@ export function useAdminLookbooks() {
       return true
     } catch (err) {
       console.error(`Failed to toggle status for lookbook ${id}:`, err)
-      toast.error('خطا در تغییر وضعیت ست.')
+      toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت ست.'))
       return false
     }
   }
@@ -280,4 +222,3 @@ export function useAdminLookbooks() {
     toggleLookbookStatus,
   }
 }
-

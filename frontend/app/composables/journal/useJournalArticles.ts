@@ -11,10 +11,11 @@ export const JOURNAL_CATEGORIES = [
 
 export type JournalCategoryTab = typeof JOURNAL_CATEGORIES[number]['id']
 
-// حالت اشتراکی مشترک میان ویترین ژورنال و پنل مدیریت
-export const sharedJournalArticles = ref<JournalArticle[]>([])
+export const useJournalArticlesState = () =>
+  useState<JournalArticle[]>('shared_journal_articles', () => [])
 
 export function useJournalArticles() {
+  const sharedJournalArticles = useJournalArticlesState()
   const activeCategory = ref<JournalCategoryTab>('all')
   const searchQuery = ref('')
   const newsletterEmail = ref('')

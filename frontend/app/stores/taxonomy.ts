@@ -1,5 +1,6 @@
 // app/stores/taxonomy.ts
 import { defineStore } from 'pinia'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type {
   StoreTaxonomy,
   TaxonomyDomain,
@@ -61,6 +62,7 @@ export const defaultStoreTaxonomy: StoreTaxonomy = {
 }
 
 export const useTaxonomyStore = defineStore('taxonomy', () => {
+  const authStore = useAuthStore()
   const taxonomy = ref<StoreTaxonomy>(JSON.parse(JSON.stringify(defaultStoreTaxonomy)))
   const isLoading = ref(false)
   const isSaving = ref(false)
@@ -115,6 +117,7 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         `/api/taxonomy/${domain}`,
         {
           method: 'POST',
+          headers: authStore.getAuthHeaders(),
           body: payload,
         },
       )
@@ -144,6 +147,7 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         `/api/taxonomy/${domain}/${id}`,
         {
           method: 'PUT',
+          headers: authStore.getAuthHeaders(),
           body: payload,
         },
       )
@@ -173,6 +177,7 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         `/api/taxonomy/${domain}/${id}`,
         {
           method: 'DELETE',
+          headers: authStore.getAuthHeaders(),
         },
       )
       if (res?.taxonomy) {
@@ -186,9 +191,7 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
       }
       return true
     } catch (err: unknown) {
-      const statusMsg = (err as { data?: { statusMessage?: string } })?.data?.statusMessage ||
-        (err as { statusMessage?: string })?.statusMessage ||
-        (err instanceof Error ? err.message : 'خطا در حذف مورد از سرور')
+      const statusMsg = extractApiErrorMessage(err, 'خطا در حذف مورد از سرور')
       throw new Error(statusMsg, { cause: err })
     } finally {
       isSaving.value = false

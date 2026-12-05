@@ -1,4 +1,5 @@
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 
 export interface UseAuthFlowOptions {
   onSuccess?: () => void
@@ -85,8 +86,7 @@ export function useAuthFlow(options: UseAuthFlowOptions = {}) {
       otpError.value = ''
       startTimer()
     } catch (err: unknown) {
-      const fetchErr = err as { data?: { statusMessage?: string } }
-      phoneError.value = fetchErr?.data?.statusMessage || 'خطا در ارسال کد تایید.'
+      phoneError.value = extractApiErrorMessage(err, 'خطا در ارسال کد تایید.')
     }
   }
 
@@ -110,7 +110,7 @@ export function useAuthFlow(options: UseAuthFlowOptions = {}) {
         navigateTo(options.redirectUrl)
       }
     } else {
-      otpError.value = 'کد تایید وارد شده نادرست یا منقضی است.'
+      otpError.value = authStore.lastAuthError || 'کد تایید وارد شده نادرست یا منقضی است.'
     }
   }
 
@@ -123,8 +123,7 @@ export function useAuthFlow(options: UseAuthFlowOptions = {}) {
       otpCode.value = ''
       startTimer()
     } catch (err: unknown) {
-      const fetchErr = err as { data?: { statusMessage?: string } }
-      otpError.value = fetchErr?.data?.statusMessage || 'خطا در ارسال مجدد کد تایید.'
+      otpError.value = extractApiErrorMessage(err, 'خطا در ارسال مجدد کد تایید.')
     }
   }
 

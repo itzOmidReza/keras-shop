@@ -1,5 +1,6 @@
 // frontend/app/composables/admin/useAdminOrders.ts
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type {
   TrackOrderResponse,
   OrderStatus,
@@ -13,48 +14,21 @@ import {
 
 export type AdminOrderStatusTab = 'all' | 'processing' | 'shipped' | 'delivered' | 'archived'
 
-// لیست مشترک سفارش‌ها
-const ordersList = ref<TrackOrderResponse[]>([])
+interface AdminOrdersRuntime {
+  requestId: number
+  debounceTimer: ReturnType<typeof setTimeout> | null
+}
 
-// وضعیت‌های فیلتر و صفحه‌بندی
-const activeStatusTab = ref<AdminOrderStatusTab>('all')
-const searchQuery = ref('')
-const debouncedSearch = ref('')
-const carrierFilter = ref<string>('all')
-const currentPage = ref(1)
-const pageSize = ref(10)
-const totalOrders = ref(0)
-const totalPages = ref(1)
-const isLoading = ref(false)
+const adminOrdersRuntimeMap = new WeakMap<object, AdminOrdersRuntime>()
 
-// شمارنده‌های تجمیعی وضعیت‌ها
-const counts = ref<OrderStatusCounts>({
-  all: 0,
-  processing: 0,
-  shipped: 0,
-  delivered: 0,
-  archived: 0,
-})
-
-// دراور و مودال‌ها
-const isDetailDrawerOpen = ref(false)
-const selectedOrderForDetail = ref<TrackOrderResponse | null>(null)
-
-const isPackingSlipOpen = ref(false)
-const selectedOrderForPackingSlip = ref<TrackOrderResponse | null>(null)
-
-const isBarcodeModalOpen = ref(false)
-const selectedOrderForBarcode = ref<TrackOrderResponse | null>(null)
-
-const isManualOrderModalOpen = ref(false)
-
-// استعلام زنده وضعیت پستی
-const isInquiring = ref(false)
-const activeInquiryResult = ref<CarrierInquiryResult | null>(null)
-
-// ردیابی ترتیب درخواست‌ها برای جلوگیری از تداخل (Data Fetching De-duplication)
-let currentRequestId = 0
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
+function getAdminOrdersRuntime(nuxtApp: object): AdminOrdersRuntime {
+  let runtime = adminOrdersRuntimeMap.get(nuxtApp)
+  if (!runtime) {
+    runtime = { requestId: 0, debounceTimer: null }
+    adminOrdersRuntimeMap.set(nuxtApp, runtime)
+  }
+  return runtime
+}
 
 export interface UseAdminOrdersOptions {
   syncWithRoute?: boolean
@@ -62,12 +36,54 @@ export interface UseAdminOrdersOptions {
 
 export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   const { syncWithRoute = false } = options
+  const nuxtApp = useNuxtApp()
+  const authStore = useAuthStore()
   const route = useRoute()
   const router = useRouter()
+  const runtime = getAdminOrdersRuntime(nuxtApp)
+
+  // لیست مشترک سفارش‌ها در سطح نشست Nuxt
+  const ordersList = useState<TrackOrderResponse[]>('admin_orders_list', () => [])
+
+  // وضعیت‌های فیلتر و صفحه‌بندی
+  const activeStatusTab = useState<AdminOrderStatusTab>('admin_orders_status_tab', () => 'all')
+  const searchQuery = useState<string>('admin_orders_search_query', () => '')
+  const debouncedSearch = useState<string>('admin_orders_debounced_search', () => '')
+  const carrierFilter = useState<string>('admin_orders_carrier_filter', () => 'all')
+  const currentPage = useState<number>('admin_orders_current_page', () => 1)
+  const pageSize = useState<number>('admin_orders_page_size', () => 10)
+  const totalOrders = useState<number>('admin_orders_total', () => 0)
+  const totalPages = useState<number>('admin_orders_total_pages', () => 1)
+  const isLoading = useState<boolean>('admin_orders_loading', () => false)
+
+  // شمارنده‌های تجمیعی وضعیت‌ها
+  const counts = useState<OrderStatusCounts>('admin_orders_counts', () => ({
+    all: 0,
+    processing: 0,
+    shipped: 0,
+    delivered: 0,
+    archived: 0,
+  }))
+
+  // دراور و مودال‌ها
+  const isDetailDrawerOpen = useState<boolean>('admin_orders_detail_open', () => false)
+  const selectedOrderForDetail = useState<TrackOrderResponse | null>('admin_orders_detail_item', () => null)
+
+  const isPackingSlipOpen = useState<boolean>('admin_orders_packing_open', () => false)
+  const selectedOrderForPackingSlip = useState<TrackOrderResponse | null>('admin_orders_packing_item', () => null)
+
+  const isBarcodeModalOpen = useState<boolean>('admin_orders_barcode_open', () => false)
+  const selectedOrderForBarcode = useState<TrackOrderResponse | null>('admin_orders_barcode_item', () => null)
+
+  const isManualOrderModalOpen = useState<boolean>('admin_orders_manual_open', () => false)
+
+  // استعلام زنده وضعیت پستی
+  const isInquiring = useState<boolean>('admin_orders_inquiring', () => false)
+  const activeInquiryResult = useState<CarrierInquiryResult | null>('admin_orders_inquiry_result', () => null)
 
   // بارگذاری داده‌ها از اندپوینت سرور
   const fetchOrders = async () => {
-    const reqId = ++currentRequestId
+    const reqId = ++runtime.requestId
     isLoading.value = true
 
     try {
@@ -85,10 +101,13 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
         params.search = debouncedSearch.value.trim()
       }
 
-      const res = await $fetch<PaginatedOrdersResponse>('/api/orders', { params })
+      const res = await $fetch<PaginatedOrdersResponse>('/api/orders', {
+        params,
+        headers: authStore.getAuthHeaders(),
+      })
 
       // اگر در حین فراخوانی، درخواست جدیدتری ارسال شده بود، درخواست قبلی دور ریخته می‌شود
-      if (reqId !== currentRequestId) return
+      if (reqId !== runtime.requestId) return
 
       if (res && Array.isArray(res.items)) {
         ordersList.value = res.items
@@ -105,12 +124,13 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
         }
       }
     } catch (err) {
-      if (reqId !== currentRequestId) return
+      if (reqId !== runtime.requestId) return
       console.error('Failed to fetch admin orders from API:', err)
       // در صورت بروز خطا از آرایه خالی استفاده می‌شود
       ordersList.value = []
+      toast.error(extractApiErrorMessage(err, 'خطا در دریافت لیست سفارش‌ها از سرور.'))
     } finally {
-      if (reqId === currentRequestId) {
+      if (reqId === runtime.requestId) {
         isLoading.value = false
       }
     }
@@ -170,8 +190,8 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
 
     // ۲. ناظر دیبانس ۳۰۰ میلی‌ثانیه‌ای فیلد جست‌وجو (Debounced Search)
     watch(searchQuery, (newVal) => {
-      if (debounceTimer) clearTimeout(debounceTimer)
-      debounceTimer = setTimeout(() => {
+      if (runtime.debounceTimer) clearTimeout(runtime.debounceTimer)
+      runtime.debounceTimer = setTimeout(() => {
         debouncedSearch.value = newVal
       }, 300)
     })
@@ -211,9 +231,9 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       })
 
       onUnmounted(() => {
-        if (debounceTimer) {
-          clearTimeout(debounceTimer)
-          debounceTimer = null
+        if (runtime.debounceTimer) {
+          clearTimeout(runtime.debounceTimer)
+          runtime.debounceTimer = null
         }
       })
     } else {
@@ -276,6 +296,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     try {
       await $fetch(`/api/orders/${orderNumber}/status`, {
         method: 'PATCH',
+        headers: authStore.getAuthHeaders(),
         body: {
           status: newStatus,
           customNote,
@@ -294,7 +315,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
         order.status = prevStatus
         order.statusLabel = prevStatusLabel || ''
       }
-      toast.error('خطا در به‌روزرسانی وضعیت در سرور.')
+      toast.error(extractApiErrorMessage(err, 'خطا در به‌روزرسانی وضعیت در سرور.'))
       return false
     }
   }
@@ -358,6 +379,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     try {
       await $fetch(`/api/orders/${orderNumber}/tracking`, {
         method: 'PATCH',
+        headers: authStore.getAuthHeaders(),
         body: {
           trackingCode: trackingCode.trim(),
           carrier: carrierName || order?.carrier || 'شرکت ملی پست (پیشتاز)',
@@ -368,7 +390,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       return true
     } catch (err) {
       console.error('Failed to set tracking code on server:', err)
-      toast.error('خطا در ثبت کد رهگیری مرسوله در سرور.')
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت کد رهگیری مرسوله در سرور.'))
       return false
     }
   }
@@ -518,6 +540,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     try {
       const created = await $fetch<TrackOrderResponse>('/api/orders/manual', {
         method: 'POST',
+        headers: authStore.getAuthHeaders(),
         body: payload,
       })
 
@@ -532,7 +555,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       return created
     } catch (err) {
       console.error('Failed to create manual order on backend:', err)
-      toast.error('خطا در ثبت سفارش دستی. لطفاً مجدداً تلاش کنید.')
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت سفارش دستی. لطفاً مجدداً تلاش کنید.'))
       return null
     }
   }

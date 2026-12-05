@@ -1,5 +1,6 @@
 // frontend/app/composables/ops/useAdminProducts.ts
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type { ProductDetail, ProductSeason, Variant } from '~/types/domain'
 
 export interface AdminProductVariant {
@@ -9,6 +10,12 @@ export interface AdminProductVariant {
   size: string
   stock: number
   sku: string
+}
+
+export interface AdminProductMeta {
+  adminId: string
+  variantIdsBySku: Record<string, string>
+  variantIdsByColorSize: Record<string, string>
 }
 
 export const PRESET_COLORS = [
@@ -53,21 +60,22 @@ export interface AdminProductForm {
   isPublished: boolean
 }
 
-// لیست مشترک محصولات در کل ادمین
-const productsList = ref<ProductDetail[]>([])
-const adminProductMetaBySlug = new Map<string, {
-  adminId: string
-  variantIdsBySku: Map<string, string>
-  variantIdsByColorSize: Map<string, string>
-}>()
-let pendingProductsFetch: Promise<void> | null = null
-
-const searchQuery = ref('')
-const selectedCategory = ref('all')
-const isDeletingId = ref<number | null>(null)
+const pendingProductsFetchMap = new WeakMap<object, Promise<void>>()
 
 export function useAdminProducts() {
+  const nuxtApp = useNuxtApp()
   const authStore = useAuthStore()
+
+  // لیست مشترک محصولات و متادیتا در سطح نشست Nuxt (بدون نشت بین درخواست‌های SSR)
+  const productsList = useState<ProductDetail[]>('admin_products_list', () => [])
+  const adminProductMetaBySlug = useState<Record<string, AdminProductMeta>>(
+    'admin_products_meta_by_slug',
+    () => ({}),
+  )
+
+  const searchQuery = useState<string>('admin_products_search', () => '')
+  const selectedCategory = useState<string>('admin_products_category', () => 'all')
+  const isDeletingId = useState<number | null>('admin_products_deleting_id', () => null)
 
   const enrichAdminMeta = async () => {
     try {
@@ -91,27 +99,29 @@ export function useAdminProducts() {
         (adminRes?.items || []).map((item) => [item.slug, item]),
       )
 
+      const updatedMeta: Record<string, AdminProductMeta> = { ...adminProductMetaBySlug.value }
       for (const [slug, item] of adminBySlug.entries()) {
-        const variantIdsBySku = new Map<string, string>()
-        const variantIdsByColorSize = new Map<string, string>()
+        const variantIdsBySku: Record<string, string> = {}
+        const variantIdsByColorSize: Record<string, string> = {}
         for (const av of item.variants || []) {
           if (av.id) {
             if (av.sku) {
-              variantIdsBySku.set(av.sku, av.id)
+              variantIdsBySku[av.sku] = av.id
             }
             const attrColor = av.attributes?.color || ''
             const attrSize = av.attributes?.size || ''
             if (attrColor || attrSize) {
-              variantIdsByColorSize.set(`${attrColor}__${attrSize}`, av.id)
+              variantIdsByColorSize[`${attrColor}__${attrSize}`] = av.id
             }
           }
         }
-        adminProductMetaBySlug.set(slug, {
+        updatedMeta[slug] = {
           adminId: item.id,
           variantIdsBySku,
           variantIdsByColorSize,
-        })
+        }
       }
+      adminProductMetaBySlug.value = updatedMeta
 
       return adminBySlug
     } catch (err) {
@@ -134,12 +144,14 @@ export function useAdminProducts() {
       (p) => !p.variants || p.variants.length === 0,
     )
     if (productsList.value.length > 0 && !needsVariantHydration && !force) return
-    if (pendingProductsFetch && !force) return pendingProductsFetch
+    const existingFetch = pendingProductsFetchMap.get(nuxtApp)
+    if (existingFetch && !force) return existingFetch
 
-    pendingProductsFetch = (async () => {
+    const fetchPromise = (async () => {
       try {
+        const headers = authStore.getAuthHeaders()
         const [data, adminBySlug] = await Promise.all([
-          $fetch<ProductDetail[]>('/api/products'),
+          $fetch<ProductDetail[]>('/api/products', { headers }),
           enrichAdminMeta(),
         ])
 
@@ -168,7 +180,9 @@ export function useAdminProducts() {
           // Fallback: برای محصولاتی که از اندپوینت ادمین پر نشدند، جزئیات عمومی را موازی واکشی می‌کنیم
           if (missingDetailProducts.length > 0) {
             const detailResults = await Promise.allSettled(
-              missingDetailProducts.map((p) => $fetch<ProductDetail>(`/api/products/${p.slug}`)),
+              missingDetailProducts.map((p) =>
+                $fetch<ProductDetail>(`/api/products/${p.slug}`, { headers }),
+              ),
             )
             detailResults.forEach((res, idx) => {
               if (res.status === 'fulfilled' && res.value?.variants) {
@@ -181,12 +195,16 @@ export function useAdminProducts() {
         }
       } catch (err) {
         console.error('Failed to fetch products from API:', err)
-      } finally {
-        pendingProductsFetch = null
+        toast.error(extractApiErrorMessage(err, 'خطا در دریافت لیست محصولات.'))
       }
     })()
 
-    return pendingProductsFetch
+    pendingProductsFetchMap.set(nuxtApp, fetchPromise)
+    return fetchPromise.finally(() => {
+      if (pendingProductsFetchMap.get(nuxtApp) === fetchPromise) {
+        pendingProductsFetchMap.delete(nuxtApp)
+      }
+    })
   }
 
   if (import.meta.client) {
@@ -291,9 +309,13 @@ export function useAdminProducts() {
     let product = productsList.value.find((p) => p.id === numId)
     if (!product) return false
 
+    const headers = authStore.getAuthHeaders()
+
     if (product.slug) {
       try {
-        const detailed = await $fetch<ProductDetail>(`/api/products/${product.slug}`)
+        const detailed = await $fetch<ProductDetail>(`/api/products/${product.slug}`, {
+          headers,
+        })
         if (detailed) {
           product = detailed
           const idx = productsList.value.findIndex((p) => p.id === numId)
@@ -306,10 +328,10 @@ export function useAdminProducts() {
       }
     }
 
-    if (product.slug && !adminProductMetaBySlug.has(product.slug)) {
+    if (product.slug && !adminProductMetaBySlug.value[product.slug]) {
       await enrichAdminMeta()
     }
-    const adminMeta = product.slug ? adminProductMetaBySlug.get(product.slug) : undefined
+    const adminMeta = product.slug ? adminProductMetaBySlug.value[product.slug] : undefined
 
     const colors: { name: string; hex: string }[] = product.colors?.map((c) => ({
       name: c.name,
@@ -335,8 +357,8 @@ export function useAdminProducts() {
       selectedSizes: sizes,
       variants: (product.variants || []).map((v) => ({
         adminVariantId:
-          adminMeta?.variantIdsBySku.get(v.sku) ||
-          adminMeta?.variantIdsByColorSize.get(`${v.color || ''}__${v.size}`),
+          adminMeta?.variantIdsBySku[v.sku] ||
+          adminMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`],
         color: v.color || 'مشکی',
         colorHex: v.color_hex || '#1C1917',
         size: v.size,
@@ -359,48 +381,49 @@ export function useAdminProducts() {
   // ذخیره فرم (ایجاد یا ویرایش)
   const saveProduct = async (): Promise<ProductDetail | null> => {
     const f = productForm.value
+    const headers = authStore.getAuthHeaders()
 
     if (!f.title.trim()) {
       toast.error('لطفاً عنوان محصول را وارد کنید.')
       return null
     }
+
+    if (!f.basePrice || Number(f.basePrice) <= 0) {
+      toast.error('لطفاً قیمت اصلی معتبر برای محصول وارد کنید.')
+      return null
+    }
+
     if (!f.category) {
       toast.error('لطفاً دسته‌بندی اصلی محصول را انتخاب کنید.')
       return null
     }
-    if (!f.basePrice || Number(f.basePrice) <= 0) {
-      toast.error('لطفاً قیمت اصلی معتبر وارد کنید.')
-      return null
-    }
 
-    const mappedImages = (f.galleryImages.length > 0 ? f.galleryImages : (f.mainImage ? [f.mainImage] : [])).map((url, i) => ({
-      id: i + 1,
-      url,
-      alt: f.title,
-      kind: 'photo' as const,
-      position: i + 1,
-    }))
+    const mappedImages = f.galleryImages.length > 0
+      ? f.galleryImages
+      : f.mainImage ? [f.mainImage] : ['/placeholder.jpg']
+
     const mappedVariants = f.variants.map((v, i) => ({
-      id: i + 1,
+      id: 9000 + i,
       sku: v.sku,
       color: v.color,
-      color_hex: v.colorHex || '#1C1917',
-      size: (v.size as Variant['size']) || 'M',
-      stock: Number(v.stock),
+      color_hex: v.colorHex,
+      size: v.size,
+      stock: Number(v.stock ?? 0),
       reserved: 0,
       price_override: Number(f.salePrice) || Number(f.basePrice),
       compare_at_price: Number(f.basePrice) > Number(f.salePrice) ? Number(f.basePrice) : undefined,
     }))
 
     if (f.id) {
-      // ویرایش محصول موجود
+      // ویرایش محصول در دیتابیس
+      const targetSlug = f.slug
       try {
-        const targetSlug = f.slug || f.title.trim().toLowerCase().replace(/\s+/g, '-')
         const updated = await $fetch<ProductDetail>(`/api/products/${f.id}`, {
           method: 'PUT',
+          headers,
           body: {
             title: f.title.trim(),
-            slug: targetSlug,
+            slug: f.slug?.trim() || f.title.trim().toLowerCase().replace(/\s+/g, '-'),
             division: f.division,
             category: f.category,
             brand: f.brand || 'keras-atelier',
@@ -425,7 +448,9 @@ export function useAdminProducts() {
         if (!resolvedAdminId || f.variants.some((v) => !v.adminVariantId)) {
           await enrichAdminMeta()
         }
-        const refreshedMeta = adminProductMetaBySlug.get(updated.slug || targetSlug) || adminProductMetaBySlug.get(f.slug)
+        const refreshedMeta =
+          adminProductMetaBySlug.value[updated.slug || targetSlug] ||
+          adminProductMetaBySlug.value[f.slug]
         if (!resolvedAdminId && refreshedMeta) {
           resolvedAdminId = refreshedMeta.adminId
         }
@@ -434,8 +459,8 @@ export function useAdminProducts() {
           .map((v) => {
             const vid =
               v.adminVariantId ||
-              refreshedMeta?.variantIdsBySku.get(v.sku) ||
-              refreshedMeta?.variantIdsByColorSize.get(`${v.color || ''}__${v.size}`)
+              refreshedMeta?.variantIdsBySku[v.sku] ||
+              refreshedMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`]
             return vid
               ? {
                   variant_id: vid,
@@ -454,15 +479,15 @@ export function useAdminProducts() {
           try {
             await $fetch(`/api/admin/products/${resolvedAdminId}`, {
               method: 'PATCH',
-              headers: authStore.getAuthHeaders(),
+              headers,
               body: {
                 variants: variantUpdates,
               },
             })
           } catch (patchErr: unknown) {
-            const errObj = patchErr as { data?: { detail?: string; message?: string }; message?: string }
-            const msg = errObj?.data?.detail || errObj?.data?.message || errObj?.message || 'خطا در ذخیره‌سازی موجودی واریانت‌ها در سرور.'
-            toast.error(msg)
+            toast.error(
+              extractApiErrorMessage(patchErr, 'خطا در ذخیره‌سازی موجودی واریانت‌ها در سرور.'),
+            )
             return null
           }
         }
@@ -470,7 +495,9 @@ export function useAdminProducts() {
         // واکشی مجدد محصول از سرور جهت اطمینان از همگام‌سازی موجودی در فرم و جدول
         let syncedProduct = updated
         try {
-          const fresh = await $fetch<ProductDetail>(`/api/products/${updated.slug || targetSlug}`)
+          const fresh = await $fetch<ProductDetail>(`/api/products/${updated.slug || targetSlug}`, {
+            headers,
+          })
           if (fresh) {
             syncedProduct = fresh
           }
@@ -486,8 +513,8 @@ export function useAdminProducts() {
           productForm.value.adminId = resolvedAdminId
           productForm.value.variants = syncedProduct.variants.map((v) => ({
             adminVariantId:
-              refreshedMeta?.variantIdsBySku.get(v.sku) ||
-              refreshedMeta?.variantIdsByColorSize.get(`${v.color || ''}__${v.size}`),
+              refreshedMeta?.variantIdsBySku[v.sku] ||
+              refreshedMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`],
             color: v.color || 'مشکی',
             colorHex: v.color_hex || '#1C1917',
             size: v.size,
@@ -497,8 +524,8 @@ export function useAdminProducts() {
         }
         toast.success(`محصول «${syncedProduct.title}» با موفقیت به‌روزرسانی شد.`)
         return syncedProduct
-      } catch {
-        toast.error('خطا در به‌روزرسانی محصول یا موجودی انبار.')
+      } catch (err: unknown) {
+        toast.error(extractApiErrorMessage(err, 'خطا در به‌روزرسانی محصول یا موجودی انبار.'))
         return null
       }
     }
@@ -507,6 +534,7 @@ export function useAdminProducts() {
     try {
       const created = await $fetch<ProductDetail>('/api/products', {
         method: 'POST',
+        headers,
         body: {
           title: f.title.trim(),
           slug: f.slug?.trim() || f.title.trim().toLowerCase().replace(/\s+/g, '-'),
@@ -531,8 +559,8 @@ export function useAdminProducts() {
       productsList.value.unshift(created)
       toast.success(`محصول «${created.title}» با موفقیت در کاتالوگ ذخیره شد.`)
       return created
-    } catch {
-      toast.error('خطا در ثبت محصول در پایگاه داده.')
+    } catch (err: unknown) {
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت محصول در پایگاه داده.'))
       return null
     }
   }
@@ -540,15 +568,18 @@ export function useAdminProducts() {
   // حذف محصول
   const deleteProduct = async (id: number | string) => {
     try {
-      await $fetch(`/api/products/${id}`, { method: 'DELETE' })
+      await $fetch(`/api/products/${id}`, {
+        method: 'DELETE',
+        headers: authStore.getAuthHeaders(),
+      })
       const idx = productsList.value.findIndex((p) => p.id === id)
       if (idx !== -1) {
         const removed = productsList.value.splice(idx, 1)[0]
         toast.success(`محصول «${removed?.title}» از کاتالوگ حذف گردید.`)
       }
       return true
-    } catch {
-      toast.error('خطا در حذف محصول.')
+    } catch (err: unknown) {
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف محصول.'))
       return false
     }
   }
@@ -559,6 +590,7 @@ export function useAdminProducts() {
     try {
       await $fetch(`/api/products/${product.id}`, {
         method: 'PUT',
+        headers: authStore.getAuthHeaders(),
         body: { is_active: nextStatus },
       })
       product.inStock = nextStatus
@@ -568,8 +600,8 @@ export function useAdminProducts() {
           ? `محصول «${product.title}» در فروشگاه فعال شد.`
           : `محصول «${product.title}» موقتاً ناموجود شد.`,
       )
-    } catch {
-      toast.error('خطا در تغییر وضعیت محصول.')
+    } catch (err: unknown) {
+      toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت محصول.'))
     }
   }
 
