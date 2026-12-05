@@ -162,12 +162,12 @@ export function useCheckoutFunnel() {
       }
 
       // سایر روش‌ها (پرداخت در محل یا پرداخت مستقیم)
-      cartStore.clearCart()
       if (authStore.isAuthenticated) {
         authStore.fetchOrders()
       }
       toast.success('سفارش شما با موفقیت ثبت شد!')
-      await router.push('/checkout/success')
+      await router.replace('/checkout/success')
+      cartStore.clearCart()
     } catch (err: unknown) {
       const message = extractApiErrorMessage(err, 'خطا در ثبت سفارش. لطفاً مجدداً تلاش کنید.')
       toast.error(message)

@@ -20,12 +20,9 @@ const props = withDefaults(
     totalItems: 0,
     minPrice: 300000,
     maxPrice: 5500000,
-    apparelCount: 16,
-    accessoriesCount: 8,
-    categoryCounts: () => ({
-      'shirts-blouses': 4, 'knitwear': 4, 'coats-jackets': 3, 'pants': 3,
-      'tops': 2, 'hair-accessories': 3, 'bandanas': 3, 'scarves': 2,
-    }),
+    apparelCount: 0,
+    accessoriesCount: 0,
+    categoryCounts: () => ({}),
   },
 )
 

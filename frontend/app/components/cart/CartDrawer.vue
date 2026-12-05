@@ -146,6 +146,19 @@ const handleCheckout = () => {
             <span>{{ formatToman(cartStore.discountTotal) }}-</span>
           </div>
 
+          <div
+            v-if="cartStore.couponDiscount > 0"
+            class="flex items-center justify-between text-sage font-medium"
+          >
+            <span>
+              تخفیف کوپن
+              <span v-if="cartStore.appliedCoupon?.code" class="font-mono">
+                ({{ cartStore.appliedCoupon.code }})
+              </span>
+            </span>
+            <span>{{ formatToman(cartStore.couponDiscount) }}-</span>
+          </div>
+
           <div class="flex items-center justify-between text-muted-foreground">
             <span>هزینه ارسال کشوری</span>
             <span v-if="cartStore.isFreeShipping" class="font-bold text-sage">

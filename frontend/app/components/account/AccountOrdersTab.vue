@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ShoppingBag } from '@lucide/vue'
 import { toFa, formatToman, formatDate } from '~/utils/format'
+import { getOrderStatusBadge } from '~/utils/orders'
 import type { UserOrderSummary } from '~/types/domain'
 
 defineProps<{
@@ -29,10 +30,10 @@ defineProps<{
 
           <div class="flex items-center gap-3">
             <span
-              class="rounded-full px-3 py-1 text-xs font-bold"
-              :class="order.status === 'delivered' ? 'bg-sage/15 text-sage' : 'bg-rose/10 text-rose'"
+              class="rounded-full border px-3 py-1 text-xs font-bold"
+              :class="getOrderStatusBadge(order.status).badgeClass"
             >
-              {{ order.statusLabel }}
+              {{ order.statusLabel || getOrderStatusBadge(order.status).label }}
             </span>
 
             <NuxtLink
