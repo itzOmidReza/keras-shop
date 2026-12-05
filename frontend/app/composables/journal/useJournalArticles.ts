@@ -1,6 +1,7 @@
 // frontend/app/composables/journal/useJournalArticles.ts
 import { toast } from 'vue-sonner'
 import type { JournalArticle } from '~/types/domain'
+import { extractApiErrorMessage } from '~/utils/apiError'
 
 export const JOURNAL_CATEGORIES = [
   { id: 'all', label: 'همه' },
@@ -14,35 +15,36 @@ export type JournalCategoryTab = typeof JOURNAL_CATEGORIES[number]['id']
 export const useJournalArticlesState = () =>
   useState<JournalArticle[]>('shared_journal_articles', () => [])
 
+export const useJournalArticlesLoadedState = () =>
+  useState<boolean>('shared_journal_articles_loaded', () => false)
+
 export function useJournalArticles() {
   const sharedJournalArticles = useJournalArticlesState()
+  const hasLoadedArticles = useJournalArticlesLoadedState()
+  const isLoading = ref(false)
+  const errorMessage = ref<string | null>(null)
   const activeCategory = ref<JournalCategoryTab>('all')
   const searchQuery = ref('')
   const newsletterEmail = ref('')
 
-  const fetchArticles = async (force = false) => {
-    if (sharedJournalArticles.value.length > 0 && !force) return
+  const fetchArticles = async (force = false): Promise<JournalArticle[]> => {
+    if (hasLoadedArticles.value && !force) {
+      return sharedJournalArticles.value
+    }
+
+    isLoading.value = true
+    errorMessage.value = null
     try {
       const data = await $fetch<JournalArticle[]>('/api/articles')
-      if (Array.isArray(data)) {
-        sharedJournalArticles.value = data
-      }
-    } catch (err) {
-      console.error('Failed to fetch journal articles from API:', err)
+      sharedJournalArticles.value = Array.isArray(data) ? data : []
+      hasLoadedArticles.value = true
+    } catch (err: unknown) {
+      errorMessage.value = extractApiErrorMessage(err, 'خطا در دریافت مقالات ژورنال')
+    } finally {
+      isLoading.value = false
     }
-  }
 
-  if (sharedJournalArticles.value.length === 0) {
-    useAsyncData('journal-articles-list', async () => {
-      await fetchArticles()
-      return sharedJournalArticles.value
-    })
-  }
-
-  if (import.meta.client) {
-    onMounted(() => {
-      fetchArticles()
-    })
+    return sharedJournalArticles.value
   }
 
   // فقط مقالات منتشر شده برای ویترین
@@ -132,6 +134,8 @@ export function useJournalArticles() {
     articles: sharedJournalArticles,
     publishedArticles,
     featuredArticle,
+    isLoading,
+    errorMessage,
     activeCategory,
     searchQuery,
     newsletterEmail,

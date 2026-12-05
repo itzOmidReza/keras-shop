@@ -14,13 +14,13 @@ const { publishedArticles, fetchArticles } = useJournalArticles()
 const { data: homeArticles } = await useAsyncData(
   'home-journal-articles',
   async () => {
-    await fetchArticles()
+    await fetchArticles(true)
     return publishedArticles.value.slice(0, 3)
   },
 )
 
 const articles = computed<JournalArticle[]>(() => {
-  if (homeArticles.value && homeArticles.value.length > 0) {
+  if (homeArticles.value) {
     return homeArticles.value
   }
   return publishedArticles.value.slice(0, 3)
@@ -41,7 +41,7 @@ const getCategoryColor = (category: string) => {
 </script>
 
 <template>
-  <section v-if="articles.length > 0" class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
+  <section class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
     <div class="space-y-8 sm:space-y-10">
       <!-- هدر بخش ژورنال ادیتوریال با تیتر و پیوند آرشیو -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sand/70 pb-5">
@@ -68,7 +68,7 @@ const getCategoryColor = (category: string) => {
       </div>
 
       <!-- شبکه ۳ ستونه کارت‌های ژورنال با طراحی ادیتوریال -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      <div v-if="articles.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <article
           v-for="article in articles"
           :key="article.id"
@@ -135,6 +135,20 @@ const getCategoryColor = (category: string) => {
             </NuxtLink>
           </div>
         </article>
+      </div>
+
+      <!-- وضعیت خالی در صورت نبود مقاله منتشرشده -->
+      <div
+        v-else
+        class="rounded-3xl border border-sand/70 bg-white/70 p-10 text-center space-y-2.5"
+        data-testid="home-journal-empty-state"
+      >
+        <div class="w-11 h-11 rounded-full bg-sand/50 text-ink/60 mx-auto flex items-center justify-center">
+          <BookOpen class="w-5 h-5" />
+        </div>
+        <p class="text-sm font-bold text-ink">
+          هنوز مقاله‌ای منتشر نشده است
+        </p>
       </div>
     </div>
   </section>
