@@ -55,7 +55,11 @@ export interface AdminProductForm {
 
 // لیست مشترک محصولات در کل ادمین
 const productsList = ref<ProductDetail[]>([])
-const adminProductMetaBySlug = new Map<string, { adminId: string; variantIdsBySku: Map<string, string> }>()
+const adminProductMetaBySlug = new Map<string, {
+  adminId: string
+  variantIdsBySku: Map<string, string>
+  variantIdsByColorSize: Map<string, string>
+}>()
 let pendingProductsFetch: Promise<void> | null = null
 
 const searchQuery = ref('')
@@ -89,19 +93,29 @@ export function useAdminProducts() {
 
       for (const [slug, item] of adminBySlug.entries()) {
         const variantIdsBySku = new Map<string, string>()
+        const variantIdsByColorSize = new Map<string, string>()
         for (const av of item.variants || []) {
-          if (av.sku && av.id) {
-            variantIdsBySku.set(av.sku, av.id)
+          if (av.id) {
+            if (av.sku) {
+              variantIdsBySku.set(av.sku, av.id)
+            }
+            const attrColor = av.attributes?.color || ''
+            const attrSize = av.attributes?.size || ''
+            if (attrColor || attrSize) {
+              variantIdsByColorSize.set(`${attrColor}__${attrSize}`, av.id)
+            }
           }
         }
         adminProductMetaBySlug.set(slug, {
           adminId: item.id,
           variantIdsBySku,
+          variantIdsByColorSize,
         })
       }
 
       return adminBySlug
-    } catch {
+    } catch (err) {
+      console.error('Failed to fetch admin products metadata:', err)
       return new Map<string, {
         id: string
         slug: string
@@ -254,11 +268,12 @@ export function useAdminProducts() {
           (v) => v.color === color.name && v.size === size,
         )
         newVariants.push({
+          adminVariantId: existing?.adminVariantId,
           color: color.name,
           colorHex: color.hex,
           size,
           stock: existing ? existing.stock : 0,
-          sku: `KRS-${productForm.value.slug || 'ITEM'}-${size}-${color.name.slice(0, 3)}`,
+          sku: existing?.sku || `KRS-${productForm.value.slug || 'ITEM'}-${size}-${color.name.slice(0, 3)}`,
         })
       }
     }
@@ -319,7 +334,9 @@ export function useAdminProducts() {
       selectedColors: colors,
       selectedSizes: sizes,
       variants: (product.variants || []).map((v) => ({
-        adminVariantId: adminMeta?.variantIdsBySku.get(v.sku),
+        adminVariantId:
+          adminMeta?.variantIdsBySku.get(v.sku) ||
+          adminMeta?.variantIdsByColorSize.get(`${v.color || ''}__${v.size}`),
         color: v.color || 'مشکی',
         colorHex: v.color_hex || '#1C1917',
         size: v.size,
@@ -404,21 +421,50 @@ export function useAdminProducts() {
         })
 
         // همگام‌سازی موجودی واریانت‌ها با اندپوینت ادمین (PATCH /api/admin/products/{adminId})
-        const variantUpdates = f.variants
-          .filter((v) => Boolean(v.adminVariantId))
-          .map((v) => ({
-            variant_id: v.adminVariantId!,
-            stock_qty: Math.max(0, Number(v.stock ?? 0)),
-          }))
+        let resolvedAdminId = f.adminId
+        if (!resolvedAdminId || f.variants.some((v) => !v.adminVariantId)) {
+          await enrichAdminMeta()
+        }
+        const refreshedMeta = adminProductMetaBySlug.get(updated.slug || targetSlug) || adminProductMetaBySlug.get(f.slug)
+        if (!resolvedAdminId && refreshedMeta) {
+          resolvedAdminId = refreshedMeta.adminId
+        }
 
-        if (f.adminId && variantUpdates.length > 0) {
-          await $fetch(`/api/admin/products/${f.adminId}`, {
-            method: 'PATCH',
-            headers: authStore.getAuthHeaders(),
-            body: {
-              variants: variantUpdates,
-            },
+        const variantUpdates = f.variants
+          .map((v) => {
+            const vid =
+              v.adminVariantId ||
+              refreshedMeta?.variantIdsBySku.get(v.sku) ||
+              refreshedMeta?.variantIdsByColorSize.get(`${v.color || ''}__${v.size}`)
+            return vid
+              ? {
+                  variant_id: vid,
+                  stock_qty: Math.max(0, Number(v.stock ?? 0)),
+                }
+              : null
           })
+          .filter((item): item is { variant_id: string; stock_qty: number } => item !== null)
+
+        if (f.variants.length > 0 && (!resolvedAdminId || variantUpdates.length === 0)) {
+          toast.error('شناسه مدیریتی محصول یا تنوع‌ها یافت نشد. لطفاً مجدداً وارد پنل مدیریت شوید.')
+          return null
+        }
+
+        if (resolvedAdminId && variantUpdates.length > 0) {
+          try {
+            await $fetch(`/api/admin/products/${resolvedAdminId}`, {
+              method: 'PATCH',
+              headers: authStore.getAuthHeaders(),
+              body: {
+                variants: variantUpdates,
+              },
+            })
+          } catch (patchErr: unknown) {
+            const errObj = patchErr as { data?: { detail?: string; message?: string }; message?: string }
+            const msg = errObj?.data?.detail || errObj?.data?.message || errObj?.message || 'خطا در ذخیره‌سازی موجودی واریانت‌ها در سرور.'
+            toast.error(msg)
+            return null
+          }
         }
 
         // واکشی مجدد محصول از سرور جهت اطمینان از همگام‌سازی موجودی در فرم و جدول
@@ -435,6 +481,19 @@ export function useAdminProducts() {
         const idx = productsList.value.findIndex((p) => p.id === f.id)
         if (idx !== -1) {
           productsList.value[idx] = syncedProduct
+        }
+        if (syncedProduct.variants) {
+          productForm.value.adminId = resolvedAdminId
+          productForm.value.variants = syncedProduct.variants.map((v) => ({
+            adminVariantId:
+              refreshedMeta?.variantIdsBySku.get(v.sku) ||
+              refreshedMeta?.variantIdsByColorSize.get(`${v.color || ''}__${v.size}`),
+            color: v.color || 'مشکی',
+            colorHex: v.color_hex || '#1C1917',
+            size: v.size,
+            stock: v.stock ?? 0,
+            sku: v.sku || `SKU-${syncedProduct.id}-${v.size}`,
+          }))
         }
         toast.success(`محصول «${syncedProduct.title}» با موفقیت به‌روزرسانی شد.`)
         return syncedProduct
