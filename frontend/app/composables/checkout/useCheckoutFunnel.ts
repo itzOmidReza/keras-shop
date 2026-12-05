@@ -148,10 +148,12 @@ export function useCheckoutFunnel() {
             },
           )
           toast.info('در حال انتقال به درگاه پرداخت اینترنتی شاپرک...')
-          router.push(paymentRes.gatewayUrl)
+          await router.push(paymentRes.gatewayUrl)
           return
         } catch (payErr) {
           console.error('Failed to initiate payment gateway:', payErr)
+          toast.error('خطا در اتصال به درگاه پرداخت اینترنتی. لطفاً مجدداً تلاش کنید.')
+          return
         }
       }
 
@@ -161,7 +163,7 @@ export function useCheckoutFunnel() {
         authStore.fetchOrders()
       }
       toast.success('سفارش شما با موفقیت ثبت شد!')
-      router.push('/checkout/success')
+      await router.push('/checkout/success')
     } catch (err: unknown) {
       const errorObj = err as { data?: { statusMessage?: string }; message?: string }
       const message =

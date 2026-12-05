@@ -27,7 +27,7 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
-const { getArticleById, createArticle, updateArticle } = useAdminArticles()
+const { fetchArticles, getArticleById, createArticle, updateArticle } = useAdminArticles()
 const { getProducts } = useProducts()
 const isSidebarCollapsed = useState('ops_sidebar_collapsed', () => false)
 const availableProducts = ref<ProductListItem[]>([])
@@ -134,8 +134,9 @@ const handleCoverDrop = (e: DragEvent) => {
 }
 
 // بارگذاری داده‌ها در حالت ویرایش
-onMounted(() => {
+onMounted(async () => {
   if (props.mode === 'edit' && props.articleId) {
+    await fetchArticles()
     const existing = getArticleById(props.articleId)
     if (existing) {
       title.value = existing.title

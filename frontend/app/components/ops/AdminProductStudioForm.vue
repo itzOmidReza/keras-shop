@@ -30,6 +30,7 @@ const props = defineProps<{
 const router = useRouter()
 const {
   productForm,
+  fetchProducts,
   initNewProductForm,
   loadProductForEdit,
   saveProduct,
@@ -153,8 +154,11 @@ const handleQuickCreate = async () => {
   }
 }
 
-onMounted(() => {
-  taxonomyStore.fetchTaxonomy()
+onMounted(async () => {
+  await Promise.all([
+    taxonomyStore.fetchTaxonomy(),
+    fetchProducts(),
+  ])
   if (props.mode === 'edit' && props.productId) {
     loadProductForEdit(props.productId)
   } else {

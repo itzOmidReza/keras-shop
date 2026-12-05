@@ -53,6 +53,7 @@ export interface AdminProductForm {
 
 // لیست مشترک محصولات در کل ادمین
 const productsList = ref<ProductDetail[]>([])
+let pendingProductsFetch: Promise<void> | null = null
 
 const searchQuery = ref('')
 const selectedCategory = ref('all')
@@ -61,14 +62,22 @@ const isDeletingId = ref<number | null>(null)
 export function useAdminProducts() {
   const fetchProducts = async (force = false) => {
     if (productsList.value.length > 0 && !force) return
-    try {
-      const data = await $fetch<ProductDetail[]>('/api/products')
-      if (Array.isArray(data)) {
-        productsList.value = data
+    if (pendingProductsFetch && !force) return pendingProductsFetch
+
+    pendingProductsFetch = (async () => {
+      try {
+        const data = await $fetch<ProductDetail[]>('/api/products')
+        if (Array.isArray(data)) {
+          productsList.value = data
+        }
+      } catch (err) {
+        console.error('Failed to fetch products from API:', err)
+      } finally {
+        pendingProductsFetch = null
       }
-    } catch (err) {
-      console.error('Failed to fetch products from API:', err)
-    }
+    })()
+
+    return pendingProductsFetch
   }
 
   if (productsList.value.length === 0) {
@@ -407,6 +416,7 @@ export function useAdminProducts() {
     pageSize,
     isDeletingId,
     productForm,
+    fetchProducts,
     initNewProductForm,
     loadProductForEdit,
     saveProduct,

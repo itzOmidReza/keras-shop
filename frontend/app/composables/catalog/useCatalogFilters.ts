@@ -24,6 +24,7 @@ export interface CategoryOption {
 
 export interface ColorOption {
   name: string
+  hex: string
   bgClass: string
   checkClass: string
 }
@@ -50,12 +51,12 @@ export const ACCESSORY_CATEGORIES: CategoryOption[] = [
 export const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'Free Size']
 
 export const AVAILABLE_COLORS: ColorOption[] = [
-  { name: 'مشکی موکا', bgClass: 'bg-ink', checkClass: 'text-white' },
-  { name: 'سبز مریم‌گلی', bgClass: 'bg-sage', checkClass: 'text-ink' },
-  { name: 'خاک رس', bgClass: 'bg-clay', checkClass: 'text-white' },
-  { name: 'رز کراس', bgClass: 'bg-rose', checkClass: 'text-white' },
-  { name: 'شنی نچرال', bgClass: 'bg-sand', checkClass: 'text-ink' },
-  { name: 'عاجی روشن', bgClass: 'bg-paper border border-sand/80', checkClass: 'text-ink' },
+  { name: 'مشکی موکا', hex: '#1C1917', bgClass: 'bg-ink', checkClass: 'text-white' },
+  { name: 'سبز مریم‌گلی', hex: '#8DA399', bgClass: 'bg-sage', checkClass: 'text-ink' },
+  { name: 'خاک رس', hex: '#C87D55', bgClass: 'bg-clay', checkClass: 'text-white' },
+  { name: 'رز کراس', hex: '#B76E79', bgClass: 'bg-rose', checkClass: 'text-white' },
+  { name: 'شنی نچرال', hex: '#D8CBB9', bgClass: 'bg-sand', checkClass: 'text-ink' },
+  { name: 'عاجی روشن', hex: '#F5F2EB', bgClass: 'bg-paper border border-sand/80', checkClass: 'text-ink' },
 ]
 
 export function getCategoryLabel(slug: string): string {

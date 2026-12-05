@@ -12,20 +12,27 @@ export function useShopTheLook() {
   const activeHotspotId = ref<string | number | null>(null)
   const isLoading = ref(false)
 
+  const initSelectedSizes = (data: StyleLookbook[]) => {
+    for (const look of data) {
+      for (const item of look.items) {
+        if (!selectedSizes[item.id]) {
+          selectedSizes[item.id] = item.sizes?.[0] || 'Free'
+        }
+      }
+    }
+  }
+
   const fetchLookbooks = async (force = false) => {
-    if (sharedLookbooks.value.length > 0 && !force) return
+    if (sharedLookbooks.value.length > 0 && !force) {
+      initSelectedSizes(sharedLookbooks.value)
+      return
+    }
     isLoading.value = true
     try {
       const data = await $fetch<StyleLookbook[]>('/api/lookbooks/public')
       if (Array.isArray(data)) {
         sharedLookbooks.value = data
-        for (const look of data) {
-          for (const item of look.items) {
-            if (!selectedSizes[item.id]) {
-              selectedSizes[item.id] = item.sizes[0] || 'Free'
-            }
-          }
-        }
+        initSelectedSizes(data)
       }
     } catch (err) {
       console.error('Failed to fetch style lookbooks:', err)

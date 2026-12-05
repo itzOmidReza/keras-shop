@@ -22,7 +22,7 @@ const colorsList = computed(() => {
   return AVAILABLE_COLORS.map((c, i) => ({
     id: i,
     name: c.name,
-    hex: c.name.includes('مشکی') ? '#1C1917' : c.name.includes('سبز') ? '#8DA399' : c.name.includes('خاک') ? '#C87D55' : c.name.includes('رز') ? '#B76E79' : c.name.includes('شنی') ? '#D8CBB9' : '#F5F2EB',
+    hex: c.hex,
   }))
 })
 

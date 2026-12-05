@@ -121,11 +121,11 @@ export const useCartStore = defineStore('cart', () => {
   const combinedDiscountTotal = computed(() => discountTotal.value + couponDiscount.value)
 
   const freeShippingThreshold = computed(() => {
-    return settingsStore.settings.shipping.freeShippingThreshold || FREE_SHIPPING_THRESHOLD
+    return settingsStore.settings.shipping.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD
   })
 
   const flatShippingFee = computed(() => {
-    return settingsStore.settings.shipping.flatShippingFee || 65000
+    return settingsStore.settings.shipping.flatShippingFee ?? 65000
   })
 
   const amountNeededForFreeShipping = computed(() => {
@@ -187,7 +187,7 @@ export const useCartStore = defineStore('cart', () => {
     const existingIndex = items.value.findIndex(
       (item) => item.id === compositeId,
     )
-    const settingMaxQty = settingsStore.settings.checkoutRules.maxItemQuantityPerCart || 5
+    const settingMaxQty = settingsStore.settings.checkoutRules.maxItemQuantityPerCart ?? 5
     const availableStock =
       newItem.maxStock !== undefined && newItem.maxStock !== null
         ? newItem.maxStock

@@ -56,7 +56,12 @@ const activeInquiryResult = ref<CarrierInquiryResult | null>(null)
 let currentRequestId = 0
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
-export function useAdminOrders() {
+export interface UseAdminOrdersOptions {
+  syncWithRoute?: boolean
+}
+
+export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
+  const { syncWithRoute = false } = options
   const route = useRoute()
   const router = useRouter()
 
@@ -142,33 +147,9 @@ export function useAdminOrders() {
     }
   }
 
-  // اعمال اولیه کوئری در کلاینت یا سرور
-  syncFromRouteQuery()
-
-  // ۲. ناظر دیبانس ۳۰۰ میلی‌ثانیه‌ای فیلد جست‌وجو (Debounced Search)
-  watch(searchQuery, (newVal) => {
-    if (debounceTimer) clearTimeout(debounceTimer)
-    debounceTimer = setTimeout(() => {
-      debouncedSearch.value = newVal
-    }, 300)
-  })
-
-  // ۳. بازنشانی صفحه به ۱ در زمان تغییر فیلترها و اعمال در URL
-  watch([activeStatusTab, carrierFilter, debouncedSearch, pageSize], () => {
-    currentPage.value = 1
-    updateRouteQuery()
-    fetchOrders()
-  })
-
-  // تغییر شماره صفحه
-  watch(currentPage, () => {
-    updateRouteQuery()
-    fetchOrders()
-  })
-
   // ۴. به‌روزرسانی route.query در جهت همگام‌سازی ۲ طرفه
   const updateRouteQuery = () => {
-    if (!import.meta.client || !router) return
+    if (!import.meta.client || !router || !syncWithRoute) return
 
     const query: Record<string, string> = {}
     if (currentPage.value > 1) query.page = String(currentPage.value)
@@ -180,29 +161,72 @@ export function useAdminOrders() {
     router.replace({ query }).catch(() => {})
   }
 
-  // ۵. گوش دادن به ناوبری عقب/جلو مرورگر (Back/Forward)
-  if (import.meta.client) {
-    watch(
-      () => route.query,
-      (newQ, oldQ) => {
-        if (JSON.stringify(newQ) === JSON.stringify(oldQ)) return
-        syncFromRouteQuery()
-      },
-    )
+  // فقط کامپوننت میزبان سفارش‌ها (syncWithRoute: true) ناظرها و واکشی اولیه را ثبت می‌کند
+  if (syncWithRoute) {
+    // ۱. اعمال اولیه کوئری در کلاینت یا سرور
+    syncFromRouteQuery()
 
-    onMounted(() => {
+    let skipNextPageWatch = false
+
+    // ۲. ناظر دیبانس ۳۰۰ میلی‌ثانیه‌ای فیلد جست‌وجو (Debounced Search)
+    watch(searchQuery, (newVal) => {
+      if (debounceTimer) clearTimeout(debounceTimer)
+      debounceTimer = setTimeout(() => {
+        debouncedSearch.value = newVal
+      }, 300)
+    })
+
+    // ۳. بازنشانی صفحه به ۱ در زمان تغییر فیلترها و اعمال در URL
+    watch([activeStatusTab, carrierFilter, debouncedSearch, pageSize], () => {
+      if (currentPage.value !== 1) {
+        skipNextPageWatch = true
+        currentPage.value = 1
+      }
+      updateRouteQuery()
       fetchOrders()
     })
-  } else {
-    // SSR
-    useAsyncData('admin-orders-page', async () => {
-      await fetchOrders()
-      return {
-        items: ordersList.value,
-        total: totalOrders.value,
-        counts: counts.value,
+
+    // تغییر شماره صفحه
+    watch(currentPage, () => {
+      if (skipNextPageWatch) {
+        skipNextPageWatch = false
+        return
       }
+      updateRouteQuery()
+      fetchOrders()
     })
+
+    // ۵. گوش دادن به ناوبری عقب/جلو مرورگر (Back/Forward)
+    if (import.meta.client) {
+      watch(
+        () => route.query,
+        (newQ, oldQ) => {
+          if (JSON.stringify(newQ) === JSON.stringify(oldQ)) return
+          syncFromRouteQuery()
+        },
+      )
+
+      onMounted(() => {
+        fetchOrders()
+      })
+
+      onUnmounted(() => {
+        if (debounceTimer) {
+          clearTimeout(debounceTimer)
+          debounceTimer = null
+        }
+      })
+    } else {
+      // SSR
+      useAsyncData('admin-orders-page', async () => {
+        await fetchOrders()
+        return {
+          items: ordersList.value,
+          total: totalOrders.value,
+          counts: counts.value,
+        }
+      })
+    }
   }
 
   // لیست فیلترشده جاری (در صورت پردازش سمت کلاینت یا تغییرات فوری)

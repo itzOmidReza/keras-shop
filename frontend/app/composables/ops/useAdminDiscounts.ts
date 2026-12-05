@@ -103,12 +103,7 @@ export function useAdminDiscounts() {
           : `کد تخفیف ${coupon.code} غیرفعال شد.`,
       )
     } catch {
-      coupon.isActive = nextActive
-      toast.info(
-        coupon.isActive
-          ? `کد تخفیف ${coupon.code} فعال گردید.`
-          : `کد تخفیف ${coupon.code} غیرفعال شد.`,
-      )
+      toast.error(`خطا در تغییر وضعیت کد تخفیف ${coupon.code}.`)
     }
   }
 

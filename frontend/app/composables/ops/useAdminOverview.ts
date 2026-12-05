@@ -1,11 +1,19 @@
 // frontend/app/composables/ops/useAdminOverview.ts
 import { toast } from 'vue-sonner'
-import { useAdminOrders } from './useAdminOrders'
+import { useAdminOrders } from '~/composables/admin/useAdminOrders'
 import { useAdminProducts } from './useAdminProducts'
 
 export function useAdminOverview() {
-  const { ordersList, advanceOrderStatus } = useAdminOrders()
+  const { ordersList, advanceOrderStatus, fetchOrders } = useAdminOrders()
   const { productsList } = useAdminProducts()
+
+  if (import.meta.client) {
+    onMounted(() => {
+      if (ordersList.value.length === 0) {
+        fetchOrders()
+      }
+    })
+  }
 
   // ۱. فروش امروز (تومان)
   const todaySales = computed(() => {

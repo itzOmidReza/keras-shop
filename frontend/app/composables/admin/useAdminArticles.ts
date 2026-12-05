@@ -36,10 +36,32 @@ export const PRESET_ARTICLE_COVERS = [
   },
 ]
 
+let pendingArticlesFetch: Promise<void> | null = null
+
 export function useAdminArticles() {
   const searchQuery = ref('')
   const selectedCategory = ref<string>('all')
   const selectedStatus = ref<'all' | 'published' | 'draft'>('all')
+
+  const fetchArticles = async (force = false) => {
+    if (sharedJournalArticles.value.length > 0 && !force) return
+    if (pendingArticlesFetch && !force) return pendingArticlesFetch
+
+    pendingArticlesFetch = (async () => {
+      try {
+        const data = await $fetch<JournalArticle[]>('/api/articles')
+        if (Array.isArray(data)) {
+          sharedJournalArticles.value = data
+        }
+      } catch (err) {
+        console.error('Failed to fetch admin articles from API:', err)
+      } finally {
+        pendingArticlesFetch = null
+      }
+    })()
+
+    return pendingArticlesFetch
+  }
 
   const filteredArticles = computed(() => {
     let result = sharedJournalArticles.value
@@ -306,6 +328,7 @@ export function useAdminArticles() {
     selectedStatus,
     filteredArticles,
     stats,
+    fetchArticles,
     getArticleById,
     getArticleBySlug,
     createArticle,
