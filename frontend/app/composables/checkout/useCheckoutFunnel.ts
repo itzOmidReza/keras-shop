@@ -2,6 +2,7 @@
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { shippingAddressSchema } from '~/utils/validation'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type { ShippingMethod, PaymentMethod, OrderReceipt, UserAddress } from '~/types/domain'
 import { toast } from 'vue-sonner'
 
@@ -111,6 +112,7 @@ export function useCheckoutFunnel() {
     try {
       const receipt = await $fetch<OrderReceipt>('/api/orders/create', {
         method: 'POST',
+        headers: authStore.getAuthHeaders(),
         body: {
           items: cartStore.items,
           shippingAddress: {
@@ -148,24 +150,26 @@ export function useCheckoutFunnel() {
             },
           )
           toast.info('در حال انتقال به درگاه پرداخت اینترنتی شاپرک...')
-          router.push(paymentRes.gatewayUrl)
+          await router.push(paymentRes.gatewayUrl)
           return
         } catch (payErr) {
           console.error('Failed to initiate payment gateway:', payErr)
+          toast.error(
+            extractApiErrorMessage(payErr, 'خطا در اتصال به درگاه پرداخت اینترنتی. لطفاً مجدداً تلاش کنید.'),
+          )
+          return
         }
       }
 
       // سایر روش‌ها (پرداخت در محل یا پرداخت مستقیم)
-      cartStore.clearCart()
       if (authStore.isAuthenticated) {
         authStore.fetchOrders()
       }
       toast.success('سفارش شما با موفقیت ثبت شد!')
-      router.push('/checkout/success')
+      await router.replace('/checkout/success')
+      cartStore.clearCart()
     } catch (err: unknown) {
-      const errorObj = err as { data?: { statusMessage?: string }; message?: string }
-      const message =
-        errorObj.data?.statusMessage || errorObj.message || 'خطا در ثبت سفارش. لطفاً مجدداً تلاش کنید.'
+      const message = extractApiErrorMessage(err, 'خطا در ثبت سفارش. لطفاً مجدداً تلاش کنید.')
       toast.error(message)
     } finally {
       isSubmittingOrder.value = false

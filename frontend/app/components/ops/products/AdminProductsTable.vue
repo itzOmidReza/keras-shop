@@ -39,9 +39,14 @@ const totalPages = computed(() =>
 
 const getTotalStock = (p: ProductDetail): number => {
   if (p.variants && p.variants.length > 0) {
-    return p.variants.reduce((sum, v) => sum + v.stock, 0)
+    return p.variants.reduce((sum, v) => sum + (v.stock ?? 0), 0)
   }
-  return p.inStock ? 12 : 0
+  const raw = p as unknown as {
+    total_stock?: number | null
+    stock_quantity?: number | null
+    stock?: number | null
+  }
+  return raw.total_stock ?? raw.stock_quantity ?? raw.stock ?? 0
 }
 
 const getCategoryLabel = (category: string) => {
@@ -153,15 +158,15 @@ const getCategoryLabel = (category: string) => {
               </div>
             </td>
 
-            <!-- فعال / ناموجود -->
+            <!-- وضعیت فعال/غیرفعال -->
             <td class="p-3.5 text-center">
               <button
                 type="button"
                 class="p-1 rounded-lg transition-colors cursor-pointer"
-                :title="product.inStock ? 'کلیک جهت غیرفعال‌سازی' : 'کلیک جهت فعال‌سازی'"
+                :title="(product.is_active ?? product.inStock) ? 'کلیک جهت غیرفعال‌سازی' : 'کلیک جهت فعال‌سازی'"
                 @click="emit('toggleActive', product)"
               >
-                <CheckCircle2 v-if="product.inStock" class="w-4 h-4 text-emerald-600 inline" />
+                <CheckCircle2 v-if="product.is_active ?? product.inStock" class="w-4 h-4 text-emerald-600 inline" />
                 <XCircle v-else class="w-4 h-4 text-slate-300 inline" />
               </button>
             </td>

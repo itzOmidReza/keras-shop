@@ -28,6 +28,7 @@ const status = ref<VerificationStatus>('verifying')
 const verifyData = ref<PaymentVerifyResponse | null>(null)
 const errorMessage = ref<string>('')
 const isRetrying = ref(false)
+let redirectTimer: ReturnType<typeof setTimeout> | null = null
 
 const token = computed(() => {
   const t = route.query.token
@@ -82,7 +83,8 @@ const runVerification = async () => {
       }
 
       // ۴. هدایت نرم و خودکار به برگه رسید نهایی پس از ۱.۵ ثانیه
-      setTimeout(() => {
+      if (redirectTimer) clearTimeout(redirectTimer)
+      redirectTimer = setTimeout(() => {
         router.replace({
           path: '/checkout/success',
           query: {
@@ -111,8 +113,14 @@ const runVerification = async () => {
 const handleRetryPayment = async () => {
   isRetrying.value = true
   try {
-    const orderNum = verifyData.value?.orderNumber || 'KERAS-208314'
-    const amount = cartStore.finalTotal || 1450000
+    const lastReceipt = cartStore.getLastOrderReceipt()
+    const orderNum = verifyData.value?.orderNumber || lastReceipt?.orderNumber
+    const amount = lastReceipt?.finalTotal || cartStore.finalTotal
+
+    if (!orderNum || !amount) {
+      router.push('/checkout')
+      return
+    }
 
     const initiateRes = await $fetch<{ paymentToken: string; gatewayUrl: string }>(
       '/api/checkout/payment/initiate',
@@ -136,6 +144,13 @@ const handleRetryPayment = async () => {
 
 onMounted(() => {
   runVerification()
+})
+
+onUnmounted(() => {
+  if (redirectTimer) {
+    clearTimeout(redirectTimer)
+    redirectTimer = null
+  }
 })
 </script>
 

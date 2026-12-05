@@ -1,6 +1,7 @@
 // app/stores/settings.ts
 import { defineStore } from 'pinia'
 import type { SiteSettings } from '~/types/domain'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import { toast } from 'vue-sonner'
 
 export const defaultSiteSettings: SiteSettings = {
@@ -91,12 +92,15 @@ export const useSettingsStore = defineStore('settings', () => {
     try {
       const data = await $fetch<SiteSettings>('/api/settings')
       if (data) {
-        settings.value = data
+        settings.value = {
+          ...defaultSiteSettings,
+          ...data,
+          homeHero: data.homeHero ?? JSON.parse(JSON.stringify(defaultSiteSettings.homeHero)),
+        }
       }
       return data
     } catch (err: unknown) {
-      const errorObj = err as { message?: string }
-      error.value = errorObj?.message || 'خطا در دریافت تنظیمات فروشگاه'
+      error.value = extractApiErrorMessage(err, 'خطا در دریافت تنظیمات فروشگاه')
       return null
     } finally {
       isLoading.value = false
@@ -107,8 +111,10 @@ export const useSettingsStore = defineStore('settings', () => {
     isSaving.value = true
     error.value = null
     try {
+      const authStore = useAuthStore()
       const data = await $fetch<SiteSettings>('/api/settings', {
         method: 'PUT',
+        headers: authStore.getAuthHeaders(),
         body: updated,
       })
       if (data) {
@@ -117,8 +123,7 @@ export const useSettingsStore = defineStore('settings', () => {
       }
       return data
     } catch (err: unknown) {
-      const errorObj = err as { data?: { statusMessage?: string }; message?: string }
-      const msg = errorObj?.data?.statusMessage || errorObj?.message || 'خطا در ذخیره تنظیمات'
+      const msg = extractApiErrorMessage(err, 'خطا در ذخیره تنظیمات')
       error.value = msg
       toast.error(msg)
       throw err
@@ -130,8 +135,10 @@ export const useSettingsStore = defineStore('settings', () => {
   async function resetSettings() {
     isSaving.value = true
     try {
+      const authStore = useAuthStore()
       const data = await $fetch<SiteSettings>('/api/settings', {
         method: 'PUT',
+        headers: authStore.getAuthHeaders(),
         body: JSON.parse(JSON.stringify(defaultSiteSettings)),
       })
       if (data) {
@@ -140,7 +147,7 @@ export const useSettingsStore = defineStore('settings', () => {
       }
       return data
     } catch (err: unknown) {
-      toast.error('خطا در بازگردانی تنظیمات.')
+      toast.error(extractApiErrorMessage(err, 'خطا در بازگردانی تنظیمات.'))
       throw err
     } finally {
       isSaving.value = false

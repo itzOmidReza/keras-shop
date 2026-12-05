@@ -7,6 +7,7 @@ import {
   RotateCcw,
 } from '@lucide/vue'
 import type { CouponValidationResponse } from '~/types/domain'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import { toast } from 'vue-sonner'
 
 const cartStore = useCartStore()
@@ -40,9 +41,7 @@ const handleApplyCoupon = async () => {
     })
     couponInput.value = ''
   } catch (err: unknown) {
-    const errorObj = err as { data?: { statusMessage?: string }; message?: string }
-    const message =
-      errorObj.data?.statusMessage || errorObj.message || 'کد تخفیف معتبر نمی‌باشد.'
+    const message = extractApiErrorMessage(err, 'کد تخفیف معتبر نمی‌باشد.')
     toast.error(message)
   } finally {
     isValidatingCoupon.value = false

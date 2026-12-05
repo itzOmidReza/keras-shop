@@ -1,5 +1,6 @@
 // app/stores/taxonomy.ts
 import { defineStore } from 'pinia'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type {
   StoreTaxonomy,
   TaxonomyDomain,
@@ -61,6 +62,7 @@ export const defaultStoreTaxonomy: StoreTaxonomy = {
 }
 
 export const useTaxonomyStore = defineStore('taxonomy', () => {
+  const authStore = useAuthStore()
   const taxonomy = ref<StoreTaxonomy>(JSON.parse(JSON.stringify(defaultStoreTaxonomy)))
   const isLoading = ref(false)
   const isSaving = ref(false)
@@ -115,6 +117,7 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         `/api/taxonomy/${domain}`,
         {
           method: 'POST',
+          headers: authStore.getAuthHeaders(),
           body: payload,
         },
       )
@@ -124,17 +127,9 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         (taxonomy.value[domain] as unknown as Array<Record<string, unknown>>).push(res.entity as Record<string, unknown>)
       }
       return res.entity
-    } catch {
-      // Fallback local addition if network fails
-      const fallbackId = payload.id || `${domain.slice(0, 3)}-${Date.now()}`
-      const newEntity = { ...payload, id: fallbackId } as unknown as T
-      if (domain === 'seasons' && (newEntity as unknown as TaxonomySeason).isCurrentDrop) {
-        taxonomy.value.seasons.forEach((s) => {
-          s.isCurrentDrop = false
-        })
-      }
-      (taxonomy.value[domain] as unknown as Array<Record<string, unknown>>).push(newEntity as Record<string, unknown>)
-      return newEntity
+    } catch (err) {
+      console.error(`Failed to create taxonomy entity in ${domain}:`, err)
+      throw err
     } finally {
       isSaving.value = false
     }
@@ -152,6 +147,7 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         `/api/taxonomy/${domain}/${id}`,
         {
           method: 'PUT',
+          headers: authStore.getAuthHeaders(),
           body: payload,
         },
       )
@@ -165,19 +161,9 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         }
       }
       return res.entity
-    } catch {
-      // Local fallback update
-      const list = taxonomy.value[domain] as unknown as T[]
-      const idx = list.findIndex((it) => it.id === id)
-      if (idx !== -1) {
-        if (domain === 'seasons' && (payload as unknown as TaxonomySeason)?.isCurrentDrop) {
-          taxonomy.value.seasons.forEach((s) => {
-            s.isCurrentDrop = false
-          })
-        }
-        list[idx] = { ...list[idx], ...payload } as T
-      }
-      return list[idx]
+    } catch (err) {
+      console.error(`Failed to update taxonomy entity ${id} in ${domain}:`, err)
+      throw err
     } finally {
       isSaving.value = false
     }
@@ -191,6 +177,7 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         `/api/taxonomy/${domain}/${id}`,
         {
           method: 'DELETE',
+          headers: authStore.getAuthHeaders(),
         },
       )
       if (res?.taxonomy) {
@@ -204,20 +191,8 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
       }
       return true
     } catch (err: unknown) {
-      // If server returned error (e.g. category is in use), rethrow so UI can notify
-      const statusMsg = (err as { data?: { statusMessage?: string } })?.data?.statusMessage ||
-        (err as { statusMessage?: string })?.statusMessage ||
-        (err instanceof Error ? err.message : '')
-      if (statusMsg) {
-        throw new Error(statusMsg, { cause: err })
-      }
-      // Otherwise remove locally
-      const list = taxonomy.value[domain] as Array<{ id: string }>
-      const idx = list.findIndex((it) => it.id === id)
-      if (idx !== -1) {
-        list.splice(idx, 1)
-      }
-      return true
+      const statusMsg = extractApiErrorMessage(err, 'خطا در حذف مورد از سرور')
+      throw new Error(statusMsg, { cause: err })
     } finally {
       isSaving.value = false
     }

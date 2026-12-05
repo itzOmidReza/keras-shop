@@ -14,10 +14,42 @@ const props = defineProps<{
 const activeIndex = ref(0)
 const isImageLoading = ref(true)
 const failedIndices = ref<Set<number>>(new Set())
+const mainImgRef = ref<{ $el?: Element } | HTMLImageElement | null>(null)
 
-watch(activeIndex, () => {
-  isImageLoading.value = true
+const syncCachedImageState = () => {
+  const instance = mainImgRef.value
+  const el =
+    instance instanceof HTMLImageElement
+      ? instance
+      : instance?.$el instanceof HTMLImageElement
+        ? instance.$el
+        : instance?.$el?.querySelector?.('img')
+
+  if (el?.complete && el.naturalWidth > 0) {
+    isImageLoading.value = false
+  }
+}
+
+onMounted(() => {
+  syncCachedImageState()
 })
+
+watch(activeIndex, async () => {
+  isImageLoading.value = true
+  await nextTick()
+  syncCachedImageState()
+})
+
+watch(
+  () => props.images,
+  async () => {
+    activeIndex.value = 0
+    failedIndices.value = new Set()
+    isImageLoading.value = true
+    await nextTick()
+    syncCachedImageState()
+  },
+)
 
 const getImageUrl = (img: unknown): string => {
   if (!img) return ''
@@ -115,6 +147,7 @@ const displayBadge = computed(() => {
       </div>
 
       <NuxtImg
+        ref="mainImgRef"
         :src="currentImage"
         :alt="title"
         priority

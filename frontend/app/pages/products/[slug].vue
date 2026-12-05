@@ -126,7 +126,7 @@ const handleAddToCart = () => {
     return
   }
 
-  const matchingVariant = product.value.variants.find(
+  const matchingVariant = (product.value.variants ?? []).find(
     (v) => v.size === selectedSize.value,
   )
 
@@ -149,7 +149,7 @@ const handleAddToCart = () => {
     price: matchingVariant?.price_override ?? product.value.base_price,
     compareAtPrice: matchingVariant?.compare_at_price ?? product.value.compare_at_price,
     maxStock: availableStock,
-    image: product.value.images[0]?.url || '',
+    image: product.value.images?.[0]?.url || '',
   })
 }
 
@@ -188,9 +188,16 @@ const handleSizeSelectedFromGuide = (size: string) => {
               کالکشن تخصصی کراس
             </span>
             <span
+              v-if="product.inStock"
               class="text-xs font-medium text-sage bg-sage/10 border border-sage/20 px-2 py-0.5 rounded-full flex items-center gap-1"
             >
               <Check class="w-3 h-3" /> موجود در انبار
+            </span>
+            <span
+              v-else
+              class="text-xs font-medium text-rose bg-rose/10 border border-rose/20 px-2 py-0.5 rounded-full"
+            >
+              ناموجود
             </span>
           </div>
 

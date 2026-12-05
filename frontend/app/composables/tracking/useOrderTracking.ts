@@ -1,17 +1,7 @@
 import { toast } from 'vue-sonner'
 import { toEn, toFa } from '~/utils/format'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type { TrackOrderResponse } from '~/types/domain'
-
-export interface TestPill {
-  label: string
-  code: string
-}
-
-export const TEST_PILLS: TestPill[] = [
-  { label: 'سفارش در مسیر پست', code: 'KERAS-208314' },
-  { label: 'سفارش تحویل‌شده', code: 'KERAS-104921' },
-  { label: 'سفارش در حال پردازش', code: 'KERAS-309115' },
-]
 
 export function maskPhoneNumber(phone?: string): string {
   if (!phone) return ''
@@ -62,10 +52,10 @@ export function useOrderTracking() {
       })
     } catch (err: unknown) {
       orderData.value = null
-      const fetchErr = err as { data?: { statusMessage?: string } }
-      errorMessage.value =
-        fetchErr?.data?.statusMessage ||
-        'سفارشی با این مشخصات یافت نشد. لطفاً از صحت شماره سفارش یا شماره تماس اطمینان حاصل نمایید.'
+      errorMessage.value = extractApiErrorMessage(
+        err,
+        'سفارشی با این مشخصات یافت نشد. لطفاً از صحت شماره سفارش یا شماره تماس اطمینان حاصل نمایید.',
+      )
     } finally {
       isLoading.value = false
     }

@@ -15,9 +15,11 @@ const {
 
 // تجزیه کد پستی به ۱۰ رقم منفرد جهت رندر در جعبه‌های استاندارد پست
 const postalDigits = computed(() => {
-  const code = selectedOrderForPackingSlip.value?.postalCode || '1965943211'
-  const digits = code.replace(/\D/g, '').padEnd(10, '0').slice(0, 10).split('')
-  return digits
+  const code = selectedOrderForPackingSlip.value?.postalCode?.trim()
+  if (!code) return []
+  const cleaned = code.replace(/\D/g, '')
+  if (!cleaned) return []
+  return cleaned.padEnd(10, '0').slice(0, 10).split('')
 })
 </script>
 
@@ -103,7 +105,7 @@ const postalDigits = computed(() => {
               <!-- ۱۰ خانه تفکیکی کد پستی استاندارد باجه‌های پستی -->
               <div class="flex items-center gap-1">
                 <span class="text-[10px] font-bold text-slate-600 me-1">کد پستی ۱۰ رقمی:</span>
-                <div class="flex items-center gap-0.5 dir-ltr">
+                <div v-if="postalDigits.length > 0" class="flex items-center gap-0.5 dir-ltr">
                   <div
                     v-for="(digit, i) in postalDigits"
                     :key="i"
@@ -112,6 +114,7 @@ const postalDigits = computed(() => {
                     {{ digit }}
                   </div>
                 </div>
+                <span v-else class="font-mono font-bold text-xs text-slate-600">—</span>
               </div>
             </div>
           </div>
@@ -166,7 +169,7 @@ const postalDigits = computed(() => {
                   <td class="p-1.5 border-e border-black text-center font-mono font-bold">{{ toFa(i + 1) }}</td>
                   <td class="p-1.5 border-e border-black font-bold">{{ item.title }}</td>
                   <td class="p-1.5 border-e border-black text-center font-bold">{{ item.size }}</td>
-                  <td class="p-1.5 border-e border-black text-center">{{ item.color || 'مشکی' }}</td>
+                  <td class="p-1.5 border-e border-black text-center">{{ item.color || '—' }}</td>
                   <td class="p-1.5 border-e border-black text-center font-mono font-bold">{{ toFa(item.quantity) }}</td>
                   <td class="p-1.5 text-center text-slate-400 font-mono text-[10px]">✓ تایید</td>
                 </tr>

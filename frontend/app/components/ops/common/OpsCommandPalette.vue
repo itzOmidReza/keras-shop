@@ -40,17 +40,21 @@ const handleSelect = (item: (typeof shortcuts)[0]) => {
 }
 
 // گوش‌به‌زنگ میانبر کیبورد Ctrl+K / Cmd+K
-onMounted(() => {
-  const onKeydown = (e: KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault()
-      emit('update:open', !props.open)
-    } else if (e.key === 'Escape' && props.open) {
-      emit('update:open', false)
-    }
+const onKeydown = (e: KeyboardEvent) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    emit('update:open', !props.open)
+  } else if (e.key === 'Escape' && props.open) {
+    emit('update:open', false)
   }
+}
+
+onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 

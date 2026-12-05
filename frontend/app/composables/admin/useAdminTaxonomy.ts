@@ -1,5 +1,6 @@
 // app/composables/admin/useAdminTaxonomy.ts
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type {
   CustomColor,
   CustomSize,
@@ -80,8 +81,8 @@ export function useAdminTaxonomy() {
       await store.addColor(colorForm.value.name, colorForm.value.hex, colorForm.value.slug)
       toast.success(`رنگ «${colorForm.value.name}» با موفقیت افزوده شد.`)
       colorForm.value = { name: '', hex: '#1C1917', slug: '' }
-    } catch {
-      toast.error('خطا در ایجاد رنگ جدید.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در ایجاد رنگ جدید.'))
     }
   }
 
@@ -89,8 +90,8 @@ export function useAdminTaxonomy() {
     try {
       await store.deleteColor(color.id)
       toast.success(`رنگ «${color.name}» با موفقیت حذف شد.`)
-    } catch {
-      toast.error('خطا در حذف رنگ.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف رنگ.'))
     }
   }
 
@@ -108,8 +109,8 @@ export function useAdminTaxonomy() {
         group: 'alpha',
         order: store.sizes.length + 1,
       }
-    } catch {
-      toast.error('خطا در افزودن سایز.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در افزودن سایز.'))
     }
   }
 
@@ -117,8 +118,8 @@ export function useAdminTaxonomy() {
     try {
       await store.deleteSize(size.id)
       toast.success(`سایز «${size.name}» با موفقیت حذف شد.`)
-    } catch {
-      toast.error('خطا در حذف سایز.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف سایز.'))
     }
   }
 
@@ -142,8 +143,8 @@ export function useAdminTaxonomy() {
         division: 'apparel',
         iconName: 'Shirt',
       }
-    } catch {
-      toast.error('خطا در ایجاد دسته‌بندی جدید.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در ایجاد دسته‌بندی جدید.'))
     }
   }
 
@@ -155,8 +156,8 @@ export function useAdminTaxonomy() {
           ? `دسته‌بندی «${cat.name}» فعال شد.`
           : `دسته‌بندی «${cat.name}» غیرفعال شد.`,
       )
-    } catch {
-      toast.error('خطا در تغییر وضعیت دسته‌بندی.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت دسته‌بندی.'))
     }
   }
 
@@ -165,8 +166,7 @@ export function useAdminTaxonomy() {
       await store.deleteCategory(cat.id)
       toast.success(`دسته‌بندی «${cat.name}» با موفقیت حذف شد.`)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در حذف دسته‌بندی.'
-      toast.error(message)
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف دسته‌بندی.'))
     }
   }
 
@@ -180,8 +180,8 @@ export function useAdminTaxonomy() {
       await store.addBrand(brandForm.value.name, brandForm.value.slug, brandForm.value.isFeatured)
       toast.success(`برند «${brandForm.value.name}» با موفقیت افزوده شد.`)
       brandForm.value = { name: '', slug: '', isFeatured: true }
-    } catch {
-      toast.error('خطا در ثبت برند.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت برند.'))
     }
   }
 
@@ -193,8 +193,8 @@ export function useAdminTaxonomy() {
           ? `برند «${brand.name}» در نوار شرکا و لوگوها برجسته شد.`
           : `برند «${brand.name}» از حالت برجسته خارج شد.`,
       )
-    } catch {
-      toast.error('خطا در تغییر وضعیت نمایش برند.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت نمایش برند.'))
     }
   }
 
@@ -202,8 +202,8 @@ export function useAdminTaxonomy() {
     try {
       await store.deleteBrand(brand.id)
       toast.success(`برند «${brand.name}» حذف گردید.`)
-    } catch {
-      toast.error('خطا در حذف برند.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف برند.'))
     }
   }
 
@@ -221,8 +221,8 @@ export function useAdminTaxonomy() {
       )
       toast.success(`فصل «${seasonForm.value.name}» با موفقیت اضافه شد.`)
       seasonForm.value = { name: '', slug: '', isCurrentDrop: false }
-    } catch {
-      toast.error('خطا در افزودن فصل جدید.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در افزودن فصل جدید.'))
     }
   }
 
@@ -230,8 +230,8 @@ export function useAdminTaxonomy() {
     try {
       await store.setCurrentSeason(season.id)
       toast.success(`فصل «${season.name}» به عنوان دراپ جاری فروشگاه تنظیم شد.`)
-    } catch {
-      toast.error('خطا در تنظیم دراپ جاری.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در تنظیم دراپ جاری.'))
     }
   }
 
@@ -243,8 +243,8 @@ export function useAdminTaxonomy() {
           ? `دراپ «${season.name}» فعال شد.`
           : `دراپ «${season.name}» آرشیو و غیرفعال شد.`,
       )
-    } catch {
-      toast.error('خطا در تغییر وضعیت فصل.')
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت فصل.'))
     }
   }
 
@@ -253,8 +253,7 @@ export function useAdminTaxonomy() {
       await store.deleteSeason(season.id)
       toast.success(`فصل «${season.name}» حذف شد.`)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در حذف فصل.'
-      toast.error(message)
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف فصل.'))
     }
   }
 

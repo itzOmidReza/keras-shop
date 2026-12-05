@@ -17,9 +17,13 @@ import {
   UploadCloud,
   Search,
   X,
+  Loader2,
+  Plus,
+  Trash2,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import type { ArticleCategory, LinkedGarment, ProductListItem } from '~/types/domain'
+import { extractApiErrorMessage } from '~/utils/apiError'
+import type { ArticleCategory, ArticleSection, LinkedGarment, ProductListItem } from '~/types/domain'
 
 const props = defineProps<{
   mode: 'new' | 'edit'
@@ -27,7 +31,8 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
-const { getArticleById, createArticle, updateArticle } = useAdminArticles()
+const authStore = useAuthStore()
+const { fetchArticles, getArticleById, createArticle, updateArticle } = useAdminArticles()
 const { getProducts } = useProducts()
 const isSidebarCollapsed = useState('ops_sidebar_collapsed', () => false)
 const availableProducts = ref<ProductListItem[]>([])
@@ -47,8 +52,11 @@ const coverImage = ref('')
 const excerpt = ref('')
 const content = ref('')
 const pullQuote = ref('')
+const editableSections = ref<ArticleSection[]>([])
+const initialSectionsSnapshot = ref('')
 const selectedProductIds = ref<(number | string)[]>([])
 const isSaving = ref(false)
+const isUploadingCover = ref(false)
 
 // جستجوی زنده محصولات با دیبانس ۳۰۰ میلی‌ثانیه
 const productSearchQuery = ref('')
@@ -98,44 +106,90 @@ const searchedProducts = computed(() => {
 const coverFileInput = ref<HTMLInputElement | null>(null)
 const isDraggingCover = ref(false)
 
-const handleCoverFileChange = (e: Event) => {
-  const input = e.target as HTMLInputElement
-  if (input.files?.[0]) {
-    const file = input.files[0]
-    if (!file.type.startsWith('image/')) {
-      toast.error('لطفاً یک فایل تصویری معتبر انتخاب کنید.')
+const uploadCoverFile = async (file: File) => {
+  if (!file.type.startsWith('image/')) {
+    toast.error('لطفاً یک فایل تصویری معتبر (JPG, PNG, WebP) انتخاب کنید.')
+    return
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    toast.error('حجم تصویر کاور نباید بیش از ۱۰ مگابایت باشد.')
+    return
+  }
+
+  isUploadingCover.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', file)
+    const res = await $fetch<{ url: string }>('/api/admin/products/upload', {
+      method: 'POST',
+      body: formData,
+      headers: authStore.getAuthHeaders(),
+    })
+
+    if (!res?.url || res.url.trim().startsWith('data:image/')) {
+      toast.error('پاسخ سرور برای آدرس تصویر معتبر نیست.')
       return
     }
-    const reader = new FileReader()
-    reader.onload = () => {
-      coverImage.value = reader.result as string
-      toast.success('تصویر کاور مقاله با موفقیت بارگذاری شد.')
-    }
-    reader.readAsDataURL(file)
+
+    coverImage.value = res.url.trim()
+    toast.success('تصویر کاور مقاله با موفقیت بارگذاری شد.')
+  } catch (err: unknown) {
+    console.error('Failed to upload article cover:', err)
+    toast.error(extractApiErrorMessage(err, 'خطا در آپلود تصویر کاور روی سرور.'))
+  } finally {
+    isUploadingCover.value = false
+    if (coverFileInput.value) coverFileInput.value.value = ''
   }
 }
 
-const handleCoverDrop = (e: DragEvent) => {
+const handleCoverFileChange = async (e: Event) => {
+  const input = e.target as HTMLInputElement
+  if (input.files?.[0]) {
+    await uploadCoverFile(input.files[0])
+  }
+}
+
+const handleCoverDrop = async (e: DragEvent) => {
   e.preventDefault()
   isDraggingCover.value = false
   if (e.dataTransfer?.files?.[0]) {
-    const file = e.dataTransfer.files[0]
-    if (!file.type.startsWith('image/')) {
-      toast.error('لطفاً یک فایل تصویری معتبر انتخاب کنید.')
-      return
-    }
-    const reader = new FileReader()
-    reader.onload = () => {
-      coverImage.value = reader.result as string
-      toast.success('تصویر کاور مقاله با موفقیت بارگذاری شد.')
-    }
-    reader.readAsDataURL(file)
+    await uploadCoverFile(e.dataTransfer.files[0])
+  }
+}
+
+const addSection = () => {
+  if (editableSections.value.length === 0) {
+    editableSections.value = [
+      {
+        heading: 'مقدمه و چشم‌انداز',
+        content: content.value,
+        pullQuote: pullQuote.value || undefined,
+      },
+      {
+        heading: '',
+        content: '',
+      },
+    ]
+  } else {
+    editableSections.value.push({ heading: '', content: '' })
+  }
+}
+
+const removeSection = (idx: number) => {
+  if (editableSections.value.length <= 1) return
+  editableSections.value.splice(idx, 1)
+  if (editableSections.value.length === 1 && editableSections.value[0]) {
+    content.value = editableSections.value[0].content
+    pullQuote.value = editableSections.value[0].pullQuote || ''
+    editableSections.value = []
   }
 }
 
 // بارگذاری داده‌ها در حالت ویرایش
-onMounted(() => {
+onMounted(async () => {
   if (props.mode === 'edit' && props.articleId) {
+    await fetchArticles()
     const existing = getArticleById(props.articleId)
     if (existing) {
       title.value = existing.title
@@ -148,8 +202,18 @@ onMounted(() => {
       readTimeMinutes.value = matchMin ? Number(matchMin[0]) : 5
       coverImage.value = existing.coverImage
       excerpt.value = existing.excerpt
-      content.value = existing.sections.map(s => s.content).join('\n\n')
-      pullQuote.value = existing.sections.find(s => s.pullQuote)?.pullQuote || ''
+
+      const rawSections = Array.isArray(existing.sections) ? existing.sections : []
+      initialSectionsSnapshot.value = JSON.stringify(rawSections)
+      if (rawSections.length > 1) {
+        editableSections.value = JSON.parse(JSON.stringify(rawSections))
+        content.value = rawSections.map(s => s.content).join('\n\n')
+        pullQuote.value = rawSections.find(s => s.pullQuote)?.pullQuote || ''
+      } else {
+        editableSections.value = []
+        content.value = rawSections[0]?.content || ''
+        pullQuote.value = rawSections[0]?.pullQuote || ''
+      }
 
       if (existing.linkedProducts) {
         selectedProductIds.value = existing.linkedProducts.map(p => p.id)
@@ -209,50 +273,76 @@ const handleSave = async (targetStatus: 'published' | 'draft') => {
     return
   }
 
-  if (!content.value.trim()) {
+  const hasMultiSections = editableSections.value.length > 1
+  const combinedText = hasMultiSections
+    ? editableSections.value.map(s => s.content).join('\n\n').trim()
+    : content.value.trim()
+
+  if (!combinedText) {
     toast.error('لطفاً متن اصلی مقاله را درج فرمایید.')
+    return
+  }
+
+  if (coverImage.value.trim().startsWith('data:image/')) {
+    toast.error('تصویر کاور باید روی سرور آپلود شود؛ استفاده از Base64 مجاز نیست.')
+    return
+  }
+
+  if (isUploadingCover.value) {
+    toast.info('در حال آپلود تصویر کاور... لطفاً چند لحظه صبر کنید.')
     return
   }
 
   isSaving.value = true
 
-  const linkedGarments = getLinkedGarments()
+  try {
+    const linkedGarments = getLinkedGarments()
 
-  if (props.mode === 'new') {
-    await createArticle({
-      title: title.value,
-      slug: slug.value,
-      category: category.value,
-      authorName: authorName.value,
-      authorRole: authorRole.value,
-      readTimeMinutes: readTimeMinutes.value,
-      coverImage: coverImage.value,
-      excerpt: excerpt.value,
-      content: content.value,
-      pullQuote: pullQuote.value,
-      status: targetStatus,
-      linkedProducts: linkedGarments,
-    })
-    router.push('/internal-ops-nexus/articles')
-  } else if (props.mode === 'edit' && props.articleId) {
-    await updateArticle(props.articleId, {
-      title: title.value,
-      slug: slug.value,
-      category: category.value,
-      authorName: authorName.value,
-      authorRole: authorRole.value,
-      readTimeMinutes: readTimeMinutes.value,
-      coverImage: coverImage.value,
-      excerpt: excerpt.value,
-      content: content.value,
-      pullQuote: pullQuote.value,
-      status: targetStatus,
-      linkedProducts: linkedGarments,
-    })
-    router.push('/internal-ops-nexus/articles')
+    if (props.mode === 'new') {
+      await createArticle({
+        title: title.value,
+        slug: slug.value,
+        category: category.value,
+        authorName: authorName.value,
+        authorRole: authorRole.value,
+        readTimeMinutes: readTimeMinutes.value,
+        coverImage: coverImage.value.trim(),
+        excerpt: excerpt.value,
+        content: hasMultiSections ? (editableSections.value[0]?.content || combinedText) : content.value,
+        pullQuote: hasMultiSections ? editableSections.value.find(s => s.pullQuote)?.pullQuote : pullQuote.value,
+        sections: hasMultiSections ? editableSections.value : undefined,
+        status: targetStatus,
+        linkedProducts: linkedGarments,
+      })
+      router.push('/internal-ops-nexus/articles')
+    } else if (props.mode === 'edit' && props.articleId) {
+      const sectionsChanged = hasMultiSections
+        ? JSON.stringify(editableSections.value) !== initialSectionsSnapshot.value
+        : false
+
+      const saved = await updateArticle(props.articleId, {
+        title: title.value,
+        slug: slug.value,
+        category: category.value,
+        authorName: authorName.value,
+        authorRole: authorRole.value,
+        readTimeMinutes: readTimeMinutes.value,
+        coverImage: coverImage.value.trim(),
+        excerpt: excerpt.value,
+        // از بازنویسی تک‌بخشیِ مقاله چندبخشی جلوگیری می‌کنیم مگر ساختار چندبخشی صراحتاً تغییر کرده باشد
+        content: hasMultiSections ? undefined : content.value,
+        pullQuote: hasMultiSections ? undefined : pullQuote.value,
+        sections: hasMultiSections && sectionsChanged ? editableSections.value : undefined,
+        status: targetStatus,
+        linkedProducts: linkedGarments,
+      })
+      if (saved) {
+        router.push('/internal-ops-nexus/articles')
+      }
+    }
+  } finally {
+    isSaving.value = false
   }
-
-  isSaving.value = false
 }
 </script>
 
@@ -406,32 +496,100 @@ const handleSave = async (targetStatus: 'published' | 'draft') => {
               />
             </div>
 
-            <!-- نقل‌قول برجسته سردبیر (Pull Quote) -->
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                نقل‌قول طلایی / مانیفست ادیتور (اختیاری)
-              </label>
-              <input
-                v-model="pullQuote"
-                type="text"
-                data-testid="article-pullquote-input"
-                placeholder="مثال: «استایل چندلایه نوعی معماری متحرک بر قامت انسان است.»"
-                class="w-full bg-slate-50 border border-slate-200 focus:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-hidden transition-all"
-              >
-            </div>
+            <!-- نقل‌قول برجسته سردبیر و بخش‌بندی محتوا -->
+            <template v-if="editableSections.length <= 1">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                  نقل‌قول طلایی / مانیفست ادیتور (اختیاری)
+                </label>
+                <input
+                  v-model="pullQuote"
+                  type="text"
+                  data-testid="article-pullquote-input"
+                  placeholder="مثال: «استایل چندلایه نوعی معماری متحرک بر قامت انسان است.»"
+                  class="w-full bg-slate-50 border border-slate-200 focus:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-hidden transition-all"
+                >
+              </div>
 
-            <!-- متن اصلی مقاله -->
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                متن کامل مقاله <span class="text-rose">*</span>
-              </label>
-              <textarea
-                v-model="content"
-                rows="10"
-                data-testid="article-content-input"
-                placeholder="پاراگراف‌های مقاله، تحلیل‌ها، و جزئیات استایلینگ را در اینجا وارد نمایید..."
-                class="w-full bg-slate-50 border border-slate-200 focus:border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm leading-loose text-slate-800 focus:outline-hidden transition-all font-sans"
-              />
+              <!-- متن اصلی مقاله -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-bold text-slate-700">
+                    متن کامل مقاله <span class="text-rose">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    class="text-[11px] font-bold text-amber-600 hover:text-amber-700 inline-flex items-center gap-1 cursor-pointer"
+                    @click="addSection"
+                  >
+                    <Plus class="w-3.5 h-3.5" />
+                    <span>افزودن بخش جدید</span>
+                  </button>
+                </div>
+                <textarea
+                  v-model="content"
+                  rows="10"
+                  data-testid="article-content-input"
+                  placeholder="پاراگراف‌های مقاله، تحلیل‌ها، و جزئیات استایلینگ را در اینجا وارد نمایید..."
+                  class="w-full bg-slate-50 border border-slate-200 focus:border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm leading-loose text-slate-800 focus:outline-hidden transition-all font-sans"
+                />
+              </div>
+            </template>
+
+            <!-- ویرایشگر ساختاریافته برای مقالات چندبخشی -->
+            <div v-else class="space-y-4">
+              <div class="flex items-center justify-between rounded-xl bg-amber-50 border border-amber-200/70 px-3.5 py-2.5 text-xs text-amber-900">
+                <span class="font-bold">این مقاله دارای {{ toFa(editableSections.length) }} بخش مجزا است و ساختار آن حفظ می‌شود.</span>
+                <button
+                  type="button"
+                  class="text-[11px] font-bold text-amber-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  @click="addSection"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>افزودن بخش</span>
+                </button>
+              </div>
+
+              <div
+                v-for="(sec, sIdx) in editableSections"
+                :key="sIdx"
+                class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-700">بخش {{ toFa(sIdx + 1) }}</span>
+                  <button
+                    type="button"
+                    class="p-1 rounded-lg text-slate-400 hover:text-rose hover:bg-rose/10 transition-colors cursor-pointer"
+                    title="حذف بخش"
+                    @click="removeSection(sIdx)"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <input
+                  v-model="sec.heading"
+                  type="text"
+                  placeholder="تیتر بخش (اختیاری)"
+                  class="w-full bg-white border border-slate-200 focus:border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-hidden"
+                >
+
+                <input
+                  v-model="sec.pullQuote"
+                  type="text"
+                  :data-testid="sIdx === 0 ? 'article-pullquote-input' : undefined"
+                  placeholder="نقل‌قول برجسته این بخش (اختیاری)"
+                  class="w-full bg-white border border-slate-200 focus:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-hidden"
+                >
+
+                <textarea
+                  v-model="sec.content"
+                  rows="5"
+                  :data-testid="sIdx === 0 ? 'article-content-input' : undefined"
+                  placeholder="متن این بخش..."
+                  class="w-full bg-white border border-slate-200 focus:border-slate-800 rounded-xl p-3 text-xs leading-relaxed text-slate-800 focus:outline-hidden font-sans"
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -589,9 +747,18 @@ const handleSave = async (targetStatus: 'published' | 'draft') => {
               <p class="text-[10px] text-slate-400">یا فایل را به اینجا بکشید و رها کنید</p>
             </div>
 
+            <!-- پوشش لودینگ هنگام آپلود روی سرور -->
+            <div
+              v-if="isUploadingCover"
+              class="absolute inset-0 bg-white/80 backdrop-blur-2xs flex flex-col items-center justify-center text-slate-800 text-xs font-bold gap-2 z-10"
+            >
+              <Loader2 class="w-6 h-6 animate-spin text-amber-500" />
+              <span>در حال آپلود تصویر در سرور...</span>
+            </div>
+
             <!-- دکمه هاور برای تعویض تصویر -->
             <div
-              v-if="coverImage"
+              v-else-if="coverImage"
               class="absolute inset-0 bg-black/40 backdrop-blur-2xs opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold gap-1.5"
             >
               <UploadCloud class="w-6 h-6" />
@@ -686,8 +853,8 @@ const handleSave = async (targetStatus: 'published' | 'draft') => {
           <button
             type="button"
             data-testid="save-draft-btn"
-            :disabled="isSaving"
-            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            :disabled="isSaving || isUploadingCover"
+            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             @click="handleSave('draft')"
           >
             <Save class="w-4 h-4 text-slate-500" />
@@ -697,8 +864,8 @@ const handleSave = async (targetStatus: 'published' | 'draft') => {
           <button
             type="button"
             data-testid="publish-article-btn"
-            :disabled="isSaving"
-            class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-xs font-bold text-white flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            :disabled="isSaving || isUploadingCover"
+            class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-xs font-bold text-white flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             @click="handleSave('published')"
           >
             <Send class="w-4 h-4 text-amber-300" />

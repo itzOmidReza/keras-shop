@@ -13,7 +13,7 @@ export function useProducts() {
   const error = ref<Error | null>(null);
 
   /**
-   * دریافت لیست محصولات بر اساس فیلترها و مرتب‌سازی از سرویس بک‌اند / Mock API
+   * دریافت لیست محصولات بر اساس فیلترها و مرتب‌سازی از سرویس بک‌اند
    */
   async function getProducts(
     filters?: ProductFilters,

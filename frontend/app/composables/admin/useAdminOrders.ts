@@ -1,5 +1,6 @@
 // frontend/app/composables/admin/useAdminOrders.ts
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import type {
   TrackOrderResponse,
   OrderStatus,
@@ -13,56 +14,76 @@ import {
 
 export type AdminOrderStatusTab = 'all' | 'processing' | 'shipped' | 'delivered' | 'archived'
 
-// لیست مشترک سفارش‌ها
-const ordersList = ref<TrackOrderResponse[]>([])
+interface AdminOrdersRuntime {
+  requestId: number
+  debounceTimer: ReturnType<typeof setTimeout> | null
+}
 
-// وضعیت‌های فیلتر و صفحه‌بندی
-const activeStatusTab = ref<AdminOrderStatusTab>('all')
-const searchQuery = ref('')
-const debouncedSearch = ref('')
-const carrierFilter = ref<string>('all')
-const currentPage = ref(1)
-const pageSize = ref(10)
-const totalOrders = ref(0)
-const totalPages = ref(1)
-const isLoading = ref(false)
+const adminOrdersRuntimeMap = new WeakMap<object, AdminOrdersRuntime>()
 
-// شمارنده‌های تجمیعی وضعیت‌ها
-const counts = ref<OrderStatusCounts>({
-  all: 0,
-  processing: 0,
-  shipped: 0,
-  delivered: 0,
-  archived: 0,
-})
+function getAdminOrdersRuntime(nuxtApp: object): AdminOrdersRuntime {
+  let runtime = adminOrdersRuntimeMap.get(nuxtApp)
+  if (!runtime) {
+    runtime = { requestId: 0, debounceTimer: null }
+    adminOrdersRuntimeMap.set(nuxtApp, runtime)
+  }
+  return runtime
+}
 
-// دراور و مودال‌ها
-const isDetailDrawerOpen = ref(false)
-const selectedOrderForDetail = ref<TrackOrderResponse | null>(null)
+export interface UseAdminOrdersOptions {
+  syncWithRoute?: boolean
+}
 
-const isPackingSlipOpen = ref(false)
-const selectedOrderForPackingSlip = ref<TrackOrderResponse | null>(null)
-
-const isBarcodeModalOpen = ref(false)
-const selectedOrderForBarcode = ref<TrackOrderResponse | null>(null)
-
-const isManualOrderModalOpen = ref(false)
-
-// استعلام زنده وضعیت پستی
-const isInquiring = ref(false)
-const activeInquiryResult = ref<CarrierInquiryResult | null>(null)
-
-// ردیابی ترتیب درخواست‌ها برای جلوگیری از تداخل (Data Fetching De-duplication)
-let currentRequestId = 0
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
-
-export function useAdminOrders() {
+export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
+  const { syncWithRoute = false } = options
+  const nuxtApp = useNuxtApp()
+  const authStore = useAuthStore()
   const route = useRoute()
   const router = useRouter()
+  const runtime = getAdminOrdersRuntime(nuxtApp)
+
+  // لیست مشترک سفارش‌ها در سطح نشست Nuxt
+  const ordersList = useState<TrackOrderResponse[]>('admin_orders_list', () => [])
+
+  // وضعیت‌های فیلتر و صفحه‌بندی
+  const activeStatusTab = useState<AdminOrderStatusTab>('admin_orders_status_tab', () => 'all')
+  const searchQuery = useState<string>('admin_orders_search_query', () => '')
+  const debouncedSearch = useState<string>('admin_orders_debounced_search', () => '')
+  const carrierFilter = useState<string>('admin_orders_carrier_filter', () => 'all')
+  const currentPage = useState<number>('admin_orders_current_page', () => 1)
+  const pageSize = useState<number>('admin_orders_page_size', () => 10)
+  const totalOrders = useState<number>('admin_orders_total', () => 0)
+  const totalPages = useState<number>('admin_orders_total_pages', () => 1)
+  const isLoading = useState<boolean>('admin_orders_loading', () => false)
+
+  // شمارنده‌های تجمیعی وضعیت‌ها
+  const counts = useState<OrderStatusCounts>('admin_orders_counts', () => ({
+    all: 0,
+    processing: 0,
+    shipped: 0,
+    delivered: 0,
+    archived: 0,
+  }))
+
+  // دراور و مودال‌ها
+  const isDetailDrawerOpen = useState<boolean>('admin_orders_detail_open', () => false)
+  const selectedOrderForDetail = useState<TrackOrderResponse | null>('admin_orders_detail_item', () => null)
+
+  const isPackingSlipOpen = useState<boolean>('admin_orders_packing_open', () => false)
+  const selectedOrderForPackingSlip = useState<TrackOrderResponse | null>('admin_orders_packing_item', () => null)
+
+  const isBarcodeModalOpen = useState<boolean>('admin_orders_barcode_open', () => false)
+  const selectedOrderForBarcode = useState<TrackOrderResponse | null>('admin_orders_barcode_item', () => null)
+
+  const isManualOrderModalOpen = useState<boolean>('admin_orders_manual_open', () => false)
+
+  // استعلام زنده وضعیت پستی
+  const isInquiring = useState<boolean>('admin_orders_inquiring', () => false)
+  const activeInquiryResult = useState<CarrierInquiryResult | null>('admin_orders_inquiry_result', () => null)
 
   // بارگذاری داده‌ها از اندپوینت سرور
   const fetchOrders = async () => {
-    const reqId = ++currentRequestId
+    const reqId = ++runtime.requestId
     isLoading.value = true
 
     try {
@@ -80,10 +101,13 @@ export function useAdminOrders() {
         params.search = debouncedSearch.value.trim()
       }
 
-      const res = await $fetch<PaginatedOrdersResponse>('/api/orders', { params })
+      const res = await $fetch<PaginatedOrdersResponse>('/api/orders', {
+        params,
+        headers: authStore.getAuthHeaders(),
+      })
 
       // اگر در حین فراخوانی، درخواست جدیدتری ارسال شده بود، درخواست قبلی دور ریخته می‌شود
-      if (reqId !== currentRequestId) return
+      if (reqId !== runtime.requestId) return
 
       if (res && Array.isArray(res.items)) {
         ordersList.value = res.items
@@ -100,12 +124,13 @@ export function useAdminOrders() {
         }
       }
     } catch (err) {
-      if (reqId !== currentRequestId) return
+      if (reqId !== runtime.requestId) return
       console.error('Failed to fetch admin orders from API:', err)
       // در صورت بروز خطا از آرایه خالی استفاده می‌شود
       ordersList.value = []
+      toast.error(extractApiErrorMessage(err, 'خطا در دریافت لیست سفارش‌ها از سرور.'))
     } finally {
-      if (reqId === currentRequestId) {
+      if (reqId === runtime.requestId) {
         isLoading.value = false
       }
     }
@@ -142,33 +167,9 @@ export function useAdminOrders() {
     }
   }
 
-  // اعمال اولیه کوئری در کلاینت یا سرور
-  syncFromRouteQuery()
-
-  // ۲. ناظر دیبانس ۳۰۰ میلی‌ثانیه‌ای فیلد جست‌وجو (Debounced Search)
-  watch(searchQuery, (newVal) => {
-    if (debounceTimer) clearTimeout(debounceTimer)
-    debounceTimer = setTimeout(() => {
-      debouncedSearch.value = newVal
-    }, 300)
-  })
-
-  // ۳. بازنشانی صفحه به ۱ در زمان تغییر فیلترها و اعمال در URL
-  watch([activeStatusTab, carrierFilter, debouncedSearch, pageSize], () => {
-    currentPage.value = 1
-    updateRouteQuery()
-    fetchOrders()
-  })
-
-  // تغییر شماره صفحه
-  watch(currentPage, () => {
-    updateRouteQuery()
-    fetchOrders()
-  })
-
   // ۴. به‌روزرسانی route.query در جهت همگام‌سازی ۲ طرفه
   const updateRouteQuery = () => {
-    if (!import.meta.client || !router) return
+    if (!import.meta.client || !router || !syncWithRoute) return
 
     const query: Record<string, string> = {}
     if (currentPage.value > 1) query.page = String(currentPage.value)
@@ -180,29 +181,72 @@ export function useAdminOrders() {
     router.replace({ query }).catch(() => {})
   }
 
-  // ۵. گوش دادن به ناوبری عقب/جلو مرورگر (Back/Forward)
-  if (import.meta.client) {
-    watch(
-      () => route.query,
-      (newQ, oldQ) => {
-        if (JSON.stringify(newQ) === JSON.stringify(oldQ)) return
-        syncFromRouteQuery()
-      },
-    )
+  // فقط کامپوننت میزبان سفارش‌ها (syncWithRoute: true) ناظرها و واکشی اولیه را ثبت می‌کند
+  if (syncWithRoute) {
+    // ۱. اعمال اولیه کوئری در کلاینت یا سرور
+    syncFromRouteQuery()
 
-    onMounted(() => {
+    let skipNextPageWatch = false
+
+    // ۲. ناظر دیبانس ۳۰۰ میلی‌ثانیه‌ای فیلد جست‌وجو (Debounced Search)
+    watch(searchQuery, (newVal) => {
+      if (runtime.debounceTimer) clearTimeout(runtime.debounceTimer)
+      runtime.debounceTimer = setTimeout(() => {
+        debouncedSearch.value = newVal
+      }, 300)
+    })
+
+    // ۳. بازنشانی صفحه به ۱ در زمان تغییر فیلترها و اعمال در URL
+    watch([activeStatusTab, carrierFilter, debouncedSearch, pageSize], () => {
+      if (currentPage.value !== 1) {
+        skipNextPageWatch = true
+        currentPage.value = 1
+      }
+      updateRouteQuery()
       fetchOrders()
     })
-  } else {
-    // SSR
-    useAsyncData('admin-orders-page', async () => {
-      await fetchOrders()
-      return {
-        items: ordersList.value,
-        total: totalOrders.value,
-        counts: counts.value,
+
+    // تغییر شماره صفحه
+    watch(currentPage, () => {
+      if (skipNextPageWatch) {
+        skipNextPageWatch = false
+        return
       }
+      updateRouteQuery()
+      fetchOrders()
     })
+
+    // ۵. گوش دادن به ناوبری عقب/جلو مرورگر (Back/Forward)
+    if (import.meta.client) {
+      watch(
+        () => route.query,
+        (newQ, oldQ) => {
+          if (JSON.stringify(newQ) === JSON.stringify(oldQ)) return
+          syncFromRouteQuery()
+        },
+      )
+
+      onMounted(() => {
+        fetchOrders()
+      })
+
+      onUnmounted(() => {
+        if (runtime.debounceTimer) {
+          clearTimeout(runtime.debounceTimer)
+          runtime.debounceTimer = null
+        }
+      })
+    } else {
+      // SSR
+      useAsyncData('admin-orders-page', async () => {
+        await fetchOrders()
+        return {
+          items: ordersList.value,
+          total: totalOrders.value,
+          counts: counts.value,
+        }
+      })
+    }
   }
 
   // لیست فیلترشده جاری (در صورت پردازش سمت کلاینت یا تغییرات فوری)
@@ -252,6 +296,7 @@ export function useAdminOrders() {
     try {
       await $fetch(`/api/orders/${orderNumber}/status`, {
         method: 'PATCH',
+        headers: authStore.getAuthHeaders(),
         body: {
           status: newStatus,
           customNote,
@@ -270,7 +315,7 @@ export function useAdminOrders() {
         order.status = prevStatus
         order.statusLabel = prevStatusLabel || ''
       }
-      toast.error('خطا در به‌روزرسانی وضعیت در سرور.')
+      toast.error(extractApiErrorMessage(err, 'خطا در به‌روزرسانی وضعیت در سرور.'))
       return false
     }
   }
@@ -285,9 +330,6 @@ export function useAdminOrders() {
       order.status === 'processing' ||
       order.status === 'pending'
     ) {
-      if (!order.trackingCode) {
-        order.trackingCode = generate24DigitBarcode('post')
-      }
       updateStatus(
         orderNumber,
         'shipped',
@@ -317,106 +359,77 @@ export function useAdminOrders() {
     return `626019${random18Digits}`.slice(0, 24)
   }
 
-  // ثبت دستی بارکد رهگیری
+  // ثبت دستی بارکد رهگیری (تنها پس از تایید قطعی سرور استیت محلی به‌روزرسانی می‌شود)
   const setTrackingCode = async (
     orderNumber: string,
     trackingCode: string,
     carrierName?: string,
   ): Promise<boolean> => {
-    const order = ordersList.value.find((o) => o.orderNumber === orderNumber)
-    if (order) {
-      order.trackingCode = trackingCode.trim()
-      if (carrierName) order.carrier = carrierName
-      order.status = 'shipped'
-      order.statusLabel = 'تحویل به پست / تیپاکس'
+    const cleanCode = trackingCode.trim()
+    if (!cleanCode) {
+      toast.error('لطفاً کد رهگیری معتبر وارد نمایید.')
+      return false
     }
 
+    const existing = ordersList.value.find((o) => o.orderNumber === orderNumber)
+    const resolvedCarrier = carrierName || existing?.carrier || 'شرکت ملی پست (پیشتاز)'
+
     try {
-      await $fetch(`/api/orders/${orderNumber}/tracking`, {
+      const updatedOrder = await $fetch<TrackOrderResponse>(`/api/orders/${orderNumber}/tracking`, {
         method: 'PATCH',
+        headers: authStore.getAuthHeaders(),
         body: {
-          trackingCode: trackingCode.trim(),
-          carrier: carrierName || order?.carrier || 'شرکت ملی پست (پیشتاز)',
+          trackingCode: cleanCode,
+          carrier: resolvedCarrier,
         },
       })
+
+      const target = ordersList.value.find((o) => o.orderNumber === orderNumber)
+      if (target) {
+        target.trackingCode = updatedOrder?.trackingCode ?? cleanCode
+        target.carrier = updatedOrder?.carrier ?? resolvedCarrier
+        target.status = updatedOrder?.status ?? 'shipped'
+        target.statusLabel = updatedOrder?.statusLabel ?? 'تحویل به پست / تیپاکس'
+        if (updatedOrder?.timeline) {
+          target.timeline = updatedOrder.timeline
+        }
+      }
+
+      if (selectedOrderForDetail.value?.orderNumber === orderNumber) {
+        selectedOrderForDetail.value = updatedOrder || target || selectedOrderForDetail.value
+      }
+
       toast.success(`کد رهگیری مرسوله ${orderNumber} با موفقیت ثبت شد.`)
       fetchOrders()
       return true
     } catch (err) {
       console.error('Failed to set tracking code on server:', err)
-      toast.error('خطا در ثبت کد رهگیری مرسوله در سرور.')
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت کد رهگیری مرسوله در سرور.'))
       return false
     }
   }
 
-  // صدور اتوماتیک بارکد از وب‌سرویس پستی و انتقال به وضعیت ارسال‌شده
+  // اطلاع‌رسانی عدم فعال‌سازی وب‌سرویس مستقیم پستی بدون تولید بارکد جعلی
   const dispatchShippingAPI = (
-    orderNumber: string,
-    carrierName: string = 'شرکت ملی پست (پیشتاز)',
+    _orderNumber: string,
+    _carrierName: string = 'شرکت ملی پست (پیشتاز)',
   ): string => {
-    const carrierType = carrierName.includes('تیپاکس') ? 'tipax' : 'post'
-    const newBarcode = generate24DigitBarcode(carrierType)
-
-    setTrackingCode(orderNumber, newBarcode, carrierName)
-
-    toast.success(
-      `وب‌سرویس پستی: بارکد ۲۴ رقمی ${newBarcode} با موفقیت صادر و وضعیت به «ارسال‌شده» تغییر یافت.`,
+    toast.info(
+      'اتصال مستقیم به وب‌سرویس شرکت حمل‌ونقل هنوز در سرور پیکربندی نشده است؛ لطفاً بارکد پستی را به صورت دستی ثبت نمایید.',
     )
-    return newBarcode
+    return ''
   }
 
-  // استعلام آنلاین وضعیت پستی از وب‌سرویس
+  // استعلام آنلاین وضعیت پستی (در انتظار پیاده‌سازی وب‌سرویس شرکت حمل در سرور)
   const inquireCarrierStatus = (
-    order: TrackOrderResponse,
-  ): CarrierInquiryResult => {
-    isInquiring.value = true
-
-    const now = new Date()
-    const faDate = now.toLocaleDateString('fa-IR')
-    const faTime = now.toLocaleTimeString('fa-IR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-
-    const inquiry: CarrierInquiryResult = {
-      barcode: order.trackingCode || 'فاقد بارکد',
-      carrierName: order.carrier || 'شرکت ملی پست (پیشتاز)',
-      status: 'در حال توزیع توسط مامور پست (موزع)',
-      lastUpdate: `${faDate} - ساعت ${faTime}`,
-      destination: (order.shippingAddress || '').slice(0, 30) + '...',
-      checkpoints: [
-        {
-          title: 'ثبت و قبول در باجه مبدا',
-          location: 'دفتر پستی مرکزی فرشته تهران',
-          timestamp: '۱۴۰۵/۰۷/۱۰ - ساعت ۰۹:۱۵',
-          description: 'مرسوله از فرستنده (آتلیه کراس) تحویل گرفته شد.',
-        },
-        {
-          title: 'ورود به مرکز مبادلات پستی',
-          location: 'مرکز تجزیه و مبادلات چهارراه لشکر تهران',
-          timestamp: '۱۴۰۵/۰۷/۱۰ - ساعت ۱۴:۴۰',
-          description: 'عملیات بارکدگذاری و دسته‌بندی استانی انجام شد.',
-        },
-        {
-          title: 'ارسال به باجه مقصد',
-          location: 'مرکز توزیع پستی منطقه مقصد',
-          timestamp: '۱۴۰۵/۰۷/۱۱ - ساعت ۰۸:۳۰',
-          description: 'مرسوله آماده تحویل به موزع منطقه گردید.',
-        },
-        {
-          title: 'خروج جهت توزیع به آدرس خریدار',
-          location: 'ناحیه پستی مقصد',
-          timestamp: `${faDate} - ساعت ${faTime}`,
-          description: 'مرسوله در اختیار موزع قرار گرفت و امروز تحویل خواهد شد.',
-        },
-      ],
-    }
-
-    activeInquiryResult.value = inquiry
+    _order: TrackOrderResponse,
+  ): CarrierInquiryResult | null => {
+    activeInquiryResult.value = null
     isInquiring.value = false
-
-    toast.info(`آخرین وضعیت پستی استعلام شد: ${inquiry.status}`)
-    return inquiry
+    toast.info(
+      'وب‌سرویس استعلام لحظه‌ای شرکت حمل‌ونقل هنوز در سرور متصل نشده است؛ لطفاً از پیوند مستقیم سامانه رسمی شرکت حمل استفاده نمایید.',
+    )
+    return null
   }
 
   // تولید متن پیامک ارسال مرسوله برای مشتری
@@ -465,9 +478,12 @@ export function useAdminOrders() {
     isBarcodeModalOpen.value = true
   }
 
-  const submitBarcode = (orderNumber: string, code: string) => {
-    setTrackingCode(orderNumber, code)
-    isBarcodeModalOpen.value = false
+  const submitBarcode = async (orderNumber: string, code: string) => {
+    const ok = await setTrackingCode(orderNumber, code)
+    if (ok) {
+      isBarcodeModalOpen.value = false
+    }
+    return ok
   }
 
   // ثبت سفارش دستی جدید
@@ -494,6 +510,7 @@ export function useAdminOrders() {
     try {
       const created = await $fetch<TrackOrderResponse>('/api/orders/manual', {
         method: 'POST',
+        headers: authStore.getAuthHeaders(),
         body: payload,
       })
 
@@ -508,31 +525,8 @@ export function useAdminOrders() {
       return created
     } catch (err) {
       console.error('Failed to create manual order on backend:', err)
-      // Fallback local addition if network issue
-      const num = Math.floor(1000 + Math.random() * 9000)
-      const fallbackOrder: TrackOrderResponse = {
-        orderNumber: `KRS-${num}`,
-        recipientName: payload.recipientName,
-        recipientPhone: payload.recipientPhone,
-        shippingAddress: payload.shippingAddress,
-        postalCode: payload.postalCode,
-        totalAmount: payload.totalAmount,
-        status: 'pending',
-        statusLabel: 'در انتظار بررسی',
-        paymentMethod: 'کارت به کارت / فیش بانکی',
-        createdAt: new Date().toLocaleDateString('fa-IR'),
-        trackingCode: '',
-        carrier: 'شرکت ملی پست (پیشتاز)',
-        estimatedDelivery: '۲ الی ۳ روز کاری',
-        timeline: [],
-        items: payload.items,
-      }
-      ordersList.value.unshift(fallbackOrder)
-      isManualOrderModalOpen.value = false
-      toast.success(
-        `سفارش دستی جدید به شماره ${fallbackOrder.orderNumber} ثبت گردید.`,
-      )
-      return fallbackOrder
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت سفارش دستی. لطفاً مجدداً تلاش کنید.'))
+      return null
     }
   }
 

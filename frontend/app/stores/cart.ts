@@ -3,17 +3,20 @@ import { defineStore } from 'pinia'
 import type {
   CartItem,
   CartSummary,
+  CouponValidationResponse,
   OrderReceipt,
   ShippingMethod,
 } from '~/types/domain'
 import { FREE_SHIPPING_THRESHOLD } from '~/data/value-props'
 import { useSettingsStore } from '~/stores/settings'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import { toast } from 'vue-sonner'
 
 export interface AppliedCoupon {
   code: string
   discountAmount: number
   discountPercent?: number
+  minOrder?: number
 }
 
 export const useCartStore = defineStore('cart', () => {
@@ -24,6 +27,16 @@ export const useCartStore = defineStore('cart', () => {
   const appliedCoupon = ref<AppliedCoupon | null>(null)
   const selectedShippingMethod = ref<ShippingMethod>('standard')
   const lastOrderReceipt = ref<OrderReceipt | null>(null)
+  let couponRevalidateTimer: ReturnType<typeof setTimeout> | null = null
+  let couponRevalidateSeq = 0
+
+  const cancelPendingCouponRevalidation = () => {
+    couponRevalidateSeq += 1
+    if (couponRevalidateTimer) {
+      clearTimeout(couponRevalidateTimer)
+      couponRevalidateTimer = null
+    }
+  }
 
 
   // ۱. بازیابی و ذخیره‌سازی امن در localStorage/sessionStorage برای جلوگیری از عدم تطابق هیدریشن SSR
@@ -121,11 +134,11 @@ export const useCartStore = defineStore('cart', () => {
   const combinedDiscountTotal = computed(() => discountTotal.value + couponDiscount.value)
 
   const freeShippingThreshold = computed(() => {
-    return settingsStore.settings.shipping.freeShippingThreshold || FREE_SHIPPING_THRESHOLD
+    return settingsStore.settings.shipping.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD
   })
 
   const flatShippingFee = computed(() => {
-    return settingsStore.settings.shipping.flatShippingFee || 65000
+    return settingsStore.settings.shipping.flatShippingFee ?? 65000
   })
 
   const amountNeededForFreeShipping = computed(() => {
@@ -166,6 +179,90 @@ export const useCartStore = defineStore('cart', () => {
     }
   })
 
+  if (import.meta.client) {
+    const revalidateAppliedCoupon = async () => {
+      const current = appliedCoupon.value
+      if (!current) return
+
+      if (subtotal.value <= 0) {
+        appliedCoupon.value = null
+        return
+      }
+
+      if (current.minOrder && subtotal.value < current.minOrder) {
+        appliedCoupon.value = null
+        toast.warning('مبلغ سبد خرید کمتر از حداقل خرید کد تخفیف شد و کد تخفیف حذف گردید.')
+        return
+      }
+
+      const seq = ++couponRevalidateSeq
+      const code = current.code
+      const currentSubtotal = subtotal.value
+
+      try {
+        const res = await $fetch<CouponValidationResponse>('/api/coupons/validate', {
+          method: 'POST',
+          body: {
+            code,
+            subtotal: currentSubtotal,
+          },
+        })
+
+        if (seq !== couponRevalidateSeq || appliedCoupon.value?.code !== code) return
+
+        if (!res.valid) {
+          appliedCoupon.value = null
+          toast.warning(res.message || 'کد تخفیف با مبلغ فعلی سبد خرید معتبر نیست و حذف شد.')
+          return
+        }
+
+        appliedCoupon.value = {
+          ...appliedCoupon.value,
+          code: res.code,
+          discountAmount: res.discountAmount,
+          discountPercent: res.discountPercent ?? appliedCoupon.value.discountPercent,
+        }
+      } catch (err: unknown) {
+        if (seq !== couponRevalidateSeq || appliedCoupon.value?.code !== code) return
+        const status =
+          (err as { statusCode?: number; status?: number })?.statusCode ??
+          (err as { status?: number })?.status
+        if (status && status >= 400 && status < 500) {
+          appliedCoupon.value = null
+          toast.warning(
+            extractApiErrorMessage(err, 'کد تخفیف با مبلغ فعلی سبد خرید معتبر نیست و حذف شد.'),
+          )
+        }
+      }
+    }
+
+    watch(
+      [subtotal, isHydrated],
+      ([newSubtotal, hydrated], [oldSubtotal, wasHydrated]) => {
+        if (!hydrated || !appliedCoupon.value) return
+        if (wasHydrated && newSubtotal === oldSubtotal) return
+
+        if (newSubtotal <= 0) {
+          cancelPendingCouponRevalidation()
+          appliedCoupon.value = null
+          return
+        }
+
+        if (appliedCoupon.value.minOrder && newSubtotal < appliedCoupon.value.minOrder) {
+          cancelPendingCouponRevalidation()
+          appliedCoupon.value = null
+          toast.warning('مبلغ سبد خرید کمتر از حداقل خرید کد تخفیف شد و کد تخفیف حذف گردید.')
+          return
+        }
+
+        if (couponRevalidateTimer) clearTimeout(couponRevalidateTimer)
+        couponRevalidateTimer = setTimeout(() => {
+          void revalidateAppliedCoupon()
+        }, 250)
+      },
+    )
+  }
+
   // ۳. اکشن‌ها (Actions)
   function openCart() {
     isOpen.value = true
@@ -187,7 +284,7 @@ export const useCartStore = defineStore('cart', () => {
     const existingIndex = items.value.findIndex(
       (item) => item.id === compositeId,
     )
-    const settingMaxQty = settingsStore.settings.checkoutRules.maxItemQuantityPerCart || 5
+    const settingMaxQty = settingsStore.settings.checkoutRules.maxItemQuantityPerCart ?? 5
     const availableStock =
       newItem.maxStock !== undefined && newItem.maxStock !== null
         ? newItem.maxStock
@@ -258,11 +355,13 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   function applyCoupon(coupon: AppliedCoupon) {
+    cancelPendingCouponRevalidation()
     appliedCoupon.value = coupon
     toast.success(`کد تخفیف «${coupon.code}» اعمال شد.`)
   }
 
   function removeCoupon() {
+    cancelPendingCouponRevalidation()
     appliedCoupon.value = null
     toast.info('کد تخفیف حذف شد.')
   }
@@ -299,6 +398,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   function clearCart() {
+    cancelPendingCouponRevalidation()
     items.value = []
     appliedCoupon.value = null
     toast.info('سبد خرید شما خالی شد.')

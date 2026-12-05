@@ -33,7 +33,7 @@ defineProps<{
         </div>
         <div class="flex items-center gap-1 text-[11px] text-emerald-600 font-bold">
           <ArrowUpRight class="w-3.5 h-3.5" />
-          <span>+۱۸٪ رشد نسبت به روز گذشته</span>
+          <span>مجموع سفارش‌های ثبت‌شده</span>
         </div>
       </div>
     </div>
@@ -51,7 +51,7 @@ defineProps<{
           {{ formatToman(monthSales, false) }} <span class="text-xs font-sans font-normal text-slate-500">تومان</span>
         </div>
         <div class="text-[11px] text-slate-400 font-medium">
-          تارگت ماهانه: ۲۰۰ میلیون تومان
+          مجموع کل فروش ثبت‌شده
         </div>
       </div>
     </div>

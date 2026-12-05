@@ -82,7 +82,9 @@ const handleGenerateCarrierBarcode = () => {
     selectedOrderForDetail.value.orderNumber,
     selectedCarrier.value,
   )
-  trackingInput.value = barcode
+  if (barcode) {
+    trackingInput.value = barcode
+  }
 }
 
 const handleInquireStatus = () => {
@@ -336,7 +338,7 @@ const trackingPortalUrl = computed(() => {
               <button
                 type="button"
                 class="text-[11px] text-indigo-600 hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                @click="copyText(`${selectedOrderForDetail.recipientName} - ${selectedOrderForDetail.recipientPhone} - ${selectedOrderForDetail.shippingAddress} - کدپستی: ${selectedOrderForDetail.postalCode || '۱۹۶۵۹۴۳۲۱۱'}`, 'آدرس کامل')"
+                @click="copyText(`${selectedOrderForDetail.recipientName} - ${selectedOrderForDetail.recipientPhone || '—'} - ${selectedOrderForDetail.shippingAddress} - کدپستی: ${selectedOrderForDetail.postalCode || '—'}`, 'آدرس کامل')"
               >
                 <Copy class="w-3 h-3" />
                 <span>کپی آدرس کامل</span>
@@ -371,11 +373,12 @@ const trackingPortalUrl = computed(() => {
               <div class="flex items-center justify-between pt-1 border-t border-slate-200/40">
                 <span class="text-slate-500">کد پستی ۱۰ رقمی:</span>
                 <div class="flex items-center gap-1">
-                  <span class="font-mono font-bold text-slate-900">{{ selectedOrderForDetail.postalCode || '۱۹۶۵۹۴۳۲۱۱' }}</span>
+                  <span class="font-mono font-bold text-slate-900">{{ selectedOrderForDetail.postalCode ? toFa(selectedOrderForDetail.postalCode) : '—' }}</span>
                   <button
+                    v-if="selectedOrderForDetail.postalCode"
                     type="button"
                     class="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                    @click="copyText(selectedOrderForDetail.postalCode || '1965943211', 'کد پستی')"
+                    @click="copyText(selectedOrderForDetail.postalCode, 'کد پستی')"
                   >
                     <Copy class="w-3 h-3" />
                   </button>
@@ -405,7 +408,7 @@ const trackingPortalUrl = computed(() => {
                 <div class="flex-1 min-w-0">
                   <h4 class="text-xs font-bold text-slate-900 truncate">{{ item.title }}</h4>
                   <div class="flex items-center gap-2 text-[11px] text-slate-600 mt-1">
-                    <span>رنگ: <strong>{{ item.color || 'مشکی' }}</strong></span>
+                    <span>رنگ: <strong>{{ item.color || '—' }}</strong></span>
                     <span>•</span>
                     <span>سایز: <strong class="text-rose">{{ item.size }}</strong></span>
                     <span>•</span>

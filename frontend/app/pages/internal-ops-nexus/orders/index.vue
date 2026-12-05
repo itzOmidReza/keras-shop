@@ -28,7 +28,7 @@ const {
   openPackingSlip,
   openBarcodeModal,
   openManualOrderModal,
-} = useAdminOrders()
+} = useAdminOrders({ syncWithRoute: true })
 
 const tabs = computed(() => [
   { id: 'all', label: 'همه سفارش‌ها', count: counts.value.all },

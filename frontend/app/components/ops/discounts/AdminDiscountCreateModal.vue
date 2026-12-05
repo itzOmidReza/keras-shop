@@ -41,7 +41,15 @@ const handleCreate = () => {
     toast.error('لطفاً مقدار تخفیف معتبر (بزرگتر از صفر) وارد کنید.')
     return
   }
-  emit('create', { ...newCoupon.value })
+  emit('create', {
+    ...newCoupon.value,
+    code: newCoupon.value.code.trim(),
+    value: Number.isFinite(Number(newCoupon.value.value)) ? Number(newCoupon.value.value) : 0,
+    minOrder: Number.isFinite(Number(newCoupon.value.minOrder)) && Number(newCoupon.value.minOrder) >= 0 ? Number(newCoupon.value.minOrder) : 0,
+    maxDiscount: Number.isFinite(Number(newCoupon.value.maxDiscount)) && Number(newCoupon.value.maxDiscount) >= 0 ? Number(newCoupon.value.maxDiscount) : 0,
+    limit: Number.isFinite(Number(newCoupon.value.limit)) && Number(newCoupon.value.limit) >= 0 ? Number(newCoupon.value.limit) : 0,
+    expiresAt: newCoupon.value.expiresAt.trim(),
+  })
   newCoupon.value = createBlankCoupon()
 }
 </script>

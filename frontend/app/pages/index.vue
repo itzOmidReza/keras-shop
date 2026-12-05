@@ -22,7 +22,7 @@ useSeoMeta({
 
 const { getProducts } = useProducts()
 
-// دریافت محصولات برگزیده و کاتالوگ با کش SWR از لایه Mock API
+// دریافت محصولات برگزیده و کاتالوگ با کش SWR از API
 const { data: featuredProducts } = await useAsyncData(
   'home-featured-products',
   () => getProducts(),

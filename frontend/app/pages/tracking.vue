@@ -28,7 +28,6 @@ const {
   isCopied,
   handleSearch,
   clearSearch,
-  applyPill,
   copyTrackingCode,
 } = useOrderTracking()
 </script>
@@ -41,7 +40,6 @@ const {
       :is-loading="isLoading"
       @search="handleSearch"
       @clear="clearSearch"
-      @apply-pill="applyPill"
     />
 
     <!-- بخش نتایج جستجو -->

@@ -29,6 +29,9 @@ const {
   fillTestCard,
   submitPayment,
 } = useShaparakGateway()
+
+const runtimeConfig = useRuntimeConfig()
+const showDevToolbar = computed(() => import.meta.dev || Boolean(runtimeConfig.public.enableDevGateway))
 </script>
 
 <template>
@@ -65,6 +68,7 @@ const {
 
     <!-- نوار شبیه‌ساز سریع محیط توسعه -->
     <GatewayDevToolbar
+      v-if="showDevToolbar"
       @fill-test-card="fillTestCard"
       @simulate-success="submitPayment('success', true)"
       @simulate-fail="submitPayment('fail', true)"

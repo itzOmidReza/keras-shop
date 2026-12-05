@@ -40,13 +40,20 @@ const isOpen = ref(false)
 const suggestions = ref<SearchSuggestionsResponse | null>(null)
 const highlightedIndex = ref(-1)
 
+const inputId = useId()
 const wrapperRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
+let activeAbortController: AbortController | null = null
+let requestSeq = 0
 
 // واکشی پیشنهادات با دی‌بونس ۳۰۰ میلی‌ثانیه
 const fetchSuggestions = async (searchVal: string) => {
+  const seq = ++requestSeq
+  activeAbortController?.abort()
+  activeAbortController = null
+
   const normalized = toEn(searchVal.trim())
   if (normalized.length < 2) {
     suggestions.value = null
@@ -55,18 +62,31 @@ const fetchSuggestions = async (searchVal: string) => {
     return
   }
 
+  const controller = new AbortController()
+  activeAbortController = controller
   isLoading.value = true
+
   try {
     const data = await $fetch<SearchSuggestionsResponse>('/api/search/suggestions', {
       query: { q: searchVal.trim() },
+      signal: controller.signal,
     })
+    if (seq !== requestSeq || controller.signal.aborted) return
     suggestions.value = data
     isOpen.value = true
     highlightedIndex.value = -1
-  } catch (err) {
+  } catch (err: unknown) {
+    if (controller.signal.aborted || (err as { name?: string })?.name === 'AbortError') {
+      return
+    }
     console.error('Failed to fetch search suggestions:', err)
   } finally {
-    isLoading.value = false
+    if (seq === requestSeq) {
+      isLoading.value = false
+    }
+    if (activeAbortController === controller) {
+      activeAbortController = null
+    }
   }
 }
 
@@ -205,6 +225,8 @@ onUnmounted(() => {
     document.removeEventListener('click', handleDocumentClick)
   }
   if (debounceTimer) clearTimeout(debounceTimer)
+  activeAbortController?.abort()
+  activeAbortController = null
 })
 </script>
 
@@ -217,12 +239,12 @@ onUnmounted(() => {
     >
       <Search class="w-4 h-4 text-muted-foreground shrink-0" />
 
-      <label for="keras-search-autocomplete-input" class="sr-only">
+      <label :for="inputId" class="sr-only">
         {{ placeholder }}
       </label>
 
       <input
-        id="keras-search-autocomplete-input"
+        :id="inputId"
         ref="inputRef"
         v-model="query"
         type="text"

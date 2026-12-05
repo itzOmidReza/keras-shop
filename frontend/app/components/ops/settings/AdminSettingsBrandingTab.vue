@@ -12,22 +12,32 @@ const branding = defineModel<SiteBrandingSettings>('branding', { required: true 
 const integrations = defineModel<SiteIntegrationsSettings>('integrations', { required: true })
 const homeHero = defineModel<SiteHomeHeroSettings>('homeHero')
 
-if (!homeHero.value) {
+const DEFAULT_HOME_HERO: SiteHomeHeroSettings = {
+  badgeText: 'طراحی اختصاصی • تیراژ محدود پاییز ۱۴۰۵',
+  titlePrefix: 'استایل منحصربه‌فرد',
+  titleHighlight: 'پاییز',
+  titleSuffix: 'خود را بسازید',
+  description: 'تلفیق پارچه‌های الیاف طبیعی، بافت‌های مرینوس و ابریشم خالص با الگوهای مدرن برای بانوان آگاه.',
+  primaryCtaText: 'مشاهده کالکشن پاییز',
+  primaryCtaLink: '/shop?season=fall-1405',
+  secondaryCtaText: 'اکسسوری و شال‌ها',
+  secondaryCtaLink: '/shop?division=accessories',
+  bottomBadgeText: 'کالکشن دست‌دوز استودیو کراس • نسخه محدود پاییز ۱۴۰۵',
+  imageUrl: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80',
+  imageAlt: 'مدل کالکشن پاییز ۱۴۰۵ کراس با پالتوی پشمی و بافت لوکس',
+  imageBadgeLabel: 'طراحی کپسولی',
+  imageBadgeValue: 'پاییز ۱۴۰۵ • Fall Drop',
+}
+
+const resolvedHomeHero = computed<SiteHomeHeroSettings>(() => homeHero.value ?? DEFAULT_HOME_HERO)
+
+const updateHeroField = <K extends keyof SiteHomeHeroSettings>(
+  field: K,
+  value: SiteHomeHeroSettings[K],
+) => {
   homeHero.value = {
-    badgeText: 'طراحی اختصاصی • تیراژ محدود پاییز ۱۴۰۵',
-    titlePrefix: 'استایل منحصربه‌فرد',
-    titleHighlight: 'پاییز',
-    titleSuffix: 'خود را بسازید',
-    description: 'تلفیق پارچه‌های الیاف طبیعی، بافت‌های مرینوس و ابریشم خالص با الگوهای مدرن برای بانوان آگاه.',
-    primaryCtaText: 'مشاهده کالکشن پاییز',
-    primaryCtaLink: '/shop?season=fall-1405',
-    secondaryCtaText: 'اکسسوری و شال‌ها',
-    secondaryCtaLink: '/shop?division=accessories',
-    bottomBadgeText: 'کالکشن دست‌دوز استودیو کراس • نسخه محدود پاییز ۱۴۰۵',
-    imageUrl: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80',
-    imageAlt: 'مدل کالکشن پاییز ۱۴۰۵ کراس با پالتوی پشمی و بافت لوکس',
-    imageBadgeLabel: 'طراحی کپسولی',
-    imageBadgeValue: 'پاییز ۱۴۰۵ • Fall Drop',
+    ...resolvedHomeHero.value,
+    [field]: value,
   }
 }
 </script>
@@ -193,7 +203,7 @@ if (!homeHero.value) {
     </div>
 
     <!-- بخش ۳: بنر هیرو صفحه نخست (Hero Showcase) -->
-    <div v-if="homeHero" class="rounded-2xl border border-sand bg-white p-5 sm:p-6 shadow-2xs space-y-6">
+    <div class="rounded-2xl border border-sand bg-white p-5 sm:p-6 shadow-2xs space-y-6">
       <div class="flex items-center gap-3 border-b border-sand/70 pb-4">
         <div class="w-9 h-9 rounded-xl bg-rose/10 flex items-center justify-center text-rose">
           <ImageIcon class="w-5 h-5" />
@@ -215,10 +225,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-badge"
-            v-model="homeHero.badgeText"
+            :value="resolvedHomeHero.badgeText"
             type="text"
             placeholder="طراحی اختصاصی • تیراژ محدود پاییز ۱۴۰۵"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('badgeText', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -228,10 +239,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-title-prefix"
-            v-model="homeHero.titlePrefix"
+            :value="resolvedHomeHero.titlePrefix"
             type="text"
             placeholder="استایل منحصربه‌فرد"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('titlePrefix', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -241,10 +253,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-title-highlight"
-            v-model="homeHero.titleHighlight"
+            :value="resolvedHomeHero.titleHighlight"
             type="text"
             placeholder="پاییز"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all text-rose font-bold"
+            @input="updateHeroField('titleHighlight', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -254,10 +267,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-title-suffix"
-            v-model="homeHero.titleSuffix"
+            :value="resolvedHomeHero.titleSuffix"
             type="text"
             placeholder="خود را بسازید"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('titleSuffix', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -267,10 +281,11 @@ if (!homeHero.value) {
           </label>
           <textarea
             id="hero-desc"
-            v-model="homeHero.description"
+            :value="resolvedHomeHero.description"
             rows="2"
             placeholder="توضیحات کوتاه کالکشن فصلی و نوع الیاف"
             class="w-full rounded-xl border border-sand bg-sand/15 p-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all resize-none"
+            @input="updateHeroField('description', ($event.target as HTMLTextAreaElement).value)"
           />
         </div>
 
@@ -280,10 +295,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-cta-pri-text"
-            v-model="homeHero.primaryCtaText"
+            :value="resolvedHomeHero.primaryCtaText"
             type="text"
             placeholder="مشاهده کالکشن پاییز"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('primaryCtaText', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -293,11 +309,12 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-cta-pri-link"
-            v-model="homeHero.primaryCtaLink"
+            :value="resolvedHomeHero.primaryCtaLink"
             type="text"
             dir="ltr"
             placeholder="/shop?season=fall-1405"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all text-start"
+            @input="updateHeroField('primaryCtaLink', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -307,10 +324,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-cta-sec-text"
-            v-model="homeHero.secondaryCtaText"
+            :value="resolvedHomeHero.secondaryCtaText"
             type="text"
             placeholder="اکسسوری و شال‌ها"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('secondaryCtaText', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -320,11 +338,12 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-cta-sec-link"
-            v-model="homeHero.secondaryCtaLink"
+            :value="resolvedHomeHero.secondaryCtaLink"
             type="text"
             dir="ltr"
             placeholder="/shop?division=accessories"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all text-start"
+            @input="updateHeroField('secondaryCtaLink', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -334,10 +353,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-bottom-badge"
-            v-model="homeHero.bottomBadgeText"
+            :value="resolvedHomeHero.bottomBadgeText"
             type="text"
             placeholder="کالکشن دست‌دوز استودیو کراس • نسخه محدود پاییز ۱۴۰۵"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('bottomBadgeText', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -347,11 +367,12 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-img-url"
-            v-model="homeHero.imageUrl"
+            :value="resolvedHomeHero.imageUrl"
             type="text"
             dir="ltr"
             placeholder="https://images.unsplash.com/..."
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all text-start"
+            @input="updateHeroField('imageUrl', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -361,10 +382,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-img-alt"
-            v-model="homeHero.imageAlt"
+            :value="resolvedHomeHero.imageAlt"
             type="text"
             placeholder="مدل کالکشن پاییز کراس"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('imageAlt', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -374,10 +396,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-img-badge-lbl"
-            v-model="homeHero.imageBadgeLabel"
+            :value="resolvedHomeHero.imageBadgeLabel"
             type="text"
             placeholder="طراحی کپسولی"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('imageBadgeLabel', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
@@ -387,10 +410,11 @@ if (!homeHero.value) {
           </label>
           <input
             id="hero-img-badge-val"
-            v-model="homeHero.imageBadgeValue"
+            :value="resolvedHomeHero.imageBadgeValue"
             type="text"
             placeholder="پاییز ۱۴۰۵ • Fall Drop"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
+            @input="updateHeroField('imageBadgeValue', ($event.target as HTMLInputElement).value)"
           >
         </div>
       </div>
