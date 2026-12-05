@@ -39,9 +39,14 @@ const totalPages = computed(() =>
 
 const getTotalStock = (p: ProductDetail): number => {
   if (p.variants && p.variants.length > 0) {
-    return p.variants.reduce((sum, v) => sum + v.stock, 0)
+    return p.variants.reduce((sum, v) => sum + (v.stock ?? 0), 0)
   }
-  return p.inStock ? 12 : 0
+  const raw = p as unknown as {
+    total_stock?: number | null
+    stock_quantity?: number | null
+    stock?: number | null
+  }
+  return raw.total_stock ?? raw.stock_quantity ?? raw.stock ?? 0
 }
 
 const getCategoryLabel = (category: string) => {

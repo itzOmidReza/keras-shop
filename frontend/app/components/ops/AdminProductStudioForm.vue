@@ -160,7 +160,7 @@ onMounted(async () => {
     fetchProducts(),
   ])
   if (props.mode === 'edit' && props.productId) {
-    loadProductForEdit(props.productId)
+    await loadProductForEdit(props.productId)
   } else {
     initNewProductForm()
   }

@@ -60,6 +60,8 @@ const selectedCategory = ref('all')
 const isDeletingId = ref<number | null>(null)
 
 export function useAdminProducts() {
+  const authStore = useAuthStore()
+
   const fetchProducts = async (force = false) => {
     if (productsList.value.length > 0 && !force) return
     if (pendingProductsFetch && !force) return pendingProductsFetch
@@ -68,6 +70,47 @@ export function useAdminProducts() {
       try {
         const data = await $fetch<ProductDetail[]>('/api/products')
         if (Array.isArray(data)) {
+          // دریافت موجودی واقعی واریانت‌ها از اندپوینت ادمین (در صورت دسترسی)
+          try {
+            const adminRes = await $fetch<{
+              items?: Array<{
+                slug: string
+                variants?: Array<{
+                  id: string
+                  sku: string
+                  attributes?: Record<string, string>
+                  stock_qty?: number
+                }>
+              }>
+            }>('/api/admin/products', {
+              params: { limit: 100 },
+              headers: authStore.getAuthHeaders(),
+            })
+
+            const adminBySlug = new Map(
+              (adminRes?.items || []).map((item) => [item.slug, item]),
+            )
+
+            for (const prod of data) {
+              if (!prod.variants || prod.variants.length === 0) {
+                const adminMatch = adminBySlug.get(prod.slug)
+                if (adminMatch?.variants) {
+                  prod.variants = adminMatch.variants.map((av, idx) => ({
+                    id: Number(av.id) || idx + 1,
+                    sku: av.sku,
+                    color: av.attributes?.color || '',
+                    color_hex: av.attributes?.color_hex || '#1C1917',
+                    size: (av.attributes?.size as Variant['size']) || 'Free',
+                    stock: av.stock_qty ?? 0,
+                    reserved: 0,
+                  }))
+                }
+              }
+            }
+          } catch {
+            // در صورت عدم دسترسی یا خطای شبکه، از فیلدهای موجود محصول استفاده می‌شود
+          }
+
           productsList.value = data
         }
       } catch (err) {
@@ -182,11 +225,26 @@ export function useAdminProducts() {
     productForm.value = createBlankProductForm()
   }
 
-  // بارگذاری اطلاعات محصول برای ویرایش
-  const loadProductForEdit = (id: number | string) => {
+  // بارگذاری اطلاعات محصول برای ویرایش (همراه با واکشی واریانت‌های واقعی در صورت نیاز)
+  const loadProductForEdit = async (id: number | string) => {
     const numId = Number(id)
-    const product = productsList.value.find((p) => p.id === numId)
+    let product = productsList.value.find((p) => p.id === numId)
     if (!product) return false
+
+    if (product.slug) {
+      try {
+        const detailed = await $fetch<ProductDetail>(`/api/products/${product.slug}`)
+        if (detailed) {
+          product = detailed
+          const idx = productsList.value.findIndex((p) => p.id === numId)
+          if (idx !== -1) {
+            productsList.value[idx] = detailed
+          }
+        }
+      } catch {
+        // ادامه با داده کش‌شده لیست در صورت خطا
+      }
+    }
 
     const colors: { name: string; hex: string }[] = product.colors?.map((c) => ({
       name: c.name,
