@@ -92,7 +92,11 @@ export const useSettingsStore = defineStore('settings', () => {
     try {
       const data = await $fetch<SiteSettings>('/api/settings')
       if (data) {
-        settings.value = data
+        settings.value = {
+          ...defaultSiteSettings,
+          ...data,
+          homeHero: data.homeHero ?? JSON.parse(JSON.stringify(defaultSiteSettings.homeHero)),
+        }
       }
       return data
     } catch (err: unknown) {

@@ -330,9 +330,6 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       order.status === 'processing' ||
       order.status === 'pending'
     ) {
-      if (!order.trackingCode) {
-        order.trackingCode = generate24DigitBarcode('post')
-      }
       updateStatus(
         orderNumber,
         'shipped',
@@ -362,29 +359,46 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     return `626019${random18Digits}`.slice(0, 24)
   }
 
-  // ثبت دستی بارکد رهگیری
+  // ثبت دستی بارکد رهگیری (تنها پس از تایید قطعی سرور استیت محلی به‌روزرسانی می‌شود)
   const setTrackingCode = async (
     orderNumber: string,
     trackingCode: string,
     carrierName?: string,
   ): Promise<boolean> => {
-    const order = ordersList.value.find((o) => o.orderNumber === orderNumber)
-    if (order) {
-      order.trackingCode = trackingCode.trim()
-      if (carrierName) order.carrier = carrierName
-      order.status = 'shipped'
-      order.statusLabel = 'تحویل به پست / تیپاکس'
+    const cleanCode = trackingCode.trim()
+    if (!cleanCode) {
+      toast.error('لطفاً کد رهگیری معتبر وارد نمایید.')
+      return false
     }
 
+    const existing = ordersList.value.find((o) => o.orderNumber === orderNumber)
+    const resolvedCarrier = carrierName || existing?.carrier || 'شرکت ملی پست (پیشتاز)'
+
     try {
-      await $fetch(`/api/orders/${orderNumber}/tracking`, {
+      const updatedOrder = await $fetch<TrackOrderResponse>(`/api/orders/${orderNumber}/tracking`, {
         method: 'PATCH',
         headers: authStore.getAuthHeaders(),
         body: {
-          trackingCode: trackingCode.trim(),
-          carrier: carrierName || order?.carrier || 'شرکت ملی پست (پیشتاز)',
+          trackingCode: cleanCode,
+          carrier: resolvedCarrier,
         },
       })
+
+      const target = ordersList.value.find((o) => o.orderNumber === orderNumber)
+      if (target) {
+        target.trackingCode = updatedOrder?.trackingCode ?? cleanCode
+        target.carrier = updatedOrder?.carrier ?? resolvedCarrier
+        target.status = updatedOrder?.status ?? 'shipped'
+        target.statusLabel = updatedOrder?.statusLabel ?? 'تحویل به پست / تیپاکس'
+        if (updatedOrder?.timeline) {
+          target.timeline = updatedOrder.timeline
+        }
+      }
+
+      if (selectedOrderForDetail.value?.orderNumber === orderNumber) {
+        selectedOrderForDetail.value = updatedOrder || target || selectedOrderForDetail.value
+      }
+
       toast.success(`کد رهگیری مرسوله ${orderNumber} با موفقیت ثبت شد.`)
       fetchOrders()
       return true
@@ -395,74 +409,27 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     }
   }
 
-  // صدور اتوماتیک بارکد از وب‌سرویس پستی و انتقال به وضعیت ارسال‌شده
+  // اطلاع‌رسانی عدم فعال‌سازی وب‌سرویس مستقیم پستی بدون تولید بارکد جعلی
   const dispatchShippingAPI = (
-    orderNumber: string,
-    carrierName: string = 'شرکت ملی پست (پیشتاز)',
+    _orderNumber: string,
+    _carrierName: string = 'شرکت ملی پست (پیشتاز)',
   ): string => {
-    const carrierType = carrierName.includes('تیپاکس') ? 'tipax' : 'post'
-    const newBarcode = generate24DigitBarcode(carrierType)
-
-    setTrackingCode(orderNumber, newBarcode, carrierName)
-
-    toast.success(
-      `وب‌سرویس پستی: بارکد ۲۴ رقمی ${newBarcode} با موفقیت صادر و وضعیت به «ارسال‌شده» تغییر یافت.`,
+    toast.info(
+      'اتصال مستقیم به وب‌سرویس شرکت حمل‌ونقل هنوز در سرور پیکربندی نشده است؛ لطفاً بارکد پستی را به صورت دستی ثبت نمایید.',
     )
-    return newBarcode
+    return ''
   }
 
-  // استعلام آنلاین وضعیت پستی از وب‌سرویس
+  // استعلام آنلاین وضعیت پستی (در انتظار پیاده‌سازی وب‌سرویس شرکت حمل در سرور)
   const inquireCarrierStatus = (
-    order: TrackOrderResponse,
-  ): CarrierInquiryResult => {
-    isInquiring.value = true
-
-    const now = new Date()
-    const faDate = now.toLocaleDateString('fa-IR')
-    const faTime = now.toLocaleTimeString('fa-IR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-
-    const inquiry: CarrierInquiryResult = {
-      barcode: order.trackingCode || 'فاقد بارکد',
-      carrierName: order.carrier || 'شرکت ملی پست (پیشتاز)',
-      status: 'در حال توزیع توسط مامور پست (موزع)',
-      lastUpdate: `${faDate} - ساعت ${faTime}`,
-      destination: (order.shippingAddress || '').slice(0, 30) + '...',
-      checkpoints: [
-        {
-          title: 'ثبت و قبول در باجه مبدا',
-          location: 'دفتر پستی مرکزی فرشته تهران',
-          timestamp: '۱۴۰۵/۰۷/۱۰ - ساعت ۰۹:۱۵',
-          description: 'مرسوله از فرستنده (آتلیه کراس) تحویل گرفته شد.',
-        },
-        {
-          title: 'ورود به مرکز مبادلات پستی',
-          location: 'مرکز تجزیه و مبادلات چهارراه لشکر تهران',
-          timestamp: '۱۴۰۵/۰۷/۱۰ - ساعت ۱۴:۴۰',
-          description: 'عملیات بارکدگذاری و دسته‌بندی استانی انجام شد.',
-        },
-        {
-          title: 'ارسال به باجه مقصد',
-          location: 'مرکز توزیع پستی منطقه مقصد',
-          timestamp: '۱۴۰۵/۰۷/۱۱ - ساعت ۰۸:۳۰',
-          description: 'مرسوله آماده تحویل به موزع منطقه گردید.',
-        },
-        {
-          title: 'خروج جهت توزیع به آدرس خریدار',
-          location: 'ناحیه پستی مقصد',
-          timestamp: `${faDate} - ساعت ${faTime}`,
-          description: 'مرسوله در اختیار موزع قرار گرفت و امروز تحویل خواهد شد.',
-        },
-      ],
-    }
-
-    activeInquiryResult.value = inquiry
+    _order: TrackOrderResponse,
+  ): CarrierInquiryResult | null => {
+    activeInquiryResult.value = null
     isInquiring.value = false
-
-    toast.info(`آخرین وضعیت پستی استعلام شد: ${inquiry.status}`)
-    return inquiry
+    toast.info(
+      'وب‌سرویس استعلام لحظه‌ای شرکت حمل‌ونقل هنوز در سرور متصل نشده است؛ لطفاً از پیوند مستقیم سامانه رسمی شرکت حمل استفاده نمایید.',
+    )
+    return null
   }
 
   // تولید متن پیامک ارسال مرسوله برای مشتری
@@ -511,9 +478,12 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     isBarcodeModalOpen.value = true
   }
 
-  const submitBarcode = (orderNumber: string, code: string) => {
-    setTrackingCode(orderNumber, code)
-    isBarcodeModalOpen.value = false
+  const submitBarcode = async (orderNumber: string, code: string) => {
+    const ok = await setTrackingCode(orderNumber, code)
+    if (ok) {
+      isBarcodeModalOpen.value = false
+    }
+    return ok
   }
 
   // ثبت سفارش دستی جدید

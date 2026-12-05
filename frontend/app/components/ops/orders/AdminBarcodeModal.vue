@@ -38,13 +38,15 @@ const handleWebserviceDispatch = () => {
     selectedOrderForBarcode.value.orderNumber,
     selectedCarrier.value,
   )
-  barcodeInput.value = code
-  isBarcodeModalOpen.value = false
+  if (code) {
+    barcodeInput.value = code
+    isBarcodeModalOpen.value = false
+  }
 }
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
   if (selectedOrderForBarcode.value && barcodeInput.value) {
-    submitBarcode(selectedOrderForBarcode.value.orderNumber, barcodeInput.value)
+    await submitBarcode(selectedOrderForBarcode.value.orderNumber, barcodeInput.value)
   }
 }
 </script>

@@ -20,6 +20,7 @@ import {
   ShoppingBag,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import { toFa, formatToman } from '~/utils/format'
 import type { Product, StyleLookbook } from '~/types/domain'
 
@@ -199,15 +200,15 @@ const uploadFileToServer = async (file: File): Promise<string | null> => {
       headers,
     })
 
-    if (res?.url) {
-      coverImage.value = res.url
+    if (res?.url && !res.url.trim().startsWith('data:image/')) {
+      coverImage.value = res.url.trim()
       uploadCoverError.value = null
-      return res.url
+      return res.url.trim()
     }
-    throw new Error('پاسخ سرور فاقد آدرس فایل آپلود شده است.')
+    throw new Error('پاسخ سرور فاقد آدرس فایل آپلود شده معتبر است.')
   } catch (err: unknown) {
     console.error('Storage upload endpoint returned error:', err)
-    uploadCoverError.value = 'خطا در بارگذاری فایل در فضای ذخیره‌سازی سرور.'
+    uploadCoverError.value = extractApiErrorMessage(err, 'خطا در بارگذاری فایل در فضای ذخیره‌سازی سرور.')
     return null
   } finally {
     isUploadingCover.value = false
@@ -221,21 +222,22 @@ const handleCoverFile = async (file: File) => {
     return
   }
 
+  if (file.size > 10 * 1024 * 1024) {
+    toast.error('حجم تصویر کاور نباید بیش از ۱۰ مگابایت باشد.')
+    return
+  }
+
   pendingCoverFile.value = file
 
-  // Fast persistent client-side preview via FileReader (base64 Data URL)
-  const reader = new FileReader()
-  reader.onload = () => {
-    coverPreview.value = reader.result as string
-  }
-  reader.readAsDataURL(file)
-
-  // Start upload immediately in background
   const url = await uploadFileToServer(file)
   if (url) {
+    coverPreview.value = url
+    pendingCoverFile.value = null
     toast.success('تصویر کاور با موفقیت آپلود و آماده ذخیره شد.')
   } else {
-    toast.warning('آپلود تصویر در پس‌زمینه با خطا مواجه شد؛ در زمان ذخیره مجدداً تلاش خواهد شد.')
+    pendingCoverFile.value = null
+    coverPreview.value = coverImage.value
+    toast.error(uploadCoverError.value || 'آپلود تصویر کاور در سرور ناموفق بود. لطفاً مجدداً تلاش کنید.')
   }
 }
 

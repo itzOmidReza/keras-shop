@@ -1,6 +1,7 @@
 <!-- frontend/app/pages/internal-ops-nexus/index.vue -->
 <script setup lang="ts">
-import { Package } from '@lucide/vue'
+import { Package, RefreshCw, AlertCircle } from '@lucide/vue'
+
 definePageMeta({
   layout: 'ops',
   middleware: ['ops-guard'],
@@ -20,6 +21,9 @@ const {
   pendingOrdersCount,
   lowStockItems,
   lowStockCount,
+  isLoading,
+  error,
+  refreshOverview,
   quickAdvanceOrder,
 } = useAdminOverview()
 </script>
@@ -38,6 +42,16 @@ const {
       </div>
 
       <div class="flex items-center gap-2">
+        <button
+          type="button"
+          :disabled="isLoading"
+          class="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-60"
+          @click="refreshOverview"
+        >
+          <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isLoading }" />
+          <span>به‌روزرسانی آمار</span>
+        </button>
+
         <NuxtLink
           to="/internal-ops-nexus/orders"
           class="h-9 px-3.5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all"
@@ -46,6 +60,24 @@ const {
           <span>میز بسته‌بندی سفارش‌ها</span>
         </NuxtLink>
       </div>
+    </div>
+
+    <!-- هشدار خطا در صورت شکست واکشی آمار سرور -->
+    <div
+      v-if="error"
+      class="rounded-2xl border border-rose/30 bg-rose/5 p-4 flex items-center justify-between gap-3 text-xs text-rose"
+    >
+      <div class="flex items-center gap-2 font-bold">
+        <AlertCircle class="w-4 h-4 shrink-0" />
+        <span>{{ error }}</span>
+      </div>
+      <button
+        type="button"
+        class="px-3 py-1.5 rounded-lg bg-white border border-rose/30 hover:bg-rose/10 font-bold cursor-pointer"
+        @click="refreshOverview"
+      >
+        تلاش مجدد
+      </button>
     </div>
 
     <!-- ۴ کارت اصلی کسب‌وکار واقعی بوتیک -->

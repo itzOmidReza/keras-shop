@@ -2,7 +2,7 @@
 import { toast } from 'vue-sonner'
 import { useJournalArticlesState } from '~/composables/journal/useJournalArticles'
 import { extractApiErrorMessage } from '~/utils/apiError'
-import type { JournalArticle, ArticleCategory, LinkedGarment } from '~/types/domain'
+import type { JournalArticle, ArticleCategory, ArticleSection, LinkedGarment } from '~/types/domain'
 
 export const ADMIN_ARTICLE_CATEGORIES: { id: ArticleCategory; label: string }[] = [
   { id: 'style-guide', label: 'راهنمای استایل' },
@@ -108,8 +108,8 @@ export function useAdminArticles() {
     }
   })
 
-  const getArticleById = (id: number): JournalArticle | undefined => {
-    return sharedJournalArticles.value.find(a => a.id === id)
+  const getArticleById = (id: number | string): JournalArticle | undefined => {
+    return sharedJournalArticles.value.find(a => String(a.id) === String(id))
   }
 
   const getArticleBySlug = (slug: string): JournalArticle | undefined => {
@@ -127,6 +127,7 @@ export function useAdminArticles() {
     excerpt: string
     content: string
     pullQuote?: string
+    sections?: ArticleSection[]
     status: 'published' | 'draft'
     linkedProducts?: LinkedGarment[]
   }): Promise<JournalArticle> => {
@@ -164,6 +165,7 @@ export function useAdminArticles() {
       excerpt?: string
       content?: string
       pullQuote?: string
+      sections?: ArticleSection[]
       status?: 'published' | 'draft'
       linkedProducts?: LinkedGarment[]
     },

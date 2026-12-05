@@ -151,7 +151,10 @@ export function useAdminProducts() {
       try {
         const headers = authStore.getAuthHeaders()
         const [data, adminBySlug] = await Promise.all([
-          $fetch<ProductDetail[]>('/api/products', { headers }),
+          $fetch<ProductDetail[]>('/api/products', {
+            params: { include_inactive: true },
+            headers,
+          }),
           enrichAdminMeta(),
         ])
 
@@ -369,7 +372,7 @@ export function useAdminProducts() {
       fitNote: product.fit_note || '',
       careInstructions: product.fabric?.care || '',
       sizeGuide: [],
-      isPublished: product.inStock,
+      isPublished: product.is_active ?? product.inStock,
     }
 
     if (productForm.value.variants.length === 0) {
@@ -584,21 +587,24 @@ export function useAdminProducts() {
     }
   }
 
-  // تغییر وضعیت فعال/موجودی
+  // تغییر وضعیت فعال/غیرفعال محصول در فروشگاه
   const toggleProductActive = async (product: ProductDetail) => {
-    const nextStatus = !product.inStock
+    const currentActive = product.is_active ?? product.inStock
+    const nextStatus = !currentActive
     try {
       await $fetch(`/api/products/${product.id}`, {
         method: 'PUT',
         headers: authStore.getAuthHeaders(),
         body: { is_active: nextStatus },
       })
-      product.inStock = nextStatus
       product.is_active = nextStatus
+      product.inStock = nextStatus
+        ? ((product.variants || []).length > 0 ? product.variants.some((v) => v.stock > 0) : false)
+        : false
       toast.info(
-        product.inStock
+        nextStatus
           ? `محصول «${product.title}» در فروشگاه فعال شد.`
-          : `محصول «${product.title}» موقتاً ناموجود شد.`,
+          : `محصول «${product.title}» موقتاً غیرفعال شد.`,
       )
     } catch (err: unknown) {
       toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت محصول.'))

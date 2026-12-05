@@ -15,6 +15,12 @@ export interface AdminDiscountCoupon {
   isActive: boolean
 }
 
+const parseNonNegativeNumber = (val: unknown, fallback: number): number => {
+  if (val === undefined || val === null || val === '') return fallback
+  const num = Number(val)
+  return Number.isFinite(num) && num >= 0 ? num : fallback
+}
+
 export function useAdminDiscounts() {
   const authStore = useAuthStore()
   const discountsList = useState<AdminDiscountCoupon[]>('admin_discounts_list', () => [])
@@ -102,16 +108,18 @@ export function useAdminDiscounts() {
     }
 
     try {
+      const parsedValue = Number(data.value)
       const created = await $fetch<AdminDiscountCoupon>('/api/coupons', {
         method: 'POST',
         headers: authStore.getAuthHeaders(),
         body: {
           code,
           type: data.type || 'percent',
-          value: Number(data.value) || 15,
-          minOrder: Number(data.minOrder) || 1000000,
-          maxDiscount: Number(data.maxDiscount) || 500000,
-          limit: Number(data.limit) || 100,
+          value: Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : 15,
+          minOrder: parseNonNegativeNumber(data.minOrder, 0),
+          maxDiscount: parseNonNegativeNumber(data.maxDiscount, 0),
+          limit: parseNonNegativeNumber(data.limit, 0),
+          expiresAt: data.expiresAt?.trim() || undefined,
         },
       })
       discountsList.value.unshift(created)
