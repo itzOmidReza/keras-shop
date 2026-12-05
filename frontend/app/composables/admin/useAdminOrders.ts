@@ -532,31 +532,8 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       return created
     } catch (err) {
       console.error('Failed to create manual order on backend:', err)
-      // Fallback local addition if network issue
-      const num = Math.floor(1000 + Math.random() * 9000)
-      const fallbackOrder: TrackOrderResponse = {
-        orderNumber: `KRS-${num}`,
-        recipientName: payload.recipientName,
-        recipientPhone: payload.recipientPhone,
-        shippingAddress: payload.shippingAddress,
-        postalCode: payload.postalCode,
-        totalAmount: payload.totalAmount,
-        status: 'pending',
-        statusLabel: 'در انتظار بررسی',
-        paymentMethod: 'کارت به کارت / فیش بانکی',
-        createdAt: new Date().toLocaleDateString('fa-IR'),
-        trackingCode: '',
-        carrier: 'شرکت ملی پست (پیشتاز)',
-        estimatedDelivery: '۲ الی ۳ روز کاری',
-        timeline: [],
-        items: payload.items,
-      }
-      ordersList.value.unshift(fallbackOrder)
-      isManualOrderModalOpen.value = false
-      toast.success(
-        `سفارش دستی جدید به شماره ${fallbackOrder.orderNumber} ثبت گردید.`,
-      )
-      return fallbackOrder
+      toast.error('خطا در ثبت سفارش دستی. لطفاً مجدداً تلاش کنید.')
+      return null
     }
   }
 

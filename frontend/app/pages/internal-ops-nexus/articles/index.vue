@@ -16,9 +16,14 @@ const {
   selectedStatus,
   filteredArticles,
   stats,
+  fetchArticles,
   deleteArticle,
   togglePublishStatus,
 } = useAdminArticles()
+
+onMounted(() => {
+  fetchArticles()
+})
 
 const resetFilters = () => {
   searchQuery.value = ''

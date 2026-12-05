@@ -274,14 +274,10 @@ export function useAdminProducts() {
         stock: v.stock,
         sku: v.sku || `SKU-${product.id}-${v.size}`,
       })),
-      fabric: product.fabric?.composition || '۱۰۰٪ لینن طبیعی',
+      fabric: product.fabric?.composition || '',
       fitNote: product.fit_note || '',
-      careInstructions: product.fabric?.care || 'شست‌وشوی دستی با آب سرد',
-      sizeGuide: [
-        { size: 'S', chest: 96, waist: 88, hip: 102, length: 115, sleeve: 59 },
-        { size: 'M', chest: 102, waist: 94, hip: 108, length: 118, sleeve: 61 },
-        { size: 'L', chest: 108, waist: 100, hip: 114, length: 120, sleeve: 62 },
-      ],
+      careInstructions: product.fabric?.care || '',
+      sizeGuide: [],
       isPublished: product.inStock,
     }
 

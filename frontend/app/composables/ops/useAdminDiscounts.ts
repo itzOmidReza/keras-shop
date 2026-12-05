@@ -14,69 +14,25 @@ export interface AdminDiscountCoupon {
   isActive: boolean
 }
 
-const discountsList = ref<AdminDiscountCoupon[]>([
-  {
-    id: 'c-1',
-    code: 'KERAS-PRO',
-    type: 'percent',
-    value: 20,
-    minOrder: 2000000,
-    maxDiscount: 800000,
-    expiresAt: '۱۴۰۵/۰۸/۳۰',
-    usedCount: 42,
-    limit: 100,
-    isActive: true,
-  },
-  {
-    id: 'c-2',
-    code: 'SUMMER1405',
-    type: 'percent',
-    value: 15,
-    minOrder: 1500000,
-    maxDiscount: 600000,
-    expiresAt: '۱۴۰۵/۰۷/۱۵',
-    usedCount: 88,
-    limit: 150,
-    isActive: true,
-  },
-  {
-    id: 'c-3',
-    code: 'VIP-ATELIER',
-    type: 'fixed',
-    value: 500000,
-    minOrder: 4000000,
-    maxDiscount: 500000,
-    expiresAt: '۱۴۰۵/۰۹/۳۰',
-    usedCount: 15,
-    limit: 50,
-    isActive: true,
-  },
-  {
-    id: 'c-4',
-    code: 'WELCOME-KERAS',
-    type: 'percent',
-    value: 10,
-    minOrder: 1000000,
-    maxDiscount: 300000,
-    expiresAt: '۱۴۰۵/۱۲/۲۹',
-    usedCount: 230,
-    limit: 500,
-    isActive: true,
-  },
-])
-
+const discountsList = ref<AdminDiscountCoupon[]>([])
+const isLoading = ref(false)
+const error = ref<string | null>(null)
 const isCreateModalOpen = ref(false)
 const searchQuery = ref('')
 
 export function useAdminDiscounts() {
   const fetchDiscounts = async () => {
+    isLoading.value = true
+    error.value = null
     try {
       const data = await $fetch<AdminDiscountCoupon[]>('/api/coupons')
-      if (Array.isArray(data) && data.length > 0) {
-        discountsList.value = data
-      }
+      discountsList.value = Array.isArray(data) ? data : []
     } catch (err) {
       console.error('Failed to fetch coupons from API:', err)
+      error.value = 'خطا در دریافت لیست کدهای تخفیف.'
+      toast.error(error.value)
+    } finally {
+      isLoading.value = false
     }
   }
 
@@ -110,16 +66,17 @@ export function useAdminDiscounts() {
   const deleteDiscount = async (id: string) => {
     try {
       await $fetch(`/api/coupons/${id}`, { method: 'DELETE' })
-    } catch {
-      // fallback
-    }
-    const idx = discountsList.value.findIndex((d) => d.id === id)
-    if (idx !== -1) {
-      const removed = discountsList.value.splice(idx, 1)[0]
-      toast.success(`کد تخفیف «${removed?.code}» با موفقیت حذف گردید.`)
+      const idx = discountsList.value.findIndex((d) => d.id === id)
+      if (idx !== -1) {
+        const removed = discountsList.value.splice(idx, 1)[0]
+        toast.success(`کد تخفیف «${removed?.code}» با موفقیت حذف گردید.`)
+      }
       return true
+    } catch (err) {
+      console.error('Failed to delete coupon:', err)
+      toast.error('خطا در حذف کد تخفیف.')
+      return false
     }
-    return false
   }
 
   const createDiscount = async (data: Partial<AdminDiscountCoupon>) => {
@@ -150,24 +107,10 @@ export function useAdminDiscounts() {
       isCreateModalOpen.value = false
       toast.success(`کد تخفیف جدید «${code}» با موفقیت ایجاد گردید.`)
       return created
-    } catch {
-      const newCoupon: AdminDiscountCoupon = {
-        id: `c-${Date.now().toString().slice(-4)}`,
-        code,
-        type: data.type || 'percent',
-        value: Number(data.value) || 15,
-        minOrder: Number(data.minOrder) || 1000000,
-        maxDiscount: Number(data.maxDiscount) || 500000,
-        expiresAt: data.expiresAt || '۱۴۰۵/۰۹/۳۰',
-        usedCount: 0,
-        limit: Number(data.limit) || 100,
-        isActive: true,
-      }
-
-      discountsList.value.unshift(newCoupon)
-      isCreateModalOpen.value = false
-      toast.success(`کد تخفیف جدید «${code}» با موفقیت ایجاد گردید.`)
-      return newCoupon
+    } catch (err) {
+      console.error('Failed to create coupon:', err)
+      toast.error('خطا در ایجاد کد تخفیف جدید.')
+      return null
     }
   }
 
@@ -175,6 +118,8 @@ export function useAdminDiscounts() {
     discountsList,
     filteredDiscounts,
     searchQuery,
+    isLoading,
+    error,
     isCreateModalOpen,
     toggleDiscount,
     deleteDiscount,

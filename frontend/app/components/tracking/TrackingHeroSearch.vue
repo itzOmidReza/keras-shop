@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { PackageSearch, Search, X } from '@lucide/vue'
-import { TEST_PILLS } from '~/composables/tracking/useOrderTracking'
 
 defineProps<{
   isLoading: boolean
@@ -8,7 +7,6 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'search' | 'clear'): void
-  (e: 'applyPill', code: string): void
 }>()
 
 const searchQuery = defineModel<string>('searchQuery', { default: '' })
@@ -66,20 +64,6 @@ const searchQuery = defineModel<string>('searchQuery', { default: '' })
             <span v-else>رهگیری</span>
           </button>
         </form>
-
-        <!-- چیپ‌های تست سریع -->
-        <div class="flex flex-wrap items-center justify-center gap-2 pt-4">
-          <span class="text-2xs text-muted-foreground">نمونه‌های تستی:</span>
-          <button
-            v-for="pill in TEST_PILLS"
-            :key="pill.code"
-            type="button"
-            class="text-2xs px-2.5 py-1 rounded-full bg-white border border-sand hover:border-rose/50 hover:text-rose transition-colors font-mono"
-            @click="emit('applyPill', pill.code)"
-          >
-            {{ pill.label }}: {{ pill.code }}
-          </button>
-        </div>
       </div>
     </div>
   </section>

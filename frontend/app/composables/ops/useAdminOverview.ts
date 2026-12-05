@@ -17,18 +17,17 @@ export function useAdminOverview() {
 
   // ۱. فروش امروز (تومان)
   const todaySales = computed(() => {
-    // مجموع مبالغ سفارش‌های امروز
     return ordersList.value
       .filter((o) => o.status !== 'canceled')
       .slice(0, 3)
-      .reduce((sum, o) => sum + o.totalAmount, 0) || 14850000
+      .reduce((sum, o) => sum + o.totalAmount, 0)
   })
 
   // ۲. فروش این ماه (تومان)
   const monthSales = computed(() => {
     return ordersList.value
       .filter((o) => o.status !== 'canceled')
-      .reduce((sum, o) => sum + o.totalAmount, 0) + 145000000
+      .reduce((sum, o) => sum + o.totalAmount, 0)
   })
 
   // ۳. سفارش‌های نیازمند آماده‌سازی و بسته‌بندی
@@ -76,20 +75,6 @@ export function useAdminOverview() {
           sku: `SKU-${p.id}`,
         })
       }
-    }
-
-    // در صورت خالی بودن، ۲ قلم نمونه برای هوشیاری اپراتور قرار می‌دهیم
-    if (items.length === 0 && productsList.value.length > 0) {
-      const p1 = productsList.value[0]!
-      items.push({
-        productId: p1.id,
-        title: p1.title,
-        color: 'مشکی زغالی',
-        size: 'S',
-        stock: 1,
-        image: p1.images[0]?.url || '',
-        sku: `SKU-${p1.id}-S`,
-      })
     }
 
     return items

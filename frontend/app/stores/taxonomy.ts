@@ -124,17 +124,9 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         (taxonomy.value[domain] as unknown as Array<Record<string, unknown>>).push(res.entity as Record<string, unknown>)
       }
       return res.entity
-    } catch {
-      // Fallback local addition if network fails
-      const fallbackId = payload.id || `${domain.slice(0, 3)}-${Date.now()}`
-      const newEntity = { ...payload, id: fallbackId } as unknown as T
-      if (domain === 'seasons' && (newEntity as unknown as TaxonomySeason).isCurrentDrop) {
-        taxonomy.value.seasons.forEach((s) => {
-          s.isCurrentDrop = false
-        })
-      }
-      (taxonomy.value[domain] as unknown as Array<Record<string, unknown>>).push(newEntity as Record<string, unknown>)
-      return newEntity
+    } catch (err) {
+      console.error(`Failed to create taxonomy entity in ${domain}:`, err)
+      throw err
     } finally {
       isSaving.value = false
     }
@@ -165,19 +157,9 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
         }
       }
       return res.entity
-    } catch {
-      // Local fallback update
-      const list = taxonomy.value[domain] as unknown as T[]
-      const idx = list.findIndex((it) => it.id === id)
-      if (idx !== -1) {
-        if (domain === 'seasons' && (payload as unknown as TaxonomySeason)?.isCurrentDrop) {
-          taxonomy.value.seasons.forEach((s) => {
-            s.isCurrentDrop = false
-          })
-        }
-        list[idx] = { ...list[idx], ...payload } as T
-      }
-      return list[idx]
+    } catch (err) {
+      console.error(`Failed to update taxonomy entity ${id} in ${domain}:`, err)
+      throw err
     } finally {
       isSaving.value = false
     }
@@ -204,20 +186,10 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
       }
       return true
     } catch (err: unknown) {
-      // If server returned error (e.g. category is in use), rethrow so UI can notify
       const statusMsg = (err as { data?: { statusMessage?: string } })?.data?.statusMessage ||
         (err as { statusMessage?: string })?.statusMessage ||
-        (err instanceof Error ? err.message : '')
-      if (statusMsg) {
-        throw new Error(statusMsg, { cause: err })
-      }
-      // Otherwise remove locally
-      const list = taxonomy.value[domain] as Array<{ id: string }>
-      const idx = list.findIndex((it) => it.id === id)
-      if (idx !== -1) {
-        list.splice(idx, 1)
-      }
-      return true
+        (err instanceof Error ? err.message : 'خطا در حذف مورد از سرور')
+      throw new Error(statusMsg, { cause: err })
     } finally {
       isSaving.value = false
     }

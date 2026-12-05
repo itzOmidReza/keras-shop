@@ -140,19 +140,13 @@ export function useShaparakGateway() {
       })
       sessionData.value = data
     } catch {
+      sessionData.value = null
       sessionError.value = 'نشست درگاه پرداخت یافت نشد یا زمان پرداخت پایان یافته است.'
-      sessionData.value = {
-        token: token.value,
-        orderNumber: 'KERAS-208314',
-        amount: 1450000,
-        merchantName: 'فروشگاه اینترنتی پوشاک ورزشی کراس (Keras)',
-        createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-        status: 'pending',
-      }
     } finally {
       isLoadingSession.value = false
     }
+
+    if (!sessionData.value) return
 
     sessionTimer = setInterval(() => {
       if (sessionSeconds.value > 0) {

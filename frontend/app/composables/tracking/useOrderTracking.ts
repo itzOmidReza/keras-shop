@@ -2,17 +2,6 @@ import { toast } from 'vue-sonner'
 import { toEn, toFa } from '~/utils/format'
 import type { TrackOrderResponse } from '~/types/domain'
 
-export interface TestPill {
-  label: string
-  code: string
-}
-
-export const TEST_PILLS: TestPill[] = [
-  { label: 'سفارش در مسیر پست', code: 'KERAS-208314' },
-  { label: 'سفارش تحویل‌شده', code: 'KERAS-104921' },
-  { label: 'سفارش در حال پردازش', code: 'KERAS-309115' },
-]
-
 export function maskPhoneNumber(phone?: string): string {
   if (!phone) return ''
   const clean = toEn(phone).trim()

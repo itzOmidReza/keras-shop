@@ -105,14 +105,6 @@ export function useAdminArticles() {
     return sharedJournalArticles.value.find(a => a.slug === slug)
   }
 
-  const slugify = (text: string): string => {
-    return text
-      .trim()
-      .toLowerCase()
-      .replace(/[\s\-_]+/g, '-')
-      .replace(/[^\w\u0600-\u06FF-]/g, '')
-  }
-
   const createArticle = async (payload: {
     title: string
     slug?: string
@@ -140,51 +132,10 @@ export function useAdminArticles() {
           : 'پیش‌نویس مقاله با موفقیت ذخیره گردید.',
       )
       return created
-    } catch {
-      const nextId =
-        sharedJournalArticles.value.length > 0
-          ? Math.max(...sharedJournalArticles.value.map(a => typeof a.id === 'number' ? a.id : 0)) + 1
-          : 1
-
-      const generatedSlug = payload.slug?.trim() || slugify(payload.title) || `article-${nextId}`
-      const categoryObj = ADMIN_ARTICLE_CATEGORIES.find(c => c.id === payload.category)
-      const categoryLabel = categoryObj ? categoryObj.label : 'راهنمای استایل'
-
-      const newArticle: JournalArticle = {
-        id: nextId,
-        title: payload.title.trim(),
-        slug: generatedSlug,
-        category: payload.category,
-        categoryLabel,
-        readTime: `${payload.readTimeMinutes || 5} دقیقه`,
-        date: 'امروز',
-        author: {
-          name: payload.authorName.trim() || 'ادیتور آتلیه کراس',
-          role: payload.authorRole?.trim() || 'تیم تحریریه کراس',
-        },
-        coverImage:
-          payload.coverImage.trim() ||
-          'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80',
-        excerpt: payload.excerpt.trim(),
-        featured: false,
-        status: payload.status,
-        sections: [
-          {
-            heading: 'مقدمه و چشم‌انداز',
-            content: payload.content.trim(),
-            pullQuote: payload.pullQuote?.trim() || undefined,
-          },
-        ],
-        linkedProducts: payload.linkedProducts || [],
-      }
-
-      sharedJournalArticles.value.unshift(newArticle)
-      toast.success(
-        payload.status === 'published'
-          ? 'مقاله با موفقیت منتشر شد.'
-          : 'پیش‌نویس مقاله با موفقیت ذخیره گردید.',
-      )
-      return newArticle
+    } catch (err) {
+      console.error('Failed to create article:', err)
+      toast.error('خطا در ثبت مقاله در سرور.')
+      throw err
     }
   }
 
@@ -217,85 +168,30 @@ export function useAdminArticles() {
       refreshNuxtData(['home-journal-articles', 'journal-articles-list'])
       toast.success('تغییرات مقاله با موفقیت ذخیره شد.')
       return true
-    } catch {
-      const index = sharedJournalArticles.value.findIndex(a => String(a.id) === String(id))
-      if (index === -1) {
-        toast.error('مقاله مورد نظر یافت نشد.')
-        return false
-      }
-
-      const current = sharedJournalArticles.value[index]
-      if (!current) {
-        toast.error('مقاله مورد نظر یافت نشد.')
-        return false
-      }
-
-      const updatedCategory = payload.category || current.category
-      const categoryObj = ADMIN_ARTICLE_CATEGORIES.find(c => c.id === updatedCategory)
-
-      const updated: JournalArticle = {
-        ...current,
-        id: current.id,
-        title: payload.title !== undefined ? payload.title.trim() : current.title,
-        slug: payload.slug !== undefined && payload.slug.trim() ? payload.slug.trim() : current.slug,
-        category: updatedCategory,
-        categoryLabel: categoryObj ? categoryObj.label : current.categoryLabel,
-        readTime:
-          payload.readTimeMinutes !== undefined
-            ? `${payload.readTimeMinutes} دقیقه`
-            : current.readTime,
-        coverImage: payload.coverImage !== undefined ? payload.coverImage.trim() : current.coverImage,
-        excerpt: payload.excerpt !== undefined ? payload.excerpt.trim() : current.excerpt,
-        status: payload.status !== undefined ? payload.status : current.status,
-        author: {
-          name:
-            payload.authorName !== undefined ? payload.authorName.trim() : current.author.name,
-          role:
-            payload.authorRole !== undefined ? payload.authorRole.trim() : current.author.role,
-          avatar: current.author.avatar,
-        },
-        sections:
-          payload.content !== undefined
-            ? [
-                {
-                  heading: current.sections[0]?.heading || 'مقدمه و چشم‌انداز',
-                  content: payload.content.trim(),
-                  pullQuote:
-                    payload.pullQuote !== undefined
-                      ? payload.pullQuote.trim()
-                      : current.sections[0]?.pullQuote,
-                },
-              ]
-            : current.sections,
-        linkedProducts:
-          payload.linkedProducts !== undefined ? payload.linkedProducts : current.linkedProducts,
-      }
-
-      sharedJournalArticles.value[index] = updated
-      refreshNuxtData(['home-journal-articles', 'journal-articles-list'])
-      toast.success('تغییرات مقاله با موفقیت ذخیره شد.')
-      return true
+    } catch (err) {
+      console.error('Failed to update article:', err)
+      toast.error('خطا در ذخیره‌سازی تغییرات مقاله.')
+      return false
     }
   }
 
   const deleteArticle = async (id: number | string): Promise<boolean> => {
     try {
       await $fetch(`/api/articles/${id}`, { method: 'DELETE' })
-    } catch {
-      // fallback
-    }
-    const index = sharedJournalArticles.value.findIndex(a => String(a.id) === String(id))
-    if (index === -1) {
-      toast.error('مقاله مورد نظر یافت نشد.')
+      const index = sharedJournalArticles.value.findIndex(a => String(a.id) === String(id))
+      if (index !== -1) {
+        const deleted = sharedJournalArticles.value.splice(index, 1)[0]
+        if (deleted) {
+          toast.success(`مقاله «${deleted.title}» با موفقیت حذف شد.`)
+        }
+      }
+      refreshNuxtData(['home-journal-articles', 'journal-articles-list'])
+      return true
+    } catch (err) {
+      console.error('Failed to delete article:', err)
+      toast.error('خطا در حذف مقاله.')
       return false
     }
-
-    const deleted = sharedJournalArticles.value.splice(index, 1)[0]
-    refreshNuxtData(['home-journal-articles', 'journal-articles-list'])
-    if (deleted) {
-      toast.success(`مقاله «${deleted.title}» با موفقیت حذف شد.`)
-    }
-    return true
   }
 
   const togglePublishStatus = async (id: number | string): Promise<boolean> => {
@@ -308,17 +204,19 @@ export function useAdminArticles() {
         method: 'PUT',
         body: { status: nextStatus },
       })
-    } catch {
-      // fallback
+      article.status = nextStatus
+      refreshNuxtData(['home-journal-articles', 'journal-articles-list'])
+      toast.success(
+        article.status === 'published'
+          ? `مقاله «${article.title}» منتشر شد.`
+          : `مقاله «${article.title}» به پیش‌نویس منتقل شد.`,
+      )
+      return true
+    } catch (err) {
+      console.error('Failed to toggle article status:', err)
+      toast.error('خطا در تغییر وضعیت انتشار مقاله.')
+      return false
     }
-    article.status = nextStatus
-    refreshNuxtData(['home-journal-articles', 'journal-articles-list'])
-    toast.success(
-      article.status === 'published'
-        ? `مقاله «${article.title}» منتشر شد.`
-        : `مقاله «${article.title}» به پیش‌نویس منتقل شد.`,
-    )
-    return true
   }
 
   return {
