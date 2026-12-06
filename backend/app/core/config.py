@@ -75,7 +75,12 @@ class Settings(BaseSettings):
 
     # Download / Media Storage Server
     STORAGE_ENABLED: bool = False
-    STORAGE_TYPE: str = "ftp"  # "ftp" or "local"
+    STORAGE_TYPE: str = "minio"  # "minio", "ftp", or "local"
+    STORAGE_ENDPOINT: str = "minio:9000"
+    STORAGE_ACCESS_KEY: str = ""
+    STORAGE_SECRET_KEY: str = ""
+    STORAGE_BUCKET: str = "keras-media"
+    STORAGE_SECURE: bool = False
     STORAGE_HOST: str = ""
     STORAGE_PORT: int = 21
     STORAGE_USERNAME: str = ""

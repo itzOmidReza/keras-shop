@@ -48,6 +48,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-production}
       SECRET_KEY: ${SECRET_KEY:-change_this_to_a_super_secret_32_char_long_string_for_production_security}
@@ -61,8 +63,13 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sage_user}:${POSTGRES_PASSWORD:-kerash#shop}@postgres:5432/${POSTGRES_DB:-keras_db}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      STORAGE_ENABLED: ${STORAGE_ENABLED:-false}
-      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      STORAGE_ENABLED: ${STORAGE_ENABLED:-true}
+      STORAGE_TYPE: ${STORAGE_TYPE:-minio}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-minio:9000}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-keras_minio_admin}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-KerasMinioSecret2026!}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-keras-media}
+      STORAGE_SECURE: ${STORAGE_SECURE:-false}
       STORAGE_HOST: ${STORAGE_HOST:-}
       STORAGE_PORT: ${STORAGE_PORT:-21}
       STORAGE_USERNAME: ${STORAGE_USERNAME:-}
@@ -118,6 +125,28 @@ services:
     networks:
       - keras_network
 
+  minio:
+    image: minio/minio:latest
+    container_name: keras-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-keras_minio_admin}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:-KerasMinioSecret2026!}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - keras_network
+
 volumes:
   postgres_data:
     name: keras_postgres_data
@@ -125,6 +154,8 @@ volumes:
     name: keras_redis_data
   backend_media:
     name: keras_backend_media
+  minio_data:
+    name: keras_minio_data
 
 networks:
   keras_network:

@@ -1,11 +1,18 @@
 import asyncio
 import ftplib
 import io
+import json
 import logging
+import mimetypes
 from pathlib import Path
 import re
 import time
 import uuid
+
+try:
+    from minio import Minio
+except ImportError:
+    Minio = None
 
 from app.core.config import settings
 
@@ -22,6 +29,12 @@ class StorageService:
         self.password = settings.STORAGE_PASSWORD
         self.base_path = settings.STORAGE_BASE_PATH.strip("/")
         self.cdn_url = settings.STORAGE_CDN_URL.rstrip("/")
+        self.endpoint = settings.STORAGE_ENDPOINT
+        self.access_key = settings.STORAGE_ACCESS_KEY
+        self.secret_key = settings.STORAGE_SECRET_KEY
+        self.bucket = settings.STORAGE_BUCKET
+        self.secure = settings.STORAGE_SECURE
+        self._bucket_ready = False
 
     def generate_safe_filename(self, original_filename: str, default_stem: str = "media") -> str:
         """Sanitizes filename and appends timestamp + unique hash with .webp extension."""
@@ -71,6 +84,49 @@ class StorageService:
             except Exception:
                 pass
 
+    def _sync_minio_upload(self, file_content: bytes, filename: str, subfolder: str = "products") -> str:
+        """Synchronous worker that uploads file to MinIO S3-compatible storage."""
+        client = Minio(
+            self.endpoint,
+            access_key=self.access_key,
+            secret_key=self.secret_key,
+            secure=self.secure,
+        )
+
+        if not self._bucket_ready:
+            if not client.bucket_exists(self.bucket):
+                client.make_bucket(self.bucket)
+                logger.info(f"Created MinIO bucket '{self.bucket}'")
+
+            public_read_policy = {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {"AWS": ["*"]},
+                        "Action": ["s3:GetObject"],
+                        "Resource": [f"arn:aws:s3:::{self.bucket}/*"],
+                    }
+                ],
+            }
+            client.set_bucket_policy(self.bucket, json.dumps(public_read_policy))
+            self._bucket_ready = True
+
+        object_name = f"{subfolder.strip('/')}/{filename}" if subfolder else filename
+        content_type, _ = mimetypes.guess_type(filename)
+        content_type = content_type or "image/webp"
+
+        bio = io.BytesIO(file_content)
+        client.put_object(
+            self.bucket,
+            object_name,
+            bio,
+            length=len(file_content),
+            content_type=content_type,
+        )
+        logger.info(f"Successfully uploaded {object_name} to MinIO bucket '{self.bucket}'")
+        return f"{self.cdn_url}/{self.bucket}/{object_name}"
+
     def _sync_local_upload(self, file_content: bytes, filename: str, subfolder: str = "products") -> str:
         """Fallback to local disk storage if FTP is disabled or fails."""
         backend_dir = Path(__file__).resolve().parents[2]
@@ -85,8 +141,14 @@ class StorageService:
         return f"/images/{subfolder}/{filename}"
 
     async def upload_file(self, file_content: bytes, filename: str, subfolder: str = "products") -> str:
-        """Uploads file to remote storage (FTP) or falls back to local storage."""
-        if self.enabled and self.host and self.username and self.storage_type == "ftp":
+        """Uploads file to MinIO, FTP, or falls back to local storage."""
+        if self.enabled and self.storage_type in ("minio", "s3") and self.endpoint and self.access_key and self.secret_key:
+            try:
+                return await asyncio.to_thread(self._sync_minio_upload, file_content, filename, subfolder)
+            except Exception as exc:
+                logger.error(f"MinIO upload failed for {filename}: {exc}. Falling back to local storage.")
+                return await asyncio.to_thread(self._sync_local_upload, file_content, filename, subfolder)
+        elif self.enabled and self.host and self.username and self.storage_type == "ftp":
             try:
                 return await asyncio.to_thread(self._sync_ftp_upload, file_content, filename, subfolder)
             except Exception as exc:
