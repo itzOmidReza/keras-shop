@@ -57,7 +57,7 @@ if (product.value) {
       image: product.value.images?.map((img) => img.url),
       offers: [
         {
-          price: product.value.base_price,
+          price: (product.value.base_price ?? 0) * 10,
           priceCurrency: 'IRR',
           availability: product.value.inStock
             ? 'https://schema.org/InStock'
@@ -78,17 +78,18 @@ if (product.value) {
 }
 
 // واکشی موازی دیدگاه‌ها و محصولات مرتبط
-const { data: reviewsData } = await useAsyncData(
-  `product-reviews-${slug.value}`,
-  () => getProductReviews(slug.value),
-  { watch: [slug] },
-)
-
-const { data: relatedProducts } = await useAsyncData(
-  `product-related-${slug.value}`,
-  () => getRelatedProducts(slug.value),
-  { watch: [slug] },
-)
+const [{ data: reviewsData }, { data: relatedProducts }] = await Promise.all([
+  useAsyncData(
+    `product-reviews-${slug.value}`,
+    () => getProductReviews(slug.value),
+    { watch: [slug] },
+  ),
+  useAsyncData(
+    `product-related-${slug.value}`,
+    () => getRelatedProducts(slug.value),
+    { watch: [slug] },
+  ),
+])
 
 const selectedSize = ref<string | null>(null)
 const wishlistStore = useWishlistStore()
@@ -126,13 +127,19 @@ const handleAddToCart = () => {
     return
   }
 
-  const matchingVariant = (product.value.variants ?? []).find(
-    (v) => v.size === selectedSize.value,
-  )
+  const variants = product.value.variants ?? []
+  const hasVariants = variants.length > 0
+  const matchingVariant =
+    variants.find((v) => v.size === selectedSize.value && v.stock - v.reserved > 0) ??
+    variants.find((v) => v.size === selectedSize.value)
 
-  const availableStock = matchingVariant
-    ? matchingVariant.stock - matchingVariant.reserved
-    : 10
+  const availableStock = hasVariants
+    ? matchingVariant
+      ? Math.max(0, matchingVariant.stock - matchingVariant.reserved)
+      : 0
+    : product.value.inStock
+      ? 10
+      : 0
 
   if (availableStock <= 0) {
     toast.error('متأسفانه موجودی این سایز به اتمام رسیده است.')
@@ -220,6 +227,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
           v-model="selectedSize"
           :variants="product.variants"
           :sizes="product.available_sizes"
+          :in-stock="product.inStock"
           @open-size-guide="openSizeGuide"
         />
 

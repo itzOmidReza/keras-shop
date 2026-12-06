@@ -1,6 +1,7 @@
 <!-- frontend/app/pages/checkout.vue -->
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import { formatToman } from '~/utils/format'
 
 useSeoMeta({
   title: 'تسویه حساب و ثبت سفارش | کراس',
@@ -9,6 +10,7 @@ useSeoMeta({
 
 const cartStore = useCartStore()
 const router = useRouter()
+const { isHolidayMode, holidayNoticeText, minCartTotal } = useSiteSettings()
 
 const {
   authStore,
@@ -39,12 +41,29 @@ const {
   onInlineOtpSuccess,
 } = useCheckoutFunnel()
 
-// بررسی وضعیت سبد خرید و هدایت در صورت خالی بودن پس از هیدراتاسیون
+// بررسی وضعیت سبد خرید و محدودیت‌های تسویه پس از هیدراتاسیون
 watch(
-  [() => cartStore.isHydrated, () => cartStore.items.length],
-  ([hydrated, len]) => {
-    if (hydrated && len === 0 && !isSubmittingOrder.value) {
+  [
+    () => cartStore.isHydrated,
+    () => cartStore.items.length,
+    () => cartStore.subtotal,
+    isHolidayMode,
+    minCartTotal,
+  ],
+  ([hydrated, len, subtotal, holiday, minTotal]) => {
+    if (!hydrated || isSubmittingOrder.value) return
+    if (len === 0) {
       toast.info('سبد خرید شما خالی است.')
+      router.replace('/cart')
+      return
+    }
+    if (holiday) {
+      toast.warning(holidayNoticeText.value || 'فروشگاه در حالت تعطیلات است و امکان ثبت سفارش جدید وجود ندارد.')
+      router.replace('/cart')
+      return
+    }
+    if (subtotal < minTotal) {
+      toast.warning(`حداقل مبلغ سفارش برای تسویه حساب ${formatToman(minTotal)} است.`)
       router.replace('/cart')
     }
   },

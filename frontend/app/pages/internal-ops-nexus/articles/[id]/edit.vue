@@ -6,7 +6,7 @@ definePageMeta({
 })
 
 const route = useRoute()
-const articleId = computed(() => Number(route.params.id))
+const articleId = computed(() => String(route.params.id || ''))
 
 useSeoMeta({
   title: 'ویرایش مقاله ژورنال ادیتوریال | مرکز عملیات کراس',

@@ -27,7 +27,7 @@ import type { ArticleCategory, ArticleSection, LinkedGarment, ProductListItem } 
 
 const props = defineProps<{
   mode: 'new' | 'edit'
-  articleId?: number
+  articleId?: string | number
 }>()
 
 const router = useRouter()

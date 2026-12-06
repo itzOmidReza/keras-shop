@@ -3,6 +3,7 @@ import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { shippingAddressSchema } from '~/utils/validation'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { formatToman } from '~/utils/format'
 import type { ShippingMethod, PaymentMethod, OrderReceipt, UserAddress } from '~/types/domain'
 import { toast } from 'vue-sonner'
 
@@ -10,12 +11,14 @@ export function useCheckoutFunnel() {
   const cartStore = useCartStore()
   const authStore = useAuthStore()
   const router = useRouter()
+  const { isHolidayMode, holidayNoticeText, minCartTotal } = useSiteSettings()
 
   const currentStep = ref<1 | 2>(1)
   const isSubmittingOrder = ref(false)
   const acceptTerms = ref(true)
   const termsError = ref('')
   const isInlineOtpOpen = ref(false)
+  const createdOrderReceipt = ref<OrderReceipt | null>(null)
 
   // فرم اعتبارسنجی مشخصات با Vee-Validate و Zod
   const { defineField, errors, handleSubmit, values, validate, setValues } = useForm({
@@ -80,8 +83,17 @@ export function useCheckoutFunnel() {
   const [notes] = defineField('notes')
 
   // شیوه‌های ارسال و پرداخت
-  const selectedShipping = ref<ShippingMethod>('standard')
+  const selectedShipping = ref<ShippingMethod>(cartStore.selectedShippingMethod || 'standard')
   const selectedPayment = ref<PaymentMethod>('online_gateway')
+
+  // در صورت تغییر اطلاعات سفارش قبل از پرداخت، رسید موقت قبلی نامعتبر شود
+  watch(
+    [() => cartStore.items, () => cartStore.appliedCoupon?.code, selectedShipping, selectedPayment, values],
+    () => {
+      createdOrderReceipt.value = null
+    },
+    { deep: true },
+  )
 
   const handleShippingChange = (method: ShippingMethod) => {
     selectedShipping.value = method
@@ -108,31 +120,43 @@ export function useCheckoutFunnel() {
   }
 
   const executeOrderCreation = async () => {
+    if (isHolidayMode.value) {
+      toast.warning(holidayNoticeText.value || 'فروشگاه در حالت تعطیلات است و امکان ثبت سفارش جدید وجود ندارد.')
+      return
+    }
+    if (cartStore.subtotal < minCartTotal.value) {
+      toast.warning(`حداقل مبلغ سفارش برای تسویه حساب ${formatToman(minCartTotal.value)} است.`)
+      return
+    }
+
     isSubmittingOrder.value = true
     try {
-      const receipt = await $fetch<OrderReceipt>('/api/orders/create', {
-        method: 'POST',
-        headers: authStore.getAuthHeaders(),
-        body: {
-          items: cartStore.items,
-          shippingAddress: {
-            fullName: values.fullName || '',
-            phoneNumber: toEn((values.phoneNumber || '').trim()),
-            province: values.province || '',
-            city: values.city || '',
-            postalCode: toEn((values.postalCode || '').trim()),
-            exactAddress: values.exactAddress || '',
-            buildingNumber: values.buildingNumber || undefined,
-            unit: values.unit || undefined,
-            notes: values.notes || undefined,
+      const receipt =
+        createdOrderReceipt.value ??
+        (await $fetch<OrderReceipt>('/api/orders/create', {
+          method: 'POST',
+          headers: authStore.getAuthHeaders(),
+          body: {
+            items: cartStore.items,
+            shippingAddress: {
+              fullName: values.fullName || '',
+              phoneNumber: toEn((values.phoneNumber || '').trim()),
+              province: values.province || '',
+              city: values.city || '',
+              postalCode: toEn((values.postalCode || '').trim()),
+              exactAddress: values.exactAddress || '',
+              buildingNumber: values.buildingNumber || undefined,
+              unit: values.unit || undefined,
+              notes: values.notes || undefined,
+            },
+            shippingMethod: selectedShipping.value,
+            paymentMethod: selectedPayment.value,
+            couponCode: cartStore.appliedCoupon?.code,
+            couponDiscount: cartStore.couponDiscount,
           },
-          shippingMethod: selectedShipping.value,
-          paymentMethod: selectedPayment.value,
-          couponCode: cartStore.appliedCoupon?.code,
-          couponDiscount: cartStore.couponDiscount,
-        },
-      })
+        }))
 
+      createdOrderReceipt.value = receipt
       cartStore.setLastOrderReceipt(receipt)
 
       // در صورت انتخاب پرداخت آنلاین شتابی، هدایت به درگاه پرداخت شاپرک
@@ -166,8 +190,9 @@ export function useCheckoutFunnel() {
         authStore.fetchOrders()
       }
       toast.success('سفارش شما با موفقیت ثبت شد!')
+      createdOrderReceipt.value = null
       await router.replace('/checkout/success')
-      cartStore.clearCart()
+      cartStore.clearCart({ silent: true })
     } catch (err: unknown) {
       const message = extractApiErrorMessage(err, 'خطا در ثبت سفارش. لطفاً مجدداً تلاش کنید.')
       toast.error(message)
@@ -178,6 +203,15 @@ export function useCheckoutFunnel() {
 
   // ثبت نهایی سفارش
   const handleFinalSubmit = async () => {
+    if (isHolidayMode.value) {
+      toast.warning(holidayNoticeText.value || 'فروشگاه در حالت تعطیلات است و امکان ثبت سفارش جدید وجود ندارد.')
+      return
+    }
+    if (cartStore.subtotal < minCartTotal.value) {
+      toast.warning(`حداقل مبلغ سفارش برای تسویه حساب ${formatToman(minCartTotal.value)} است.`)
+      return
+    }
+
     const result = await validate()
     if (!result.valid) {
       currentStep.value = 1

@@ -15,6 +15,8 @@ export function useAccountDashboard() {
   watch(() => route.query.tab, (newTab) => {
     if (newTab && ['overview', 'orders', 'addresses', 'profile'].includes(String(newTab))) {
       activeTab.value = newTab as AccountTabType
+    } else {
+      activeTab.value = 'overview'
     }
   }, { immediate: true })
 
@@ -63,9 +65,9 @@ export function useAccountDashboard() {
     })
   }
 
-  // فرم افزودن نشانی جدید
-  const isAddressModalOpen = ref(false)
-  const newAddressForm = reactive({
+  // فرم افزودن نشانی جدید (اشتراکی بین صفحه حساب و مودال آدرس از طریق useState)
+  const isAddressModalOpen = useState<boolean>('account_address_modal_open', () => false)
+  const newAddressForm = useState('account_new_address_form', () => ({
     title: '',
     fullName: '',
     phoneNumber: '',
@@ -76,21 +78,21 @@ export function useAccountDashboard() {
     buildingNumber: '',
     unit: '',
     isDefault: false,
-  })
-  const addressFormError = ref('')
+  }))
+  const addressFormError = useState<string>('account_address_form_error', () => '')
 
   const openNewAddressModal = () => {
     addressFormError.value = ''
-    newAddressForm.title = ''
-    newAddressForm.fullName = authStore.user?.fullName || ''
-    newAddressForm.phoneNumber = authStore.user?.phoneNumber || ''
-    newAddressForm.province = ''
-    newAddressForm.city = ''
-    newAddressForm.postalCode = ''
-    newAddressForm.exactAddress = ''
-    newAddressForm.buildingNumber = ''
-    newAddressForm.unit = ''
-    newAddressForm.isDefault = authStore.addresses.length === 0
+    newAddressForm.value.title = ''
+    newAddressForm.value.fullName = authStore.user?.fullName || ''
+    newAddressForm.value.phoneNumber = authStore.user?.phoneNumber || ''
+    newAddressForm.value.province = ''
+    newAddressForm.value.city = ''
+    newAddressForm.value.postalCode = ''
+    newAddressForm.value.exactAddress = ''
+    newAddressForm.value.buildingNumber = ''
+    newAddressForm.value.unit = ''
+    newAddressForm.value.isDefault = authStore.addresses.length === 0
     isAddressModalOpen.value = true
   }
 
@@ -107,17 +109,17 @@ export function useAccountDashboard() {
   const handleCreateAddress = async () => {
     addressFormError.value = ''
 
-    const cleanPhone = toEn(newAddressForm.phoneNumber.trim())
-    const cleanPostal = toEn(newAddressForm.postalCode.trim())
+    const cleanPhone = toEn(newAddressForm.value.phoneNumber.trim())
+    const cleanPostal = toEn(newAddressForm.value.postalCode.trim())
 
     const validation = addressZodSchema.safeParse({
-      title: newAddressForm.title.trim(),
-      fullName: newAddressForm.fullName.trim(),
+      title: newAddressForm.value.title.trim(),
+      fullName: newAddressForm.value.fullName.trim(),
       phoneNumber: cleanPhone,
-      province: newAddressForm.province,
-      city: newAddressForm.city.trim(),
+      province: newAddressForm.value.province,
+      city: newAddressForm.value.city.trim(),
       postalCode: cleanPostal,
-      exactAddress: newAddressForm.exactAddress.trim(),
+      exactAddress: newAddressForm.value.exactAddress.trim(),
     })
 
     if (!validation.success) {
@@ -126,16 +128,16 @@ export function useAccountDashboard() {
     }
 
     const success = await authStore.addAddress({
-      title: newAddressForm.title.trim(),
-      fullName: newAddressForm.fullName.trim(),
+      title: newAddressForm.value.title.trim(),
+      fullName: newAddressForm.value.fullName.trim(),
       phoneNumber: cleanPhone,
-      province: newAddressForm.province,
-      city: newAddressForm.city.trim(),
+      province: newAddressForm.value.province,
+      city: newAddressForm.value.city.trim(),
       postalCode: cleanPostal,
-      exactAddress: newAddressForm.exactAddress.trim(),
-      buildingNumber: newAddressForm.buildingNumber.trim() || undefined,
-      unit: newAddressForm.unit.trim() || undefined,
-      isDefault: newAddressForm.isDefault,
+      exactAddress: newAddressForm.value.exactAddress.trim(),
+      buildingNumber: newAddressForm.value.buildingNumber.trim() || undefined,
+      unit: newAddressForm.value.unit.trim() || undefined,
+      isDefault: newAddressForm.value.isDefault,
     })
 
     if (success) {

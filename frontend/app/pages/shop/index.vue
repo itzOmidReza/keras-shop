@@ -49,9 +49,7 @@ const {
 } = await useShopCatalog()
 
 const activeBrandQuery = computed<string | null>(() => {
-  if (typeof filters.value.brand === 'string') return filters.value.brand
-  if (typeof route.query.brand === 'string') return route.query.brand
-  return null
+  return typeof filters.value.brand === 'string' ? filters.value.brand : null
 })
 
 // متدهای حذف تک‌تک معیارهای فیلتر فعال از نوار بالای گرید
@@ -60,6 +58,9 @@ const removeDivision = () => {
 }
 const removeBrand = () => {
   clearBrand()
+}
+const removeSeason = () => {
+  filters.value.season = null
 }
 const removeCategory = (cat: ProductCategory) => {
   filters.value.categories = filters.value.categories.filter(c => c !== cat)
@@ -124,6 +125,7 @@ const resetPrice = () => {
           :active-count="activeFilterCount"
           @remove-division="removeDivision"
           @remove-brand="removeBrand"
+          @remove-season="removeSeason"
           @remove-category="removeCategory"
           @remove-size="removeSize"
           @remove-color="removeColor"

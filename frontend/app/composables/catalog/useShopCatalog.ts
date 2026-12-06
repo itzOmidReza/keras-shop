@@ -1,9 +1,18 @@
-import type { ProductFilters, ProductDivision, ProductCategory } from '~/types/domain'
+import type { ProductFilters, ProductDivision, ProductCategory, ProductSeason } from '~/types/domain'
 import type { FilterState } from '~/composables/catalog/useCatalogFilters'
 
 export const DEFAULT_MIN_PRICE = 300000
 export const DEFAULT_MAX_PRICE = 5500000
 export const ITEMS_PER_PAGE = 12
+
+const VALID_SEASONS: ProductSeason[] = ['fall-1405', 'winter-1405', 'spring-1406', 'summer-1405']
+
+export const SEASON_LABELS: Record<ProductSeason, string> = {
+  'fall-1405': 'پاییز ۱۴۰۵',
+  'winter-1405': 'زمستان ۱۴۰۵',
+  'spring-1406': 'بهار ۱۴۰۶',
+  'summer-1405': 'تابستان ۱۴۰۵',
+}
 
 export const BRAND_LABELS: Record<string, string> = {
   'keras-atelier': 'کراس آتلیه (Keras Atelier)',
@@ -18,6 +27,7 @@ export function isFiltersEqual(a: FilterState, b: FilterState): boolean {
   if (a.division !== b.division) return false
   if (a.line !== b.line) return false
   if (a.brand !== b.brand) return false
+  if ((a.season ?? null) !== (b.season ?? null)) return false
   if (a.categories.length !== b.categories.length) return false
   if (!a.categories.every((c, i) => c === b.categories[i])) return false
   if (a.sizes.length !== b.sizes.length) return false
@@ -38,6 +48,10 @@ export async function useShopCatalog() {
     const division = q.division && typeof q.division === 'string' ? (q.division as ProductDivision) : null
     const line = q.line === 'move' || q.line === 'calm' ? q.line : null
     const brand = q.brand && typeof q.brand === 'string' ? q.brand : null
+    const rawSeason = typeof q.season === 'string' ? q.season : null
+    const season = rawSeason && VALID_SEASONS.includes(rawSeason as ProductSeason)
+      ? (rawSeason as ProductSeason)
+      : null
     const categories = q.category
       ? (String(q.category).split(',').filter(Boolean) as ProductCategory[])
       : []
@@ -50,6 +64,7 @@ export async function useShopCatalog() {
       division,
       line,
       brand,
+      season,
       categories,
       sizes,
       colors,
@@ -86,8 +101,9 @@ export async function useShopCatalog() {
     }
     if (filters.value.brand) {
       params.brand = filters.value.brand
-    } else if (route.query.brand && typeof route.query.brand === 'string') {
-      params.brand = route.query.brand
+    }
+    if (filters.value.season) {
+      params.season = filters.value.season
     }
     if (filters.value.categories.length > 0) params.category = filters.value.categories.join(',')
     if (filters.value.sizes.length > 0) params.size = filters.value.sizes.join(',')
@@ -102,7 +118,8 @@ export async function useShopCatalog() {
     let count = 0
     if (route.query.q) count++
     if (route.query.badge) count++
-    if (filters.value.brand || route.query.brand) count++
+    if (filters.value.brand) count++
+    if (filters.value.season) count++
     if (filters.value.division) count++
     if (filters.value.line) count++
     count += filters.value.categories.length
@@ -128,8 +145,9 @@ export async function useShopCatalog() {
     }
     if (filters.value.brand) {
       nextQuery.brand = filters.value.brand
-    } else if (route.query.brand && typeof route.query.brand === 'string') {
-      nextQuery.brand = route.query.brand
+    }
+    if (filters.value.season) {
+      nextQuery.season = filters.value.season
     }
     if (filters.value.division) nextQuery.division = filters.value.division
     if (filters.value.line) nextQuery.line = filters.value.line
@@ -252,10 +270,6 @@ export async function useShopCatalog() {
   const clearBrand = () => {
     currentPage.value = 1
     filters.value.brand = null
-    const next = { ...route.query }
-    delete next.brand
-    delete next.page
-    router.replace({ query: next })
   }
 
   const resetFilters = () => {
@@ -263,6 +277,7 @@ export async function useShopCatalog() {
       division: null,
       line: null,
       brand: null,
+      season: null,
       categories: [],
       sizes: [],
       colors: [],
@@ -271,8 +286,7 @@ export async function useShopCatalog() {
     sort.value = 'bestseller'
     currentPage.value = 1
     isFilterDrawerOpen.value = false
-    const next: Record<string, string> = {}
-    router.replace({ query: next })
+    router.replace({ query: {} })
   }
 
   return {

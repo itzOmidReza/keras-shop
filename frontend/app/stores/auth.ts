@@ -30,8 +30,8 @@ export const useAuthStore = defineStore('auth', () => {
   const cookieKerasToken = useCookie<string | null>('keras_auth_token', { maxAge: 30 * 24 * 60 * 60, path: '/' })
   const cookieKerasUser = useCookie<User | null>('keras_user_data', { maxAge: 30 * 24 * 60 * 60, path: '/' })
 
-  // خواندن اولیه از کوکی‌ها برای هیدراتاسیون SSR
-  if (!token.value) {
+  // خواندن اولیه از کوکی‌ها فقط در کلاینت تا صفحات کش‌شده SWR هیچ‌گاه داده کاربر را در HTML/Payload نپزند
+  if (import.meta.client && !token.value) {
     const initialToken = cookieAuthToken.value || cookieKerasToken.value
     const initialUser = cookieAuthUser.value || cookieKerasUser.value
     if (initialToken && initialUser) {
@@ -91,6 +91,11 @@ export const useAuthStore = defineStore('auth', () => {
     return null
   }
 
+  function extractHttpStatus(err: unknown): number | undefined {
+    const typed = err as { statusCode?: number; status?: number; response?: { status?: number } } | null
+    return typed?.statusCode ?? typed?.status ?? typed?.response?.status
+  }
+
   /**
    * اعتبارسنجی یکباره‌ی نشست موجود در برابر `/api/user/profile` (برای گاردها و هیدراتاسیون کلاینت/سرور)
    */
@@ -119,9 +124,12 @@ export const useAuthStore = defineStore('auth', () => {
         } else {
           clearSessionState()
         }
-      } catch {
-        // توکن نامعتبر، منقضی یا غیرقابل‌تایید: پاک‌سازی کامل نشست و عدم اعتماد به دیتای محلی
-        clearSessionState()
+      } catch (err: unknown) {
+        const status = extractHttpStatus(err)
+        // تنها در صورت رد صریح توکن (401/403) نشست پاک شود؛ در خطاهای موقت 502/503 یا قطع شبکه نشست حفظ بماند
+        if (status === 401 || status === 403) {
+          clearSessionState()
+        }
       } finally {
         isHydrated.value = true
         isInitialized.value = true
@@ -271,10 +279,7 @@ export const useAuthStore = defineStore('auth', () => {
         user.value = profile
       }
     } catch (err: unknown) {
-      const status =
-        (err as { statusCode?: number; status?: number; response?: { status?: number } })?.statusCode ??
-        (err as { status?: number; response?: { status?: number } })?.status ??
-        (err as { response?: { status?: number } })?.response?.status
+      const status = extractHttpStatus(err)
       if (status === 401 || status === 403) {
         clearSessionState()
       }
@@ -354,6 +359,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function setDefaultAddress(id: string): Promise<void> {
+    const previousDefaultId = addresses.value.find((a) => a.isDefault)?.id
     addresses.value.forEach((a) => {
       a.isDefault = a.id === id
     })
@@ -362,10 +368,13 @@ export const useAuthStore = defineStore('auth', () => {
         method: 'PUT',
         headers: getAuthHeaders(),
       })
-    } catch {
-      // استفاده از داده‌های محلی استور در صورت خطای شبکه
+      toast.success('نشانی پیش‌فرض تحویل سفارش تنظیم شد.')
+    } catch (err: unknown) {
+      addresses.value.forEach((a) => {
+        a.isDefault = previousDefaultId ? a.id === previousDefaultId : false
+      })
+      toast.error(extractApiErrorMessage(err, 'خطا در تنظیم نشانی پیش‌فرض.'))
     }
-    toast.success('نشانی پیش‌فرض تحویل سفارش تنظیم شد.')
   }
 
   // ۷. اکشن‌های سوابق سفارش‌ها

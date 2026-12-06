@@ -110,6 +110,7 @@ export default defineNuxtConfig({
     '/cart': { ssr: false, robots: false },
     '/checkout': { ssr: false, robots: false },
     '/checkout/**': { ssr: false, robots: false },
+    '/account': { ssr: false, robots: false },
     '/account/**': { ssr: false, robots: false },
     '/dev/**': { ssr: false, robots: false },
     '/internal-ops-nexus/**': { ssr: false, robots: false },

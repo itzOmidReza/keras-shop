@@ -25,7 +25,7 @@ import {
 
 const props = defineProps<{
   mode: 'new' | 'edit'
-  productId?: number
+  productId?: string | number
 }>()
 
 const router = useRouter()
