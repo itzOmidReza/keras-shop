@@ -112,10 +112,10 @@ const getDiscountPercent = (base: number, compare?: number): number => {
         <div class="space-y-1 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Flame class="w-4 h-4 text-rose animate-bounce" />
-            <span>پیشنهادهای استثنایی پاییز ۱۴۰۵</span>
+            <span>تخفیف‌های محدود فروشگاه</span>
           </div>
           <h2 class="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-            فرصت‌های استثنایی پاییز
+            پیشنهادهای ویژه و حراج فصل
           </h2>
         </div>
 

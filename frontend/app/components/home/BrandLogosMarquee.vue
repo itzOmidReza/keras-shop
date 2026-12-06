@@ -38,7 +38,7 @@ const defaultBrands: BrandItem[] = [
   {
     id: 'keras-atelier',
     slug: 'keras-atelier',
-    name: 'KERAS ATELIER',
+    name: 'KERAS COLLECTION',
   },
 ]
 
@@ -58,6 +58,11 @@ const displayBrands = computed(() => {
 
 <template>
   <section class="border-y border-sand/60 bg-sand/20 py-6 sm:py-8 overflow-hidden select-none">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 mb-4 text-center">
+      <p class="text-[11px] font-bold text-muted-foreground tracking-wide">
+        برندها و سبک‌های منتخب فروشگاه
+      </p>
+    </div>
     <div class="w-full">
       <Swiper
         :modules="[Autoplay, FreeMode]"
@@ -145,17 +150,17 @@ const displayBrands = computed(() => {
               <text x="2" y="24" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="900" letter-spacing="4.5" fill="currentColor">MANGO</text>
             </svg>
 
-            <!-- ۶. لوگوتایپ کراس آتلیه -->
+            <!-- ۶. لوگوتایپ اختصاصی کراس -->
             <svg
               v-else-if="brand.slug === 'keras-atelier'"
-              viewBox="0 0 150 36"
+              viewBox="0 0 175 36"
               class="h-6 sm:h-7 w-auto fill-current"
               aria-hidden="true"
             >
               <path d="M10 4 L18 18 L10 32 L2 18 Z" fill="none" stroke="currentColor" stroke-width="2" />
               <path d="M10 9 L15 18 L10 27 L5 18 Z" fill="currentColor" opacity="0.3" />
               <text x="28" y="21" font-family="serif" font-size="16" font-weight="700" letter-spacing="3" fill="currentColor">KERAS</text>
-              <text x="29" y="32" font-family="sans-serif" font-size="7.5" font-weight="600" letter-spacing="4" fill="currentColor" opacity="0.75">ATELIER</text>
+              <text x="29" y="32" font-family="sans-serif" font-size="7" font-weight="600" letter-spacing="3.5" fill="currentColor" opacity="0.75">COLLECTION</text>
             </svg>
 
             <!-- فال‌بک برندهای سفارشی ایجاد شده در ادمین -->

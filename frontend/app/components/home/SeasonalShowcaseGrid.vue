@@ -16,40 +16,40 @@ interface SeasonCard {
 const seasons: SeasonCard[] = [
   {
     id: 'fall-1405',
-    seasonLabel: 'دراپ فعال پاییز ۱۴۰۵',
-    title: 'پاییز ۱۴۰۵: پالت رنگ‌های گرم زمین و پارچه‌های فوتر',
-    description: 'ترکیب پالتوهای پشمی آستردار، شومیزهای اسلپ و بارانی‌های دو ردیف دکمه برای روزهای خنک.',
-    badge: 'دراپ جدید',
+    seasonLabel: 'پاییز و زمستان',
+    title: 'استایل پاییز و زمستان: کت، بارانی و پالتو',
+    description: 'کت‌های کوتاه و پالتوهای گرم در کنار شومیز و بارانی‌های خوش‌فرم برای روزهای خنک.',
+    badge: 'منتخب فصل',
     href: '/shop?season=fall-1405',
     image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
     icon: Sparkles,
   },
   {
     id: 'winter-1405',
-    seasonLabel: 'کالکشن زمستان ۱۴۰۵',
-    title: 'زمستان ۱۴۰۵: بافت‌های متراکم کشمیر و کاپشن‌های اورسایز',
-    description: 'پلیورهای متراکم یقه اسکی، ژاکارد بوکله و کاپشن‌های بادگیر مقاوم برای محافظت در برابر سرما.',
-    badge: 'گرم و ساختاریافته',
+    seasonLabel: 'بافت و هوای سرد',
+    title: 'بافت، پلیور و کاپشن‌های روزمره',
+    description: 'پلیورهای نرم و گرم، بافت‌های راحت و کاپشن‌های سبک برای هوای سرد.',
+    badge: 'گرم و راحت',
     href: '/shop?season=winter-1405',
     image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80',
     icon: Wind,
   },
   {
     id: 'spring-1406',
-    seasonLabel: 'پیش‌نمایش بهار ۱۴۰۶',
-    title: 'بهار ۱۴۰۶: لینن‌های تنفس‌پذیر و الیاف سبک',
-    description: 'سیلوئت‌های آزاد، پارچه‌های کتان شسته و رنگ‌های ملایم شکوفه برای هوای معتدل بهاری.',
-    badge: 'پیش‌نمایش',
+    seasonLabel: 'پوشاک روزمره و کژوال',
+    title: 'پوشاک روزمره و کژوال با پارچه‌های سبک',
+    description: 'شومیزهای نخی، تیشرت و شلوارهای راحت برای استایل روزمره در تمام طول سال.',
+    badge: 'چهارفصل',
     href: '/shop?season=spring-1406',
     image: 'https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=800&q=80',
     icon: Sun,
   },
   {
     id: 'accessories-capsule',
-    seasonLabel: 'اکسسوری‌های کپسولی',
-    title: 'اکسسوری‌های کپسولی: لمس نهایی ظرافت با ابریشم و دستمال سر',
-    description: 'اسکرانچی‌های ابریشم طبیعی، دستمال سرهای ژاکارد و شال‌های دست‌دوز برای تکمیل هر استایل.',
-    badge: 'دست‌ساز',
+    seasonLabel: 'اکسسوری و شال',
+    title: 'اکسسوری، شال و دستمال سر برای تکمیل استایل',
+    description: 'اسکارف، شال، دستمال سر و اکسسوری مو برای کامل کردن تیپ روزمره و مهمانی.',
+    badge: 'تنوع بالا',
     href: '/shop?division=accessories',
     image: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=800&q=80',
     icon: Layers,
@@ -65,15 +65,15 @@ const seasons: SeasonCard[] = [
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-rose" />
-            <span>هارمونی چهارفصل کراس</span>
+            <span>پیشنهادهای فصلی فروشگاه</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            کشف کالکشن‌ها بر اساس فصل و سبک استایل
+            انتخاب پوشاک بر اساس فصل و کاربرد
           </h2>
         </div>
 
         <p class="text-xs sm:text-sm text-muted-foreground max-w-md text-start leading-relaxed">
-          تلفیق پارچه‌های الیاف طبیعی، دوخت دقیق مزونی و اکسسوری‌های مکمل برای هر فصل از تقویم استایل شما.
+          تنوعی از پوشاک پاییزی، بافت‌های گرم زمستانی، لباس‌های خنک چهارفصل و اکسسوری‌های روزمره با ارسال سریع.
         </p>
       </div>
 

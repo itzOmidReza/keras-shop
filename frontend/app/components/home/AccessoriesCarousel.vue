@@ -52,10 +52,10 @@ const scrollPrev = () => {
             <span>ریزجزئیات استایل</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            لمس نهایی: اسکارف، دستمال سر و اکسسوری مو
+            اکسسوری، شال و دستمال سر
           </h2>
           <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            کپسول اکسسوری‌های ابریشمی و پشمی پاییزه برای درخشش و تکمیل هماهنگی استایل روزمره
+            مجموعه شال، اسکارف، دستمال سر و اکسسوری مو برای کامل کردن استایل روزمره و مهمانی
           </p>
         </div>
 

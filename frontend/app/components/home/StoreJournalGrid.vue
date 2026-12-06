@@ -48,13 +48,13 @@ const getCategoryColor = (category: string) => {
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <BookOpen class="w-3.5 h-3.5" />
-            <span>ژورنال و ادیتوریال مد کراس</span>
+            <span>مجله استایل و پوشاک کراس</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            روایت پارچه‌ها و هنر استایلینگ پاییز ۱۴۰۵
+            راهنمای انتخاب لباس و نگهداری از پارچه
           </h2>
           <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-2xl">
-            کاوش در فلسفه بافت‌های ارگانیک، راهنمای استایل چندلایه و ناگفته‌های مراقبت از الیاف ناب پاییزی.
+            نکات کاربردی برای ست کردن لباس‌های روزمره، انتخاب سایز مناسب و شست‌وشوی اصولی پارچه‌ها.
           </p>
         </div>
 

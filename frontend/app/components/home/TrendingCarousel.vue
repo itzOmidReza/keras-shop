@@ -68,10 +68,10 @@ watch(activeCategoryTab, () => {
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-rose" />
-            <span>پرفروش‌ترین‌های پاییز ۱۴۰۵</span>
+            <span>پرطرفدارترین‌های این فصل</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            ترندهای برتر سال
+            محصولات پرفروش و محبوب
           </h2>
         </div>
 

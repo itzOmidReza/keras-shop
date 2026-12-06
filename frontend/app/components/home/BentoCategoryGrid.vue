@@ -61,10 +61,10 @@ const smallCards: BentoCard[] = [
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-rose" />
-            <span>دسته‌بندی‌های برگزیده پاییز</span>
+            <span>دسته‌بندی‌های منتخب فروشگاه</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            کشف کالکشن بر اساس دسته‌بندی
+            خرید بر اساس دسته‌بندی پوشاک و اکسسوری
           </h2>
         </div>
 
@@ -87,7 +87,7 @@ const smallCards: BentoCard[] = [
           <!-- تصویر تمام قد مدل -->
           <NuxtImg
             src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80"
-            alt="پوشاک و دراپ پاییز کراس"
+            alt="پوشاک روزمره و فصلی فروشگاه کراس"
             class="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
             loading="lazy"
           />
@@ -98,19 +98,19 @@ const smallCards: BentoCard[] = [
           <!-- محتوای کارت بزرگ -->
           <div class="relative z-10 space-y-3 text-start text-paper">
             <span class="inline-block px-3 py-1 rounded-full bg-paper/20 backdrop-blur-md border border-paper/30 text-[11px] font-bold">
-              دراپ فعال پاییز ۱۴۰۵
+              کلکسیون جدید فصل
             </span>
 
             <h3 class="text-2xl sm:text-3xl font-bold leading-tight group-hover:text-sand transition-colors">
-              پوشاک و دراپ پاییز
+              پوشاک روزمره و فصلی
             </h3>
 
             <p class="text-xs sm:text-sm text-sand/90 leading-relaxed max-w-sm">
-              پالتوهای فوتر، ترنچ کت‌های بارانی، شومیزهای اسلپ و شلوارهای واید لینن برای پاییز معتدل.
+              کت و بارانی، شومیزهای سبک، بافت و شلوارهای خوش‌فرم برای استفاده روزمره و استایل چهارفصل.
             </p>
 
             <div class="pt-2 flex items-center gap-2 text-xs sm:text-sm font-bold text-paper group-hover:text-rose transition-colors">
-              <span>مشاهده کالکشن پوشاک</span>
+              <span>مشاهده همه پوشاک</span>
               <ArrowLeft class="w-4 h-4 transition-transform group-hover:-translate-x-1" />
             </div>
           </div>
