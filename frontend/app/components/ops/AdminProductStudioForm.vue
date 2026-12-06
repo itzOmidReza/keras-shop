@@ -13,7 +13,13 @@ import {
   Loader2,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { formatToman } from '~/utils/format'
+import { formatToman, toFa } from '~/utils/format'
+import {
+  calculateUnitProfit,
+  parseOptionalPrice,
+  validateProductPricing,
+  type AdminProductVariant,
+} from '~/composables/ops/useAdminProducts'
 import {
   Dialog,
   DialogContent,
@@ -44,21 +50,45 @@ const taxonomyStore = useTaxonomyStore()
 const isSidebarCollapsed = useState('ops_sidebar_collapsed', () => false)
 
 const dynamicColors = computed(() => taxonomyStore.colors)
+const hasAttemptedSubmit = ref(false)
 
-const variantSellingPrice = computed(() =>
-  Math.max(0, Number(productForm.value.salePrice) || Number(productForm.value.basePrice) || 0),
+const pricingValidation = computed(() => validateProductPricing(productForm.value))
+
+const productProfitPreview = computed(() =>
+  calculateUnitProfit(
+    productForm.value.costPrice,
+    productForm.value.basePrice,
+    productForm.value.salePrice,
+  ),
 )
 
-const getVariantMargin = (costPrice?: number) => {
-  const safeCost = Math.max(0, Math.round(Number(costPrice) || 0))
-  return {
-    hasCost: safeCost > 0,
-    margin: variantSellingPrice.value - safeCost,
-  }
-}
+const productDiscountPercent = computed(() => {
+  const sell = parseOptionalPrice(productForm.value.basePrice)
+  const disc = parseOptionalPrice(productForm.value.salePrice)
+  if (!sell || !disc || disc >= sell) return 0
+  return Math.round(((sell - disc) / sell) * 100)
+})
 
-const sanitizeVariantCost = (variant: { costPrice: number }) => {
-  variant.costPrice = Math.max(0, Math.round(Number(variant.costPrice) || 0))
+const showProductCostError = computed(
+  () => hasAttemptedSubmit.value && Boolean(pricingValidation.value.costPriceError),
+)
+const showProductSellError = computed(
+  () => hasAttemptedSubmit.value && Boolean(pricingValidation.value.basePriceError),
+)
+const showProductDiscountError = computed(() => {
+  if (!pricingValidation.value.salePriceError) return false
+  const raw = productForm.value.salePrice as unknown
+  return hasAttemptedSubmit.value || (raw !== null && raw !== undefined && String(raw) !== '')
+})
+
+const getVariantMargin = (variant: AdminProductVariant) =>
+  calculateUnitProfit(variant.costPrice, variant.sellingPrice, variant.discountPrice)
+
+const sanitizeOptionalPriceField = (
+  target: { costPrice?: number | null; basePrice?: number | null; salePrice?: number | null; sellingPrice?: number | null; discountPrice?: number | null },
+  key: 'costPrice' | 'basePrice' | 'salePrice' | 'sellingPrice' | 'discountPrice',
+) => {
+  target[key] = parseOptionalPrice(target[key])
 }
 
 const sanitizeVariantStock = (variant: { stock: number }) => {
@@ -176,6 +206,7 @@ const handleQuickCreate = async () => {
 }
 
 onMounted(async () => {
+  hasAttemptedSubmit.value = false
   await Promise.all([
     taxonomyStore.fetchTaxonomy(),
     fetchProducts(),
@@ -190,10 +221,12 @@ onMounted(async () => {
 const isSubmitting = ref(false)
 
 const handleSave = async () => {
+  hasAttemptedSubmit.value = true
   isSubmitting.value = true
   try {
     const result = await saveProduct()
     if (result) {
+      hasAttemptedSubmit.value = false
       router.push('/internal-ops-nexus/products')
     }
   } finally {
@@ -202,10 +235,14 @@ const handleSave = async () => {
 }
 
 const handleSaveDraft = async () => {
+  hasAttemptedSubmit.value = true
   isSubmitting.value = true
   try {
     productForm.value.isPublished = false
-    await saveProduct()
+    const result = await saveProduct()
+    if (result) {
+      hasAttemptedSubmit.value = false
+    }
   } finally {
     isSubmitting.value = false
   }
@@ -361,36 +398,110 @@ const autoGenerateSlug = () => {
 
       <!-- ۲. قیمت‌گذاری -->
       <section class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4">
-        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-          <span class="w-2 h-2 rounded-full bg-emerald-600" />
-          <span>۲. قیمت‌گذاری و فروش</span>
-        </h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600" />
+            <span>۲. قیمت‌گذاری و فروش</span>
+          </h2>
+          <span class="text-[11px] text-slate-500">
+            تمامی مبالغ به <strong class="text-slate-700">تومان</strong> ثبت می‌شوند
+          </span>
+        </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <!-- قیمت اصلی -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- ۱. قیمت خرید (الزامی) -->
           <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-slate-800">
-              قیمت اصلی پایه (تومان): <span class="text-rose">*</span>
+            <label for="product-cost-price" class="block text-xs font-bold text-slate-800">
+              قیمت خرید (تومان): <span class="text-rose">*</span>
             </label>
             <input
-              v-model.number="productForm.basePrice"
+              id="product-cost-price"
+              v-model.number="productForm.costPrice"
               type="number"
-              placeholder="مثال: ۲۸۵۰۰۰۰"
-              class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-900 bg-slate-50 focus:bg-white outline-hidden focus:border-ink"
+              min="1"
+              step="1000"
+              required
+              placeholder="مثال: ۱۸۵۰۰۰۰"
+              class="w-full h-10 px-3.5 rounded-xl border text-xs font-mono tabular-nums font-bold text-slate-900 bg-slate-50 focus:bg-white outline-hidden transition-colors"
+              :class="showProductCostError ? 'border-rose focus:border-rose bg-rose/5' : 'border-slate-200 focus:border-ink'"
+              @blur="sanitizeOptionalPriceField(productForm, 'costPrice')"
             >
+            <p v-if="showProductCostError" class="text-[11px] font-medium text-rose">
+              {{ pricingValidation.costPriceError }}
+            </p>
           </div>
 
-          <!-- قیمت با تخفیف -->
+          <!-- ۲. قیمت فروش (الزامی) -->
           <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-slate-800">
-              قیمت نهایی با تخفیف (تومان):
+            <label for="product-selling-price" class="block text-xs font-bold text-slate-800">
+              قیمت فروش (تومان): <span class="text-rose">*</span>
             </label>
             <input
+              id="product-selling-price"
+              v-model.number="productForm.basePrice"
+              type="number"
+              min="1"
+              step="1000"
+              required
+              placeholder="مثال: ۲۸۵۰۰۰۰"
+              class="w-full h-10 px-3.5 rounded-xl border text-xs font-mono tabular-nums font-bold text-slate-900 bg-slate-50 focus:bg-white outline-hidden transition-colors"
+              :class="showProductSellError ? 'border-rose focus:border-rose bg-rose/5' : 'border-slate-200 focus:border-ink'"
+              @blur="sanitizeOptionalPriceField(productForm, 'basePrice')"
+            >
+            <p v-if="showProductSellError" class="text-[11px] font-medium text-rose">
+              {{ pricingValidation.basePriceError }}
+            </p>
+          </div>
+
+          <!-- ۳. قیمت با تخفیف (اختیاری) -->
+          <div class="space-y-1.5">
+            <label for="product-discount-price" class="block text-xs font-bold text-slate-800">
+              قیمت با تخفیف (تومان) <span class="text-slate-400 font-normal">(اختیاری)</span>:
+            </label>
+            <input
+              id="product-discount-price"
               v-model.number="productForm.salePrice"
               type="number"
-              placeholder="در صورت عدم تخفیف با قیمت اصلی یکسان بگذارید"
-              class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-900 bg-slate-50 focus:bg-white outline-hidden focus:border-ink"
+              min="0"
+              step="1000"
+              placeholder="خالی = بدون تخفیف"
+              class="w-full h-10 px-3.5 rounded-xl border text-xs font-mono tabular-nums font-bold text-slate-900 bg-slate-50 focus:bg-white outline-hidden transition-colors"
+              :class="showProductDiscountError ? 'border-rose focus:border-rose bg-rose/5' : 'border-slate-200 focus:border-ink'"
+              @blur="sanitizeOptionalPriceField(productForm, 'salePrice')"
             >
+            <p v-if="showProductDiscountError" class="text-[11px] font-medium text-rose">
+              {{ pricingValidation.salePriceError }}
+            </p>
+          </div>
+        </div>
+
+        <!-- نوار خلاصه قیمت موثر و سود واحد پایه -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/90 border border-slate-200/80 px-4 py-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-3 text-slate-600">
+            <span>
+              قیمت موثر فروش:
+              <strong class="font-mono tabular-nums text-slate-900 ms-1">
+                {{ productProfitPreview.effectivePrice > 0 ? formatToman(productProfitPreview.effectivePrice) : '—' }}
+              </strong>
+            </span>
+            <span
+              v-if="productDiscountPercent > 0"
+              class="inline-flex items-center rounded-md bg-rose/10 text-rose px-2 py-0.5 text-[11px] font-bold"
+            >
+              {{ toFa(productDiscountPercent) }}٪ تخفیف فعال
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-600">سود واحد پایه:</span>
+            <span
+              v-if="productProfitPreview.hasMarginData"
+              class="font-mono tabular-nums font-bold"
+              :class="productProfitPreview.margin >= 0 ? 'text-emerald-700' : 'text-rose'"
+            >
+              {{ productProfitPreview.margin >= 0 ? `+${formatToman(productProfitPreview.margin)}` : formatToman(productProfitPreview.margin) }}
+            </span>
+            <span v-else class="text-slate-400 font-mono">—</span>
           </div>
         </div>
       </section>
@@ -498,57 +609,111 @@ const autoGenerateSlug = () => {
                   <th class="p-2.5 text-start">رنگ</th>
                   <th class="p-2.5 text-start">سایز</th>
                   <th class="p-2.5 text-start">کد تنوع (SKU)</th>
-                  <th class="p-2.5 text-start">قیمت فروش</th>
-                  <th class="p-2.5 text-center w-36">قیمت خرید (تومان)</th>
+                  <th class="p-2.5 text-center w-36">
+                    قیمت خرید (تومان) <span class="text-rose">*</span>
+                  </th>
+                  <th class="p-2.5 text-center w-36">
+                    قیمت فروش (تومان) <span class="text-rose">*</span>
+                  </th>
+                  <th class="p-2.5 text-center w-36">
+                    قیمت با تخفیف <span class="text-slate-400 font-normal">(اختیاری)</span>
+                  </th>
                   <th class="p-2.5 text-center">سود واحد</th>
-                  <th class="p-2.5 text-center w-28">موجودی انبار</th>
+                  <th class="p-2.5 text-center w-24">موجودی انبار</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr
                   v-for="(variant, vIdx) in productForm.variants"
                   :key="vIdx"
-                  class="hover:bg-slate-50/50"
+                  class="hover:bg-slate-50/50 align-top"
                 >
                   <td class="p-2.5">
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 pt-1">
                       <span
-                        class="w-3 h-3 rounded-full border border-slate-300"
+                        class="w-3 h-3 rounded-full border border-slate-300 shrink-0"
                         :style="{ backgroundColor: variant.colorHex }"
                       />
-                      <span class="font-bold text-slate-800">{{ variant.color }}</span>
+                      <span class="font-bold text-slate-800 whitespace-nowrap">{{ variant.color }}</span>
                     </div>
                   </td>
-                  <td class="p-2.5 font-mono font-bold text-slate-900">
+                  <td class="p-2.5 pt-3.5 font-mono font-bold text-slate-900">
                     {{ variant.size }}
                   </td>
-                  <td class="p-2.5 font-mono text-slate-500 text-[11px]">
+                  <td class="p-2.5 pt-3.5 font-mono text-slate-500 text-[11px] whitespace-nowrap">
                     {{ variant.sku }}
                   </td>
-                  <td class="p-2.5 font-mono tabular-nums font-bold text-slate-700 whitespace-nowrap">
-                    {{ formatToman(variantSellingPrice) }}
-                  </td>
+                  <!-- ۱. قیمت خرید تنوع (الزامی) -->
                   <td class="p-2.5 text-center">
                     <input
                       v-model.number="variant.costPrice"
                       type="number"
+                      min="1"
+                      step="1000"
+                      required
+                      placeholder="الزامی"
+                      class="w-28 h-8 px-2 text-center rounded-lg border text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden"
+                      :class="hasAttemptedSubmit && pricingValidation.variantErrors[vIdx]?.costPrice ? 'border-rose focus:border-rose bg-rose/5' : 'border-slate-200 focus:border-ink'"
+                      @blur="sanitizeOptionalPriceField(variant, 'costPrice')"
+                    >
+                    <p
+                      v-if="hasAttemptedSubmit && pricingValidation.variantErrors[vIdx]?.costPrice"
+                      class="text-[10px] text-rose font-medium mt-1"
+                    >
+                      {{ pricingValidation.variantErrors[vIdx]?.costPrice }}
+                    </p>
+                  </td>
+                  <!-- ۲. قیمت فروش تنوع (الزامی) -->
+                  <td class="p-2.5 text-center">
+                    <input
+                      v-model.number="variant.sellingPrice"
+                      type="number"
+                      min="1"
+                      step="1000"
+                      required
+                      placeholder="الزامی"
+                      class="w-28 h-8 px-2 text-center rounded-lg border text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden"
+                      :class="hasAttemptedSubmit && pricingValidation.variantErrors[vIdx]?.sellingPrice ? 'border-rose focus:border-rose bg-rose/5' : 'border-slate-200 focus:border-ink'"
+                      @blur="sanitizeOptionalPriceField(variant, 'sellingPrice')"
+                    >
+                    <p
+                      v-if="hasAttemptedSubmit && pricingValidation.variantErrors[vIdx]?.sellingPrice"
+                      class="text-[10px] text-rose font-medium mt-1"
+                    >
+                      {{ pricingValidation.variantErrors[vIdx]?.sellingPrice }}
+                    </p>
+                  </td>
+                  <!-- ۳. قیمت با تخفیف تنوع (اختیاری) -->
+                  <td class="p-2.5 text-center">
+                    <input
+                      v-model.number="variant.discountPrice"
+                      type="number"
                       min="0"
                       step="1000"
-                      placeholder="0"
-                      class="w-28 h-8 px-2 text-center rounded-lg border border-slate-200 text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden focus:border-ink"
-                      @blur="sanitizeVariantCost(variant)"
+                      placeholder="بدون تخفیف"
+                      class="w-28 h-8 px-2 text-center rounded-lg border text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden"
+                      :class="pricingValidation.variantErrors[vIdx]?.discountPrice && (hasAttemptedSubmit || (variant.discountPrice !== null && String(variant.discountPrice) !== '')) ? 'border-rose focus:border-rose bg-rose/5' : 'border-slate-200 focus:border-ink'"
+                      @blur="sanitizeOptionalPriceField(variant, 'discountPrice')"
                     >
+                    <p
+                      v-if="pricingValidation.variantErrors[vIdx]?.discountPrice && (hasAttemptedSubmit || (variant.discountPrice !== null && String(variant.discountPrice) !== ''))"
+                      class="text-[10px] text-rose font-medium mt-1"
+                    >
+                      {{ pricingValidation.variantErrors[vIdx]?.discountPrice }}
+                    </p>
                   </td>
-                  <td class="p-2.5 text-center font-mono tabular-nums whitespace-nowrap">
+                  <!-- سود واحد -->
+                  <td class="p-2.5 pt-3.5 text-center font-mono tabular-nums whitespace-nowrap">
                     <span
-                      v-if="getVariantMargin(variant.costPrice).hasCost"
+                      v-if="getVariantMargin(variant).hasMarginData"
                       class="font-bold text-[11px]"
-                      :class="getVariantMargin(variant.costPrice).margin >= 0 ? 'text-emerald-700' : 'text-rose'"
+                      :class="getVariantMargin(variant).margin >= 0 ? 'text-emerald-700' : 'text-rose'"
                     >
-                      {{ getVariantMargin(variant.costPrice).margin >= 0 ? `+${formatToman(getVariantMargin(variant.costPrice).margin)}` : formatToman(getVariantMargin(variant.costPrice).margin) }}
+                      {{ getVariantMargin(variant).margin >= 0 ? `+${formatToman(getVariantMargin(variant).margin)}` : formatToman(getVariantMargin(variant).margin) }}
                     </span>
                     <span v-else class="text-slate-400 text-[11px]">—</span>
                   </td>
+                  <!-- موجودی انبار -->
                   <td class="p-2.5 text-center">
                     <input
                       v-model.number="variant.stock"

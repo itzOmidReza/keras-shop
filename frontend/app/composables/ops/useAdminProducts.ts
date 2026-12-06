@@ -9,8 +9,109 @@ export interface AdminProductVariant {
   colorHex: string
   size: string
   stock: number
-  costPrice: number
+  costPrice: number | null
+  sellingPrice: number | null
+  discountPrice: number | null
   sku: string
+}
+
+export const parseOptionalPrice = (val: unknown): number | null => {
+  if (val === '' || val === null || val === undefined) return null
+  const num = Number(val)
+  if (!Number.isFinite(num) || num <= 0) return null
+  return Math.round(num)
+}
+
+export const calculateUnitProfit = (
+  costPrice: number | null | undefined,
+  sellingPrice: number | null | undefined,
+  discountPrice: number | null | undefined,
+) => {
+  const cost = Number(costPrice)
+  const sell = Number(sellingPrice)
+  const disc = Number(discountPrice)
+  const hasValidCost = Number.isFinite(cost) && cost > 0
+  const hasValidSell = Number.isFinite(sell) && sell > 0
+  const hasValidDiscount = Number.isFinite(disc) && disc > 0 && hasValidSell && disc < sell
+  const effectivePrice = hasValidDiscount ? disc : (hasValidSell ? sell : 0)
+
+  return {
+    hasMarginData: hasValidCost && hasValidSell,
+    hasValidDiscount,
+    effectivePrice,
+    margin: effectivePrice - (hasValidCost ? cost : 0),
+  }
+}
+
+export interface ProductPricingValidationResult {
+  valid: boolean
+  costPriceError: string | null
+  basePriceError: string | null
+  salePriceError: string | null
+  variantErrors: Record<number, { costPrice?: string; sellingPrice?: string; discountPrice?: string }>
+  firstError: string | null
+}
+
+const isEnteredNegative = (val: unknown): boolean => {
+  if (val === '' || val === null || val === undefined) return false
+  const n = Number(val)
+  return Number.isFinite(n) && n < 0
+}
+
+export const validateProductPricing = (form: Pick<AdminProductForm, 'costPrice' | 'basePrice' | 'salePrice' | 'variants'>): ProductPricingValidationResult => {
+  const safeCost = parseOptionalPrice(form.costPrice)
+  const safeSell = parseOptionalPrice(form.basePrice)
+  const safeDiscount = parseOptionalPrice(form.salePrice)
+
+  const costPriceError = !safeCost ? 'وارد کردن قیمت خرید الزامی است' : null
+  const basePriceError = !safeSell ? 'وارد کردن قیمت فروش الزامی است' : null
+
+  let salePriceError: string | null = null
+  if (isEnteredNegative(form.salePrice)) {
+    salePriceError = 'قیمت با تخفیف باید کمتر از قیمت فروش باشد'
+  } else if (safeDiscount !== null && safeSell !== null && safeDiscount >= safeSell) {
+    salePriceError = 'قیمت با تخفیف باید کمتر از قیمت فروش باشد'
+  }
+
+  const variantErrors: ProductPricingValidationResult['variantErrors'] = {}
+  form.variants.forEach((v, idx) => {
+    const vCost = parseOptionalPrice(v.costPrice)
+    const vSell = parseOptionalPrice(v.sellingPrice)
+    const vDisc = parseOptionalPrice(v.discountPrice)
+    const rowErr: { costPrice?: string; sellingPrice?: string; discountPrice?: string } = {}
+
+    if (!vCost) {
+      rowErr.costPrice = 'وارد کردن قیمت خرید الزامی است'
+    }
+    if (!vSell) {
+      rowErr.sellingPrice = 'وارد کردن قیمت فروش الزامی است'
+    }
+    if (isEnteredNegative(v.discountPrice) || (vDisc !== null && vSell !== null && vDisc >= vSell)) {
+      rowErr.discountPrice = 'قیمت با تخفیف باید کمتر از قیمت فروش باشد'
+    }
+
+    if (rowErr.costPrice || rowErr.sellingPrice || rowErr.discountPrice) {
+      variantErrors[idx] = rowErr
+    }
+  })
+
+  let firstError = costPriceError || basePriceError || salePriceError
+  if (!firstError) {
+    const firstRowKey = Object.keys(variantErrors)[0]
+    if (firstRowKey !== undefined) {
+      const row = variantErrors[Number(firstRowKey)]
+      firstError = row?.costPrice || row?.sellingPrice || row?.discountPrice || null
+    }
+  }
+
+  return {
+    valid: !firstError,
+    costPriceError,
+    basePriceError,
+    salePriceError,
+    variantErrors,
+    firstError,
+  }
 }
 
 const resolveVariantCostPrice = (v: unknown): number => {
@@ -52,8 +153,9 @@ export interface AdminProductForm {
   category: string
   brand?: string
   season?: ProductSeason
-  basePrice: number
-  salePrice: number
+  costPrice: number | null
+  basePrice: number | null
+  salePrice: number | null
   mainImage: string
   galleryImages: string[]
   selectedColors: { name: string; hex: string }[]
@@ -272,8 +374,9 @@ export function useAdminProducts() {
     category: '',
     brand: '',
     season: undefined,
-    basePrice: 0,
-    salePrice: 0,
+    costPrice: null,
+    basePrice: null,
+    salePrice: null,
     mainImage: '',
     galleryImages: [],
     selectedColors: [],
@@ -288,6 +391,28 @@ export function useAdminProducts() {
 
   // فرم فعال استودیوی محصول
   const productForm = ref<AdminProductForm>(createBlankProductForm())
+  let isHydratingForm = false
+
+  // همگام‌سازی خودکار ردیف‌های هم‌تراز در ماتریس واریانت‌ها هنگام تغییر قیمت‌های پایه محصول
+  const cascadeProductPriceToVariants = (
+    variantKey: 'costPrice' | 'sellingPrice' | 'discountPrice',
+    newVal: number | null,
+    oldVal: number | null,
+  ) => {
+    if (isHydratingForm) return
+    const nextNorm = parseOptionalPrice(newVal)
+    const prevNorm = parseOptionalPrice(oldVal)
+    for (const v of productForm.value.variants) {
+      const curr = parseOptionalPrice(v[variantKey])
+      if (curr === prevNorm || (curr === null && variantKey !== 'discountPrice')) {
+        v[variantKey] = nextNorm
+      }
+    }
+  }
+
+  watch(() => productForm.value.costPrice, (n, o) => cascadeProductPriceToVariants('costPrice', n, o))
+  watch(() => productForm.value.basePrice, (n, o) => cascadeProductPriceToVariants('sellingPrice', n, o))
+  watch(() => productForm.value.salePrice, (n, o) => cascadeProductPriceToVariants('discountPrice', n, o))
 
   // تولید خودکار جدول تنوع‌ها
   const regenerateVariants = () => {
@@ -299,10 +424,14 @@ export function useAdminProducts() {
       return
     }
 
+    const defaultCost = parseOptionalPrice(productForm.value.costPrice)
+    const defaultSell = parseOptionalPrice(productForm.value.basePrice)
+    const defaultDisc = parseOptionalPrice(productForm.value.salePrice)
+
     const newVariants: AdminProductVariant[] = []
     for (const color of colors) {
       for (const size of sizes) {
-        // جستجوی موجودی قبلی در صورت وجود
+        // جستجوی موجودی و قیمت قبلی در صورت وجود
         const existing = productForm.value.variants.find(
           (v) => v.color === color.name && v.size === size,
         )
@@ -312,7 +441,9 @@ export function useAdminProducts() {
           colorHex: color.hex,
           size,
           stock: existing ? existing.stock : 0,
-          costPrice: existing ? existing.costPrice : 0,
+          costPrice: existing ? existing.costPrice : defaultCost,
+          sellingPrice: existing ? existing.sellingPrice : defaultSell,
+          discountPrice: existing ? existing.discountPrice : defaultDisc,
           sku: existing?.sku || `KRS-${productForm.value.slug || 'ITEM'}-${size}-${color.name.slice(0, 3)}`,
         })
       }
@@ -322,7 +453,11 @@ export function useAdminProducts() {
 
   // آماده‌سازی فرم جدید (Clean State)
   const initNewProductForm = () => {
+    isHydratingForm = true
     productForm.value = createBlankProductForm()
+    nextTick(() => {
+      isHydratingForm = false
+    })
   }
 
   // بارگذاری اطلاعات محصول برای ویرایش (همراه با واکشی واریانت‌های واقعی در صورت نیاز)
@@ -370,6 +505,44 @@ export function useAdminProducts() {
 
     const sizes = product.sizes || ['S', 'M', 'L']
 
+    const rawActivePrice = Number(product.price || product.base_price) || 0
+    const rawComparePrice = Number(product.compare_at_price) || 0
+    const hasActiveDiscount = rawComparePrice > 0 && rawComparePrice > rawActivePrice
+    const resolvedSellingPrice = hasActiveDiscount
+      ? rawComparePrice
+      : (rawActivePrice > 0 ? rawActivePrice : null)
+    const resolvedDiscountPrice = hasActiveDiscount && rawActivePrice > 0
+      ? rawActivePrice
+      : null
+
+    const mappedFormVariants: AdminProductVariant[] = (product.variants || []).map((v) => {
+      const vWithPrice = v as Variant & { price?: number }
+      const vActive = Number(v.price_override ?? vWithPrice.price) || 0
+      const vCompare = Number(v.compare_at_price) || 0
+      const vHasDisc = vCompare > 0 && vCompare > vActive
+      const vSelling = vHasDisc ? vCompare : (vActive > 0 ? vActive : resolvedSellingPrice)
+      const vDiscount = vHasDisc && vActive > 0 ? vActive : resolvedDiscountPrice
+      const vCost = resolveVariantCostPrice(v)
+
+      return {
+        adminVariantId:
+          adminMeta?.variantIdsBySku[v.sku] ||
+          adminMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`],
+        color: v.color || 'مشکی',
+        colorHex: v.color_hex || '#1C1917',
+        size: v.size,
+        stock: v.stock ?? 0,
+        costPrice: vCost > 0 ? vCost : null,
+        sellingPrice: vSelling,
+        discountPrice: vDiscount,
+        sku: v.sku || `SKU-${product.id}-${v.size}`,
+      }
+    })
+
+    const resolvedProductCost =
+      mappedFormVariants.find((v) => v.costPrice !== null && v.costPrice > 0)?.costPrice ?? null
+
+    isHydratingForm = true
     productForm.value = {
       id: product.id,
       adminId: adminMeta?.adminId,
@@ -379,23 +552,14 @@ export function useAdminProducts() {
       category: product.category,
       brand: product.brand || 'keras-atelier',
       season: product.season || 'fall-1405',
-      basePrice: product.base_price,
-      salePrice: product.price || product.base_price,
+      costPrice: resolvedProductCost,
+      basePrice: resolvedSellingPrice,
+      salePrice: resolvedDiscountPrice,
       mainImage: product.images[0]?.url || '',
       galleryImages: product.images.map((img) => img.url),
       selectedColors: colors,
       selectedSizes: sizes,
-      variants: (product.variants || []).map((v) => ({
-        adminVariantId:
-          adminMeta?.variantIdsBySku[v.sku] ||
-          adminMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`],
-        color: v.color || 'مشکی',
-        colorHex: v.color_hex || '#1C1917',
-        size: v.size,
-        stock: v.stock ?? 0,
-        costPrice: resolveVariantCostPrice(v),
-        sku: v.sku || `SKU-${product.id}-${v.size}`,
-      })),
+      variants: mappedFormVariants,
       fabric: product.fabric?.composition || '',
       fitNote: product.fit_note || '',
       careInstructions: product.fabric?.care || '',
@@ -406,6 +570,9 @@ export function useAdminProducts() {
     if (productForm.value.variants.length === 0) {
       regenerateVariants()
     }
+    nextTick(() => {
+      isHydratingForm = false
+    })
     return true
   }
 
@@ -419,8 +586,9 @@ export function useAdminProducts() {
       return null
     }
 
-    if (!f.basePrice || Number(f.basePrice) <= 0) {
-      toast.error('لطفاً قیمت اصلی معتبر برای محصول وارد کنید.')
+    const pricingValidation = validateProductPricing(f)
+    if (!pricingValidation.valid) {
+      toast.error(pricingValidation.firstError || 'لطفاً مقادیر قیمت‌گذاری را بررسی کنید.')
       return null
     }
 
@@ -429,27 +597,68 @@ export function useAdminProducts() {
       return null
     }
 
+    const safeCostPrice = parseOptionalPrice(f.costPrice)!
+    const safeSellingPrice = parseOptionalPrice(f.basePrice)!
+    const safeDiscountPrice = parseOptionalPrice(f.salePrice)
+    const hasProductDiscount = safeDiscountPrice !== null && safeDiscountPrice < safeSellingPrice
+    const effectiveProductPrice = hasProductDiscount ? safeDiscountPrice! : safeSellingPrice
+
     const mappedImages = f.galleryImages.length > 0
       ? f.galleryImages
       : f.mainImage ? [f.mainImage] : ['/placeholder.jpg']
 
     const mappedVariants = f.variants.map((v, i) => {
-      const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice) || 0))
+      const vCost = parseOptionalPrice(v.costPrice) ?? safeCostPrice
+      const vSelling = parseOptionalPrice(v.sellingPrice) ?? safeSellingPrice
+      const vDiscount = parseOptionalPrice(v.discountPrice)
+      const vHasDiscount = vDiscount !== null && vDiscount < vSelling
+      const vEffective = vHasDiscount ? vDiscount! : vSelling
       const safeStock = Math.max(0, Math.round(Number(v.stock) || 0))
       return {
-        id: 9000 + i,
+        id: v.adminVariantId || (9000 + i),
         sku: v.sku,
         color: v.color,
         color_hex: v.colorHex,
         size: v.size,
         stock: safeStock,
         reserved: 0,
-        price_override: Number(f.salePrice) || Number(f.basePrice),
-        compare_at_price: Number(f.basePrice) > Number(f.salePrice) ? Number(f.basePrice) : undefined,
-        cost_price: safeCostPrice,
-        cost_price_rial: Math.round(safeCostPrice * 10),
+        price: vEffective,
+        price_override: vEffective,
+        price_rial: Math.round(vEffective * 10),
+        compare_at_price: vHasDiscount ? vSelling : null,
+        discount_price_rial: vHasDiscount ? Math.round(vDiscount! * 10) : null,
+        sale_price_rial: vHasDiscount ? Math.round(vDiscount! * 10) : null,
+        cost_price: vCost,
+        cost_price_rial: Math.round(vCost * 10),
       }
     })
+
+    const productPayloadBody = {
+      title: f.title.trim(),
+      slug: f.slug?.trim() || f.title.trim().toLowerCase().replace(/\s+/g, '-'),
+      division: f.division,
+      category: f.category,
+      brand: f.brand || 'keras-atelier',
+      season: f.season || 'fall-1405',
+      price: effectiveProductPrice,
+      basePrice: safeSellingPrice,
+      salePrice: hasProductDiscount ? safeDiscountPrice : null,
+      compare_at_price: hasProductDiscount ? safeSellingPrice : null,
+      cost_price_rial: Math.round(safeCostPrice * 10),
+      price_rial: Math.round(safeSellingPrice * 10),
+      discount_price_rial: hasProductDiscount ? Math.round(safeDiscountPrice! * 10) : null,
+      sale_price_rial: hasProductDiscount ? Math.round(safeDiscountPrice! * 10) : null,
+      isPublished: f.isPublished,
+      is_active: f.isPublished,
+      images: mappedImages,
+      sizes: f.selectedSizes,
+      available_sizes: f.selectedSizes,
+      colors: f.selectedColors,
+      variants: mappedVariants,
+      fabric: f.fabric,
+      careInstructions: f.careInstructions,
+      fitNote: f.fitNote,
+    }
 
     if (f.id) {
       // ویرایش محصول در دیتابیس
@@ -458,29 +667,10 @@ export function useAdminProducts() {
         const updated = await $fetch<ProductDetail>(`/api/products/${f.id}`, {
           method: 'PUT',
           headers,
-          body: {
-            title: f.title.trim(),
-            slug: f.slug?.trim() || f.title.trim().toLowerCase().replace(/\s+/g, '-'),
-            division: f.division,
-            category: f.category,
-            brand: f.brand || 'keras-atelier',
-            season: f.season || 'fall-1405',
-            basePrice: Number(f.basePrice),
-            salePrice: Number(f.salePrice) || Number(f.basePrice),
-            isPublished: f.isPublished,
-            is_active: f.isPublished,
-            images: mappedImages,
-            sizes: f.selectedSizes,
-            available_sizes: f.selectedSizes,
-            colors: f.selectedColors,
-            variants: mappedVariants,
-            fabric: f.fabric,
-            careInstructions: f.careInstructions,
-            fitNote: f.fitNote,
-          },
+          body: productPayloadBody,
         })
 
-        // همگام‌سازی موجودی واریانت‌ها با اندپوینت ادمین (PATCH /api/admin/products/{adminId})
+        // همگام‌سازی موجودی و قیمت واریانت‌ها با اندپوینت ادمین (PATCH /api/admin/products/{adminId})
         let resolvedAdminId = f.adminId
         if (!resolvedAdminId || f.variants.some((v) => !v.adminVariantId)) {
           await enrichAdminMeta()
@@ -498,18 +688,22 @@ export function useAdminProducts() {
               v.adminVariantId ||
               refreshedMeta?.variantIdsBySku[v.sku] ||
               refreshedMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`]
-            const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice) || 0))
+            const vCost = parseOptionalPrice(v.costPrice) ?? safeCostPrice
+            const vSelling = parseOptionalPrice(v.sellingPrice) ?? safeSellingPrice
+            const vDiscount = parseOptionalPrice(v.discountPrice)
+            const vEffective = vDiscount !== null && vDiscount < vSelling ? vDiscount : vSelling
             const safeStock = Math.max(0, Math.round(Number(v.stock) || 0))
             return vid
               ? {
                   variant_id: vid,
                   stock_qty: safeStock,
-                  cost_price_rial: Math.round(safeCostPrice * 10),
+                  price_override_toman: vEffective,
+                  cost_price_rial: Math.round(vCost * 10),
                 }
               : null
           })
           .filter(
-            (item): item is { variant_id: string; stock_qty: number; cost_price_rial: number } =>
+            (item): item is { variant_id: string; stock_qty: number; price_override_toman: number; cost_price_rial: number } =>
               item !== null,
           )
 
@@ -553,18 +747,33 @@ export function useAdminProducts() {
           productsList.value[idx] = syncedProduct
         }
         if (syncedProduct.variants) {
+          isHydratingForm = true
           productForm.value.adminId = resolvedAdminId
-          productForm.value.variants = syncedProduct.variants.map((v) => ({
-            adminVariantId:
-              refreshedMeta?.variantIdsBySku[v.sku] ||
-              refreshedMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`],
-            color: v.color || 'مشکی',
-            colorHex: v.color_hex || '#1C1917',
-            size: v.size,
-            stock: v.stock ?? 0,
-            costPrice: resolveVariantCostPrice(v),
-            sku: v.sku || `SKU-${syncedProduct.id}-${v.size}`,
-          }))
+          productForm.value.variants = syncedProduct.variants.map((v) => {
+            const vWithPrice = v as Variant & { price?: number }
+            const vActive = Number(v.price_override ?? vWithPrice.price) || 0
+            const vCompare = Number(v.compare_at_price) || 0
+            const vHasDisc = vCompare > 0 && vCompare > vActive
+            const vSelling = vHasDisc ? vCompare : (vActive > 0 ? vActive : safeSellingPrice)
+            const vDiscount = vHasDisc && vActive > 0 ? vActive : (hasProductDiscount ? safeDiscountPrice : null)
+            const vCost = resolveVariantCostPrice(v)
+            return {
+              adminVariantId:
+                refreshedMeta?.variantIdsBySku[v.sku] ||
+                refreshedMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`],
+              color: v.color || 'مشکی',
+              colorHex: v.color_hex || '#1C1917',
+              size: v.size,
+              stock: v.stock ?? 0,
+              costPrice: vCost > 0 ? vCost : safeCostPrice,
+              sellingPrice: vSelling,
+              discountPrice: vDiscount,
+              sku: v.sku || `SKU-${syncedProduct.id}-${v.size}`,
+            }
+          })
+          nextTick(() => {
+            isHydratingForm = false
+          })
         }
         toast.success(`محصول «${syncedProduct.title}» با موفقیت به‌روزرسانی شد.`)
         return syncedProduct
@@ -579,26 +788,7 @@ export function useAdminProducts() {
       const created = await $fetch<ProductDetail>('/api/products', {
         method: 'POST',
         headers,
-        body: {
-          title: f.title.trim(),
-          slug: f.slug?.trim() || f.title.trim().toLowerCase().replace(/\s+/g, '-'),
-          division: f.division,
-          category: f.category,
-          brand: f.brand || 'keras-atelier',
-          season: f.season || 'fall-1405',
-          basePrice: Number(f.basePrice),
-          salePrice: Number(f.salePrice) || Number(f.basePrice),
-          isPublished: f.isPublished,
-          is_active: f.isPublished,
-          images: mappedImages,
-          sizes: f.selectedSizes,
-          available_sizes: f.selectedSizes,
-          colors: f.selectedColors,
-          variants: mappedVariants,
-          fabric: f.fabric,
-          careInstructions: f.careInstructions,
-          fitNote: f.fitNote,
-        },
+        body: productPayloadBody,
       })
       productsList.value.unshift(created)
       toast.success(`محصول «${created.title}» با موفقیت در کاتالوگ ذخیره شد.`)
