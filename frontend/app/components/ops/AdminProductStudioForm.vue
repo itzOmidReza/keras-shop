@@ -13,6 +13,7 @@ import {
   Loader2,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { formatToman } from '~/utils/format'
 import {
   Dialog,
   DialogContent,
@@ -43,6 +44,26 @@ const taxonomyStore = useTaxonomyStore()
 const isSidebarCollapsed = useState('ops_sidebar_collapsed', () => false)
 
 const dynamicColors = computed(() => taxonomyStore.colors)
+
+const variantSellingPrice = computed(() =>
+  Math.max(0, Number(productForm.value.salePrice) || Number(productForm.value.basePrice) || 0),
+)
+
+const getVariantMargin = (costPrice?: number) => {
+  const safeCost = Math.max(0, Math.round(Number(costPrice) || 0))
+  return {
+    hasCost: safeCost > 0,
+    margin: variantSellingPrice.value - safeCost,
+  }
+}
+
+const sanitizeVariantCost = (variant: { costPrice: number }) => {
+  variant.costPrice = Math.max(0, Math.round(Number(variant.costPrice) || 0))
+}
+
+const sanitizeVariantStock = (variant: { stock: number }) => {
+  variant.stock = Math.max(0, Math.round(Number(variant.stock) || 0))
+}
 const dynamicSizes = computed(() => taxonomyStore.sizes)
 const dynamicCategories = computed(() => taxonomyStore.categories)
 const dynamicBrands = computed(() => taxonomyStore.brands)
@@ -470,14 +491,17 @@ const autoGenerateSlug = () => {
           <div v-if="productForm.variants.length === 0" class="p-6 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
             <p class="text-xs text-slate-500 font-medium">با انتخاب حداقل یک رنگ و یک سایز از بخش‌های فوق، جدول موجودی انبار و کدهای تنوع (SKU) به صورت خودکار تشکیل می‌شوند.</p>
           </div>
-          <div v-else class="border border-slate-200 rounded-xl overflow-hidden">
+          <div v-else class="border border-slate-200 rounded-xl overflow-x-auto">
             <table class="w-full text-start text-xs border-collapse">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold text-[11px]">
                 <tr>
                   <th class="p-2.5 text-start">رنگ</th>
                   <th class="p-2.5 text-start">سایز</th>
                   <th class="p-2.5 text-start">کد تنوع (SKU)</th>
-                  <th class="p-2.5 text-center w-32">موجودی انبار (تعداد)</th>
+                  <th class="p-2.5 text-start">قیمت فروش</th>
+                  <th class="p-2.5 text-center w-36">قیمت خرید (تومان)</th>
+                  <th class="p-2.5 text-center">سود واحد</th>
+                  <th class="p-2.5 text-center w-28">موجودی انبار</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -501,12 +525,37 @@ const autoGenerateSlug = () => {
                   <td class="p-2.5 font-mono text-slate-500 text-[11px]">
                     {{ variant.sku }}
                   </td>
+                  <td class="p-2.5 font-mono tabular-nums font-bold text-slate-700 whitespace-nowrap">
+                    {{ formatToman(variantSellingPrice) }}
+                  </td>
+                  <td class="p-2.5 text-center">
+                    <input
+                      v-model.number="variant.costPrice"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      placeholder="0"
+                      class="w-28 h-8 px-2 text-center rounded-lg border border-slate-200 text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden focus:border-ink"
+                      @blur="sanitizeVariantCost(variant)"
+                    >
+                  </td>
+                  <td class="p-2.5 text-center font-mono tabular-nums whitespace-nowrap">
+                    <span
+                      v-if="getVariantMargin(variant.costPrice).hasCost"
+                      class="font-bold text-[11px]"
+                      :class="getVariantMargin(variant.costPrice).margin >= 0 ? 'text-emerald-700' : 'text-rose'"
+                    >
+                      {{ getVariantMargin(variant.costPrice).margin >= 0 ? `+${formatToman(getVariantMargin(variant.costPrice).margin)}` : formatToman(getVariantMargin(variant.costPrice).margin) }}
+                    </span>
+                    <span v-else class="text-slate-400 text-[11px]">—</span>
+                  </td>
                   <td class="p-2.5 text-center">
                     <input
                       v-model.number="variant.stock"
                       type="number"
                       min="0"
-                      class="w-20 h-8 px-2 text-center rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-900 bg-white outline-hidden focus:border-ink"
+                      class="w-20 h-8 px-2 text-center rounded-lg border border-slate-200 text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden focus:border-ink"
+                      @blur="sanitizeVariantStock(variant)"
                     >
                   </td>
                 </tr>

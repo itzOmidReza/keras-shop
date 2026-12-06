@@ -13,6 +13,36 @@ import {
 } from '~/utils/orders'
 
 export type AdminOrderStatusTab = 'all' | 'processing' | 'shipped' | 'delivered' | 'archived'
+export type ManualOrderSalesChannel = 'offline_pos' | 'manual_online'
+
+export interface AdminOrderRecord extends TrackOrderResponse {
+  salesChannel?: 'online' | 'offline_pos' | 'manual_online' | string
+  paymentMethod?: string
+}
+
+export interface ManualOrderLineItemInput {
+  variantId: string
+  productId?: number | string
+  slug?: string
+  title: string
+  size: string
+  color?: string
+  image?: string
+  quantity: number
+  price: number
+}
+
+export interface ManualOrderCreateInput {
+  recipientName: string
+  recipientPhone: string
+  shippingAddress?: string
+  postalCode?: string | null
+  totalAmount: number
+  salesChannel?: ManualOrderSalesChannel
+  paymentMethod?: string
+  discountAmount?: number
+  items: ManualOrderLineItemInput[]
+}
 
 interface AdminOrdersRuntime {
   requestId: number
@@ -34,6 +64,25 @@ export interface UseAdminOrdersOptions {
   syncWithRoute?: boolean
 }
 
+function normalizeAdminOrder(
+  raw: TrackOrderResponse & { sales_channel?: string; payment_method?: string },
+  overrides?: { salesChannel?: string; paymentMethod?: string },
+): AdminOrderRecord {
+  const inferredChannel =
+    overrides?.salesChannel ||
+    raw.salesChannel ||
+    raw.sales_channel ||
+    (typeof raw.shippingAddress === 'string' && raw.shippingAddress.startsWith('فروش حضوری')
+      ? 'offline_pos'
+      : 'online')
+
+  return {
+    ...raw,
+    salesChannel: inferredChannel,
+    paymentMethod: overrides?.paymentMethod || raw.paymentMethod || raw.payment_method,
+  }
+}
+
 export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   const { syncWithRoute = false } = options
   const nuxtApp = useNuxtApp()
@@ -43,7 +92,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   const runtime = getAdminOrdersRuntime(nuxtApp)
 
   // لیست مشترک سفارش‌ها در سطح نشست Nuxt
-  const ordersList = useState<TrackOrderResponse[]>('admin_orders_list', () => [])
+  const ordersList = useState<AdminOrderRecord[]>('admin_orders_list', () => [])
 
   // وضعیت‌های فیلتر و صفحه‌بندی
   const activeStatusTab = useState<AdminOrderStatusTab>('admin_orders_status_tab', () => 'all')
@@ -67,15 +116,19 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
 
   // دراور و مودال‌ها
   const isDetailDrawerOpen = useState<boolean>('admin_orders_detail_open', () => false)
-  const selectedOrderForDetail = useState<TrackOrderResponse | null>('admin_orders_detail_item', () => null)
+  const selectedOrderForDetail = useState<AdminOrderRecord | null>('admin_orders_detail_item', () => null)
 
   const isPackingSlipOpen = useState<boolean>('admin_orders_packing_open', () => false)
-  const selectedOrderForPackingSlip = useState<TrackOrderResponse | null>('admin_orders_packing_item', () => null)
+  const selectedOrderForPackingSlip = useState<AdminOrderRecord | null>('admin_orders_packing_item', () => null)
 
   const isBarcodeModalOpen = useState<boolean>('admin_orders_barcode_open', () => false)
-  const selectedOrderForBarcode = useState<TrackOrderResponse | null>('admin_orders_barcode_item', () => null)
+  const selectedOrderForBarcode = useState<AdminOrderRecord | null>('admin_orders_barcode_item', () => null)
 
   const isManualOrderModalOpen = useState<boolean>('admin_orders_manual_open', () => false)
+  const manualOrderDefaultChannel = useState<ManualOrderSalesChannel>(
+    'admin_orders_manual_channel',
+    () => 'offline_pos',
+  )
 
   // استعلام زنده وضعیت پستی
   const isInquiring = useState<boolean>('admin_orders_inquiring', () => false)
@@ -110,7 +163,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       if (reqId !== runtime.requestId) return
 
       if (res && Array.isArray(res.items)) {
-        ordersList.value = res.items
+        ordersList.value = res.items.map((item) => normalizeAdminOrder(item))
         totalOrders.value = res.total ?? res.items.length
         totalPages.value = res.total_pages ?? Math.max(1, Math.ceil(totalOrders.value / pageSize.value))
         if (res.counts) {
@@ -487,16 +540,28 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   }
 
   // ثبت سفارش دستی جدید
-  const openManualOrderModal = () => {
+  const openManualOrderModal = (defaultChannel: ManualOrderSalesChannel = 'offline_pos') => {
+    manualOrderDefaultChannel.value = defaultChannel
     isManualOrderModalOpen.value = true
   }
 
-  const createManualOrder = async (orderData?: Partial<TrackOrderResponse>) => {
-    const recipientName = orderData?.recipientName?.trim() || 'مشتری استودیو کراس'
-    const recipientPhone = orderData?.recipientPhone?.trim() || ''
-    const shippingAddress = orderData?.shippingAddress?.trim() || ''
-    const totalAmount = Number(orderData?.totalAmount) || 0
-    const postalCode = orderData?.postalCode?.trim() || ''
+  const createManualOrder = async (orderData?: ManualOrderCreateInput) => {
+    if (!orderData?.items || orderData.items.length === 0) {
+      toast.error('لطفاً حداقل یک کالا و تنوع از انبار برای ثبت سفارش انتخاب فرمایید.')
+      return null
+    }
+
+    const salesChannel: ManualOrderSalesChannel = orderData.salesChannel || 'manual_online'
+    const paymentMethod =
+      orderData.paymentMethod?.trim() ||
+      (salesChannel === 'offline_pos' ? 'دستگاه کارت‌خوان (POS)' : 'کارت به کارت')
+    const recipientName = orderData.recipientName?.trim() || 'مشتری حضوری آتلیه کراس'
+    const recipientPhone = orderData.recipientPhone?.trim() || ''
+    const shippingAddress =
+      orderData.shippingAddress?.trim() ||
+      (salesChannel === 'offline_pos' ? `فروش حضوری بوتیک (${paymentMethod})` : '')
+    const postalCode = salesChannel === 'offline_pos' ? null : (orderData.postalCode?.trim() || null)
+    const totalAmount = Math.max(0, Number(orderData.totalAmount) || 0)
 
     const payload = {
       recipientName,
@@ -504,7 +569,10 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       shippingAddress,
       totalAmount,
       postalCode,
-      items: orderData?.items || [],
+      salesChannel,
+      paymentMethod,
+      discountAmount: Math.max(0, Number(orderData.discountAmount) || 0),
+      items: orderData.items,
     }
 
     try {
@@ -514,18 +582,37 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
         body: payload,
       })
 
-      ordersList.value.unshift(created)
+      ordersList.value.unshift(
+        normalizeAdminOrder(created, { salesChannel, paymentMethod }),
+      )
       counts.value.all++
       counts.value.processing++
       totalOrders.value++
       isManualOrderModalOpen.value = false
+
+      const { recordLocalMovement, loadInventory } = useAdminInventory()
+      for (const line of orderData.items) {
+        recordLocalMovement({
+          variantId: line.variantId,
+          productTitle: line.title,
+          sku: '',
+          variantLabel: `${line.color || 'پیش‌فرض'} • سایز ${line.size}`,
+          delta: -line.quantity,
+          reason: 'offline_sale',
+          orderNumber: created.orderNumber,
+          note: paymentMethod,
+          source: 'order',
+        })
+      }
+      void loadInventory(true)
+
       toast.success(
-        `سفارش دستی جدید به شماره ${created.orderNumber} با موفقیت ثبت شد.`,
+        `سفارش ${created.orderNumber} با موفقیت ثبت و موجودی انبار کسر شد.`,
       )
       return created
     } catch (err) {
       console.error('Failed to create manual order on backend:', err)
-      toast.error(extractApiErrorMessage(err, 'خطا در ثبت سفارش دستی. لطفاً مجدداً تلاش کنید.'))
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت سفارش. لطفاً مجدداً تلاش کنید.'))
       return null
     }
   }
@@ -562,6 +649,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     isBarcodeModalOpen,
     selectedOrderForBarcode,
     isManualOrderModalOpen,
+    manualOrderDefaultChannel,
     isInquiring,
     activeInquiryResult,
     advanceOrderStatus,
