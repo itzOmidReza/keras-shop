@@ -10,9 +10,10 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import DomainException
 from app.db.session import get_db
-from app.api.deps import require_admin
+from app.api.deps import require_admin, get_optional_user
 from app.models.user import User
-from app.models.product import Category, Product, ProductVariant
+from app.models.enums import UserRole
+from app.models.product import Category, Product, ProductVariant, ProductImage
 from app.models.review import ProductReview
 from app.schemas.product import (
     CategoryResponse,
@@ -115,6 +116,18 @@ def _build_product_list_response(p: Product) -> ProductListResponse:
     sizes = p.sizes or ["XS", "S", "M", "L", "XL"]
     colors = p.colors or [{"name": "پیش‌فرض", "hex": "#1C1917"}]
 
+    prod_images = [
+        {
+            "id": str(img.id),
+            "url": img.url,
+            "color_slug": img.color_slug,
+            "variant_id": str(img.variant_id) if img.variant_id else None,
+            "is_primary": bool(img.is_primary),
+            "sort_order": int(img.sort_order or 0),
+        }
+        for img in sorted(getattr(p, "product_images", []) or [], key=lambda x: x.sort_order or 0)
+    ]
+
     return ProductListResponse(
         id=p.numeric_id or p.id,
         slug=p.slug,
@@ -127,6 +140,7 @@ def _build_product_list_response(p: Product) -> ProductListResponse:
         base_price=price_toman,
         compare_at_price=compare_at,
         images=images,
+        product_images=prod_images,
         sizes=sizes,
         available_sizes=p.available_sizes or sizes,
         colors=colors,
@@ -214,15 +228,21 @@ async def list_products(
     min_price: Optional[int] = Query(None),
     max_price: Optional[int] = Query(None),
     include_inactive: Optional[bool] = Query(False),
+    current_user: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = (
         select(Product)
-        .options(selectinload(Product.variants), selectinload(Product.category))
+        .options(
+            selectinload(Product.variants),
+            selectinload(Product.category),
+            selectinload(Product.product_images),
+        )
     )
     count_stmt = select(func.count(Product.id))
 
-    if not include_inactive:
+    allow_inactive = bool(include_inactive and current_user and current_user.role == UserRole.ADMIN)
+    if not allow_inactive:
         stmt = stmt.where(Product.is_active == True)
         count_stmt = count_stmt.where(Product.is_active == True)
 
@@ -306,7 +326,7 @@ async def list_products(
     elif sort == "price_desc":
         stmt = stmt.order_by(Product.base_price_rial.desc())
     elif sort == "bestseller":
-        stmt = stmt.order_by(Product.is_featured.desc(), Product.created_at.desc())
+        stmt = stmt.order_by(Product.rating_count.desc(), Product.created_at.desc())
     else:
         stmt = stmt.order_by(Product.created_at.desc())
 
@@ -484,7 +504,11 @@ async def get_product_by_slug(
     stmt = (
         select(Product)
         .where(_product_lookup_filter(slug), Product.is_active == True)
-        .options(selectinload(Product.variants), selectinload(Product.category))
+        .options(
+            selectinload(Product.variants),
+            selectinload(Product.category),
+            selectinload(Product.product_images),
+        )
     )
     result = await db.execute(stmt)
     product = result.scalar_one_or_none()
@@ -590,6 +614,9 @@ async def create_product(
             v_color_hex = v.get("colorHex") or v.get("color_hex") or "#1C1917"
             v_size = v.get("size") or "Free"
             v_price = int(v.get("price") or price)
+            v_cost = v.get("cost_price_rial")
+            if v_cost is None and v.get("costPrice") is not None:
+                v_cost = int(v["costPrice"]) * _TOMAN
             v_obj = ProductVariant(
                 product_id=product.id,
                 sku=v_sku,
@@ -599,6 +626,7 @@ async def create_product(
                 size=v_size,
                 stock=v_stock,
                 price_rial=v_price * _TOMAN,
+                cost_price_rial=int(v_cost) if v_cost is not None else None,
                 is_active=True,
             )
             db.add(v_obj)
@@ -616,11 +644,28 @@ async def create_product(
         )
         db.add(default_v)
 
+    for img_idx, img_item in enumerate(payload.get("product_images") or []):
+        if isinstance(img_item, dict) and img_item.get("url"):
+            db.add(
+                ProductImage(
+                    product_id=product.id,
+                    variant_id=img_item.get("variant_id"),
+                    color_slug=img_item.get("color_slug"),
+                    url=str(img_item["url"]).strip(),
+                    is_primary=bool(img_item.get("is_primary", img_idx == 0)),
+                    sort_order=int(img_item.get("sort_order", img_idx)),
+                )
+            )
+
     await db.commit()
     stmt = (
         select(Product)
         .where(Product.id == product.id)
-        .options(selectinload(Product.variants), selectinload(Product.category))
+        .options(
+            selectinload(Product.variants),
+            selectinload(Product.category),
+            selectinload(Product.product_images),
+        )
     )
     res = await db.execute(stmt)
     saved_product = res.scalar_one()
@@ -642,7 +687,11 @@ async def update_product(
     stmt = (
         select(Product)
         .where(_product_lookup_filter(product_id))
-        .options(selectinload(Product.variants), selectinload(Product.category))
+        .options(
+            selectinload(Product.variants),
+            selectinload(Product.category),
+            selectinload(Product.product_images),
+        )
     )
     res = await db.execute(stmt)
     product = res.scalar_one_or_none()
@@ -657,9 +706,14 @@ async def update_product(
         product.is_active = bool(payload["is_active"])
     elif "isPublished" in payload:
         product.is_active = bool(payload["isPublished"])
-    if "price" in payload or "salePrice" in payload:
-        price = int(payload.get("salePrice") or payload.get("price"))
-        product.base_price_rial = price * _TOMAN
+    if "price" in payload or "salePrice" in payload or "basePrice" in payload:
+        sale_price = payload.get("salePrice") or payload.get("price") or payload.get("basePrice")
+        if sale_price is not None:
+            product.base_price_rial = int(sale_price) * _TOMAN
+        if payload.get("basePrice") is not None and sale_price is not None and int(payload["basePrice"]) > int(sale_price):
+            product.compare_at_price_rial = int(payload["basePrice"]) * _TOMAN
+        elif "compare_at_price" in payload:
+            product.compare_at_price_rial = int(payload["compare_at_price"]) * _TOMAN if payload["compare_at_price"] else None
     if "category" in payload:
         cat_slug = payload["category"]
         cat_res = await db.execute(select(Category).where(Category.slug == str(cat_slug)))
@@ -681,9 +735,78 @@ async def update_product(
         if clean_img_urls:
             product.images = json.dumps(clean_img_urls)
 
+    if "variants" in payload and isinstance(payload["variants"], list):
+        existing_by_id = {str(v.id): v for v in product.variants}
+        for idx, v_in in enumerate(payload["variants"]):
+            if not isinstance(v_in, dict):
+                continue
+            v_id = str(v_in.get("id") or "")
+            v_color = v_in.get("color") or "پیش‌فرض"
+            v_color_hex = v_in.get("colorHex") or v_in.get("color_hex") or "#1C1917"
+            v_size = v_in.get("size") or "Free"
+            v_stock = int(v_in.get("stock") or 0)
+            v_price_rial = int(v_in["price_rial"]) if v_in.get("price_rial") is not None else (int(v_in.get("price") or (product.base_price_rial // _TOMAN)) * _TOMAN)
+            v_cost_rial = v_in.get("cost_price_rial")
+            if v_cost_rial is None and v_in.get("costPrice") is not None:
+                v_cost_rial = int(v_in["costPrice"]) * _TOMAN
+
+            target_v = existing_by_id.get(v_id)
+            if not target_v:
+                target_v = next(
+                    (ev for ev in product.variants if ev.color == v_color and ev.size == v_size),
+                    None,
+                )
+            if target_v:
+                target_v.color = v_color
+                target_v.color_hex = v_color_hex
+                target_v.size = v_size
+                target_v.stock = v_stock
+                target_v.price_rial = v_price_rial
+                if v_cost_rial is not None:
+                    target_v.cost_price_rial = int(v_cost_rial)
+            else:
+                db.add(
+                    ProductVariant(
+                        product_id=product.id,
+                        sku=v_in.get("sku") or f"{product.slug}-{idx + 1}-{uuid.uuid4().hex[:4]}",
+                        title=f"{product.title} - {v_color} / {v_size}",
+                        color=v_color,
+                        color_hex=v_color_hex,
+                        size=v_size,
+                        stock=v_stock,
+                        price_rial=v_price_rial,
+                        cost_price_rial=int(v_cost_rial) if v_cost_rial is not None else None,
+                        is_active=True,
+                    )
+                )
+
+    if "product_images" in payload and isinstance(payload["product_images"], list):
+        for existing_img in list(product.product_images):
+            await db.delete(existing_img)
+        for img_idx, img_item in enumerate(payload["product_images"]):
+            if isinstance(img_item, dict) and img_item.get("url"):
+                db.add(
+                    ProductImage(
+                        product_id=product.id,
+                        variant_id=img_item.get("variant_id"),
+                        color_slug=img_item.get("color_slug"),
+                        url=str(img_item["url"]).strip(),
+                        is_primary=bool(img_item.get("is_primary", img_idx == 0)),
+                        sort_order=int(img_item.get("sort_order", img_idx)),
+                    )
+                )
+
     await db.commit()
-    await db.refresh(product)
-    return _build_product_detail_response(product)
+    refreshed = await db.execute(
+        select(Product)
+        .where(Product.id == product.id)
+        .options(
+            selectinload(Product.variants),
+            selectinload(Product.category),
+            selectinload(Product.product_images),
+        )
+    )
+    return _build_product_detail_response(refreshed.scalar_one())
 
 
 @router.delete(

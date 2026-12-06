@@ -273,8 +273,8 @@ async def create_order_frontend(
 
         variant.stock -= it.quantity
         unit_price_rial = (
-            variant.price_override_rial
-            if variant.price_override_rial is not None
+            variant.price_rial
+            if (variant.price_rial is not None and variant.price_rial > 0)
             else product.base_price_rial
         )
         line_total_rial = unit_price_rial * it.quantity
@@ -411,11 +411,12 @@ async def track_order(
     resp = _build_tracking_response(order)
     # Mask sensitive PII on unauthenticated public tracking endpoint
     if resp.shippingAddress:
-        resp.shippingAddress.exactAddress = "محرمانه (جهت امنیت مشتری مخفی شده است)"
-        resp.shippingAddress.postalCode = "**********"
-        if resp.shippingAddress.phoneNumber and len(resp.shippingAddress.phoneNumber) >= 7:
-            p = resp.shippingAddress.phoneNumber
-            resp.shippingAddress.phoneNumber = f"{p[:4]}***{p[-4:]}"
+        resp.shippingAddress = "محرمانه (جهت امنیت مشتری مخفی شده است)"
+    if resp.postalCode:
+        resp.postalCode = "**********"
+    if resp.recipientPhone and len(resp.recipientPhone) >= 7:
+        p = resp.recipientPhone
+        resp.recipientPhone = f"{p[:4]}***{p[-4:]}"
     return resp
 
 

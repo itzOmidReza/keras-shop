@@ -12,9 +12,9 @@ from app.models.enums import (
     DiscountType,
 )
 from app.models.user import User, Address
-from app.models.product import Category, Product, ProductVariant
+from app.models.product import Category, Product, ProductVariant, ProductImage
 from app.models.coupon import Coupon
-from app.models.order import Order, OrderItem, PaymentTransaction
+from app.models.order import Order, OrderItem, PaymentTransaction, InventoryMovement
 from app.models.otp import OTPCode
 from app.models.settings import SiteSetting
 from app.models.taxonomy import (
@@ -42,9 +42,11 @@ __all__ = [
     "Category",
     "Product",
     "ProductVariant",
+    "ProductImage",
     "Coupon",
     "Order",
     "OrderItem",
+    "InventoryMovement",
     "PaymentTransaction",
     "OTPCode",
     "SiteSetting",

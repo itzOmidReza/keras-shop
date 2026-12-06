@@ -4,11 +4,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_optional_user
 from app.core.config import settings
 from app.core.exceptions import DomainException
 from app.db.session import get_db
-from app.models.enums import OrderStatus, PaymentProvider, PaymentStatus
+from app.models.enums import OrderStatus, PaymentProvider, PaymentStatus, UserRole
 from app.models.order import Order, PaymentTransaction
 from app.models.user import User
 from app.services.order import order_service
@@ -113,15 +113,34 @@ async def request_payment(
 )
 async def verify_payment(
     payload: PaymentVerifyBody,
+    current_user: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaymentVerifyResponse:
+    resolved_state = payload.state or ("OK" if payload.status == "OK" else "NOK")
+    if resolved_state != "OK":
+        if not current_user:
+            raise DomainException(
+                message="احراز هویت برای لغو پرداخت الزامی است.",
+                code="UNAUTHORIZED",
+                status_code=401,
+            )
+        if payload.order_id:
+            ord_res = await db.execute(select(Order).where(Order.id == payload.order_id))
+            ord_obj = ord_res.scalar_one_or_none()
+            if ord_obj and current_user.role != UserRole.ADMIN and ord_obj.user_id != current_user.id:
+                raise DomainException(
+                    message="شما اجازه لغو این سفارش را ندارید.",
+                    code="FORBIDDEN",
+                    status_code=403,
+                )
+
     result = await order_service.verify_payment_callback(
         db=db,
         order_id=payload.order_id,
         authority=payload.authority,
         ref_num=payload.ref_num,
         res_num=payload.res_num,
-        state=payload.state or ("OK" if payload.status == "OK" else "NOK"),
+        state=resolved_state,
     )
 
     return PaymentVerifyResponse(

@@ -52,6 +52,11 @@ def _serialize_variant(v: ProductVariant) -> AdminVariantResponse:
         price_override_toman=v.price_rial // _TOMAN if v.price_rial is not None else None,
         fulfillment_type=v.fulfillment_type or "in_stock",
         stock_qty=max(0, v.stock),
+        reserved=max(0, v.reserved or 0),
+        color=v.color,
+        color_hex=v.color_hex,
+        size=v.size,
+        cost_price_rial=v.cost_price_rial,
         supplier_id=v.supplier_id,
     )
 
@@ -240,6 +245,16 @@ async def update_admin_product(
             variant = res.scalar_one_or_none()
             if variant:
                 variant.stock = v_update.stock_qty
+                if v_update.color is not None:
+                    variant.color = v_update.color
+                if v_update.color_hex is not None:
+                    variant.color_hex = v_update.color_hex
+                if v_update.size is not None:
+                    variant.size = v_update.size
+                if v_update.price_override_toman is not None:
+                    variant.price_rial = v_update.price_override_toman * _TOMAN
+                if v_update.cost_price_rial is not None:
+                    variant.cost_price_rial = v_update.cost_price_rial
 
     await db.commit()
     return _serialize_product(await _get_or_404(db, product.id))
@@ -272,14 +287,8 @@ async def delete_admin_product(
 @router.post("/upload")
 async def upload_admin_product_image(
     file: UploadFile = File(...),
-    current_user: Optional[User] = Depends(get_optional_user),
+    admin_user: User = Depends(require_admin),
 ):
-    if settings.ENVIRONMENT == "production":
-        if not current_user or current_user.role != UserRole.ADMIN:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Operation restricted to system administrators.",
-            )
 
     if not file.filename:
         raise DomainException(
