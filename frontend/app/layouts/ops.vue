@@ -3,6 +3,7 @@
 import {
   LayoutDashboard,
   Shirt,
+  Boxes,
   Sparkles,
   Package,
   MessageSquareQuote,
@@ -27,6 +28,15 @@ const route = useRoute()
 const router = useRouter()
 const { isCommandPaletteOpen } = useOpsModals()
 const { pendingCount } = useAdminReviews()
+const { lowStockAlertCount, totalSkus, loadInventory } = useAdminInventory()
+
+if (import.meta.client) {
+  onMounted(() => {
+    if (totalSkus.value === 0 && authStore.user?.role === 'super_admin') {
+      void loadInventory()
+    }
+  })
+}
 
 const isSidebarCollapsed = useState('ops_sidebar_collapsed', () => false)
 const isMobileSidebarOpen = ref(false)
@@ -63,6 +73,14 @@ const navItems = computed<NavItem[]>(() => [
     icon: Shirt,
     testId: 'ops-nav-products',
     legacyTestId: 'tab-view-products',
+  },
+  {
+    id: 'inventory',
+    title: 'مدیریت انبار',
+    path: '/internal-ops-nexus/inventory',
+    icon: Boxes,
+    testId: 'ops-nav-inventory',
+    badge: lowStockAlertCount.value > 0 ? String(lowStockAlertCount.value) : undefined,
   },
   {
     id: 'lookbooks',
@@ -141,6 +159,9 @@ const breadcrumb = computed(() => {
   }
   if (path.startsWith('/internal-ops-nexus/products')) {
     return 'محصولات و لباس‌ها'
+  }
+  if (path.startsWith('/internal-ops-nexus/inventory')) {
+    return 'مدیریت انبار'
   }
   if (path === '/internal-ops-nexus/lookbooks/new') {
     return 'ست‌ها و استایل‌ها / ساخت ست جدید'

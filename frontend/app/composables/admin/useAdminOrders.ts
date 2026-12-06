@@ -13,6 +13,31 @@ import {
 } from '~/utils/orders'
 
 export type AdminOrderStatusTab = 'all' | 'processing' | 'shipped' | 'delivered' | 'archived'
+export type ManualOrderSalesChannel = 'offline_pos' | 'manual_online'
+
+export interface ManualOrderLineItemInput {
+  variantId: string
+  productId?: number | string
+  slug?: string
+  title: string
+  size: string
+  color?: string
+  image?: string
+  quantity: number
+  price: number
+}
+
+export interface ManualOrderCreateInput {
+  recipientName: string
+  recipientPhone: string
+  shippingAddress?: string
+  postalCode?: string | null
+  totalAmount: number
+  salesChannel?: ManualOrderSalesChannel
+  paymentMethod?: string
+  discountAmount?: number
+  items: ManualOrderLineItemInput[]
+}
 
 interface AdminOrdersRuntime {
   requestId: number
@@ -491,12 +516,23 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     isManualOrderModalOpen.value = true
   }
 
-  const createManualOrder = async (orderData?: Partial<TrackOrderResponse>) => {
-    const recipientName = orderData?.recipientName?.trim() || 'مشتری استودیو کراس'
-    const recipientPhone = orderData?.recipientPhone?.trim() || ''
-    const shippingAddress = orderData?.shippingAddress?.trim() || ''
-    const totalAmount = Number(orderData?.totalAmount) || 0
-    const postalCode = orderData?.postalCode?.trim() || ''
+  const createManualOrder = async (orderData?: ManualOrderCreateInput) => {
+    if (!orderData?.items || orderData.items.length === 0) {
+      toast.error('لطفاً حداقل یک کالا و تنوع از انبار برای ثبت سفارش انتخاب فرمایید.')
+      return null
+    }
+
+    const salesChannel: ManualOrderSalesChannel = orderData.salesChannel || 'manual_online'
+    const paymentMethod =
+      orderData.paymentMethod?.trim() ||
+      (salesChannel === 'offline_pos' ? 'دستگاه کارت‌خوان (POS)' : 'کارت به کارت')
+    const recipientName = orderData.recipientName?.trim() || 'مشتری حضوری آتلیه کراس'
+    const recipientPhone = orderData.recipientPhone?.trim() || ''
+    const shippingAddress =
+      orderData.shippingAddress?.trim() ||
+      (salesChannel === 'offline_pos' ? `فروش حضوری بوتیک (${paymentMethod})` : '')
+    const postalCode = salesChannel === 'offline_pos' ? null : (orderData.postalCode?.trim() || null)
+    const totalAmount = Math.max(0, Number(orderData.totalAmount) || 0)
 
     const payload = {
       recipientName,
@@ -504,7 +540,10 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       shippingAddress,
       totalAmount,
       postalCode,
-      items: orderData?.items || [],
+      salesChannel,
+      paymentMethod,
+      discountAmount: Math.max(0, Number(orderData.discountAmount) || 0),
+      items: orderData.items,
     }
 
     try {
@@ -519,13 +558,30 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       counts.value.processing++
       totalOrders.value++
       isManualOrderModalOpen.value = false
+
+      const { recordLocalMovement, loadInventory } = useAdminInventory()
+      for (const line of orderData.items) {
+        recordLocalMovement({
+          variantId: line.variantId,
+          productTitle: line.title,
+          sku: '',
+          variantLabel: `${line.color || 'پیش‌فرض'} • سایز ${line.size}`,
+          delta: -line.quantity,
+          reason: 'offline_sale',
+          orderNumber: created.orderNumber,
+          note: paymentMethod,
+          source: 'order',
+        })
+      }
+      void loadInventory(true)
+
       toast.success(
-        `سفارش دستی جدید به شماره ${created.orderNumber} با موفقیت ثبت شد.`,
+        `سفارش ${created.orderNumber} با موفقیت ثبت و موجودی انبار کسر شد.`,
       )
       return created
     } catch (err) {
       console.error('Failed to create manual order on backend:', err)
-      toast.error(extractApiErrorMessage(err, 'خطا در ثبت سفارش دستی. لطفاً مجدداً تلاش کنید.'))
+      toast.error(extractApiErrorMessage(err, 'خطا در ثبت سفارش. لطفاً مجدداً تلاش کنید.'))
       return null
     }
   }

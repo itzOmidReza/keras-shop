@@ -641,6 +641,7 @@ export function useAdminProducts() {
 
   return {
     productsList,
+    adminProductMetaBySlug,
     searchQuery,
     selectedCategory,
     filteredProducts,
@@ -651,6 +652,7 @@ export function useAdminProducts() {
     isDeletingId,
     productForm,
     fetchProducts,
+    enrichAdminMeta,
     initNewProductForm,
     loadProductForEdit,
     saveProduct,
