@@ -4,6 +4,7 @@ import { Plus, Trash2, Receipt, X } from '@lucide/vue'
 import { formatDate, formatToman } from '~/utils/format'
 import {
   EXPENSE_CATEGORIES,
+  getLocalIsoDate,
   type AccountingExpense,
   type ExpenseCategory,
 } from '~/composables/ops/useAdminAccounting'
@@ -29,7 +30,7 @@ const emit = defineEmits<{
 const titleInput = ref('')
 const categoryInput = ref<ExpenseCategory>(EXPENSE_CATEGORIES[0])
 const amountInput = ref<number | null>(null)
-const dateInput = ref(new Date().toISOString().slice(0, 10))
+const dateInput = ref(getLocalIsoDate())
 const noteInput = ref('')
 
 watch(
@@ -39,7 +40,7 @@ watch(
       titleInput.value = ''
       categoryInput.value = EXPENSE_CATEGORIES[0]
       amountInput.value = null
-      dateInput.value = new Date().toISOString().slice(0, 10)
+      dateInput.value = getLocalIsoDate()
       noteInput.value = ''
     }
   },
@@ -56,7 +57,7 @@ const handleCreate = () => {
     title: titleInput.value.trim(),
     category: categoryInput.value,
     amount: Math.max(0, Math.round(Number(amountInput.value) || 0)),
-    date: dateInput.value || new Date().toISOString().slice(0, 10),
+    date: dateInput.value || getLocalIsoDate(),
     note: noteInput.value.trim() || undefined,
   })
 }

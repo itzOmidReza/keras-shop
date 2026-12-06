@@ -81,7 +81,15 @@ export interface AccountingSummaryMetrics {
 const EXPENSES_STORAGE_KEY = 'keras_ops_accounting_expenses'
 const CANCELLED_STATUSES = new Set(['canceled', 'cancelled', 'returned', 'failed'])
 
-const todayIsoDate = (): string => new Date().toISOString().slice(0, 10)
+export const getLocalIsoDate = (): string => {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const todayIsoDate = (): string => getLocalIsoDate()
 
 const parseTimestampMs = (raw?: string): number => {
   if (!raw) return 0
@@ -191,7 +199,18 @@ export function useAdminAccounting() {
       const saved = window.localStorage.getItem(EXPENSES_STORAGE_KEY)
       if (!saved) return []
       const parsed = JSON.parse(saved)
-      return Array.isArray(parsed) ? parsed : []
+      if (!Array.isArray(parsed)) return []
+      return parsed
+        .filter((e): e is Record<string, unknown> => Boolean(e && typeof e === 'object'))
+        .map((e, idx) => ({
+          id: String(e.id || `exp-local-${idx}`),
+          title: String(e.title || 'هزینه'),
+          category: String(e.category || EXPENSE_CATEGORIES[4]),
+          amount: Math.max(0, Math.round(Number(e.amount) || 0)),
+          date: String(e.date || todayIsoDate()),
+          note: e.note ? String(e.note) : undefined,
+          source: 'local',
+        }))
     } catch {
       return []
     }
