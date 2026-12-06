@@ -6,6 +6,7 @@ import {
   Boxes,
   Sparkles,
   Package,
+  Wallet,
   MessageSquareQuote,
   Tag,
   Tags,
@@ -98,6 +99,13 @@ const navItems = computed<NavItem[]>(() => [
     legacyTestId: 'tab-view-fulfillment',
   },
   {
+    id: 'accounting',
+    title: 'حسابداری و مالی',
+    path: '/internal-ops-nexus/accounting',
+    icon: Wallet,
+    testId: 'ops-nav-accounting',
+  },
+  {
     id: 'reviews',
     title: 'نظرات و دیدگاه‌ها',
     path: '/internal-ops-nexus/reviews',
@@ -174,6 +182,9 @@ const breadcrumb = computed(() => {
   }
   if (path.startsWith('/internal-ops-nexus/orders')) {
     return 'سفارش‌ها و ارسال'
+  }
+  if (path.startsWith('/internal-ops-nexus/accounting')) {
+    return 'حسابداری و مالی'
   }
   if (path.startsWith('/internal-ops-nexus/discounts')) {
     return 'تخفیف‌ها و کوپن‌ها'
