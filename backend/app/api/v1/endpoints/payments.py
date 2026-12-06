@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_optional_user
+from app.api.deps import get_current_user, get_optional_user, is_valid_uuid
 from app.core.config import settings
 from app.core.exceptions import DomainException
 from app.db.session import get_db
@@ -55,6 +55,10 @@ async def request_payment(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaymentRequestResponse:
+    if not is_valid_uuid(payload.order_id):
+        raise DomainException(
+            message="Order not found.", code="ORDER_NOT_FOUND", status_code=404
+        )
     stmt = select(Order).where(
         Order.id == payload.order_id, Order.user_id == current_user.id
     )
@@ -124,7 +128,7 @@ async def verify_payment(
                 code="UNAUTHORIZED",
                 status_code=401,
             )
-        if payload.order_id:
+        if payload.order_id and is_valid_uuid(payload.order_id):
             ord_res = await db.execute(select(Order).where(Order.id == payload.order_id))
             ord_obj = ord_res.scalar_one_or_none()
             if ord_obj and current_user.role != UserRole.ADMIN and ord_obj.user_id != current_user.id:

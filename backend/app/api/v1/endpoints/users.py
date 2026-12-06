@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.db.session import get_db
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, is_valid_uuid
 from app.models.user import User, Address
 from app.models.order import Order
 from app.models.enums import UserRole
@@ -179,6 +179,8 @@ async def set_default_address(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    if not is_valid_uuid(address_id):
+        raise DomainException(message="Address not found", code="NOT_FOUND", status_code=404)
     res = await db.execute(select(Address).where(Address.id == address_id, Address.user_id == current_user.id))
     addr = res.scalar_one_or_none()
     if not addr:
@@ -199,6 +201,8 @@ async def delete_address(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    if not is_valid_uuid(address_id):
+        return {"success": True}
     res = await db.execute(select(Address).where(Address.id == address_id, Address.user_id == current_user.id))
     addr = res.scalar_one_or_none()
     if addr:

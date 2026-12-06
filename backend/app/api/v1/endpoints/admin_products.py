@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import get_db, require_admin, get_optional_user
+from app.api.deps import get_db, require_admin, get_optional_user, is_valid_uuid
 from app.core.config import settings
 from app.core.exceptions import DomainException
 from app.services.storage import storage_service
@@ -84,6 +84,10 @@ def _serialize_product(p: Product) -> AdminProductResponse:
 
 
 async def _get_or_404(db: AsyncSession, product_id: str) -> Product:
+    if not is_valid_uuid(product_id):
+        raise DomainException(
+            message="Product not found.", code="PRODUCT_NOT_FOUND", status_code=404
+        )
     stmt = (
         select(Product)
         .where(Product.id == product_id)

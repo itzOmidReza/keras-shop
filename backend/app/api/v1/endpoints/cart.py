@@ -4,7 +4,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 
-from app.api.deps import get_db, get_optional_user, get_redis
+from app.api.deps import get_db, get_current_user, get_optional_user, get_redis
 from app.models.user import User
 from app.schemas.cart import CartItemAddRequest, CartItemUpdateRequest, CartResponse
 from app.services.cart import cart_service
@@ -92,7 +92,7 @@ async def update_cart_item(
 @router.post("/merge", status_code=status.HTTP_204_NO_CONTENT)
 async def merge_cart_on_login(
     guest_session_id: str = Header(..., alias="X-Guest-Session-ID"),
-    current_user: User = Depends(get_optional_user),  # Requires Auth
+    current_user: User = Depends(get_current_user),  # Requires Auth
     db: AsyncSession = Depends(get_db),
     redis: Redis = Depends(get_redis),
 ):

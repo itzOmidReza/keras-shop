@@ -1,4 +1,5 @@
-from typing import Optional
+import uuid
+from typing import Any, Optional
 
 import jwt
 import redis.asyncio as aioredis
@@ -19,6 +20,15 @@ security_scheme = HTTPBearer()
 optional_bearer = HTTPBearer(auto_error=False)
 
 _redis_pool: Optional[Redis] = None
+
+
+def is_valid_uuid(val: Any) -> bool:
+    """Return True if val is a valid UUID string/object."""
+    try:
+        uuid.UUID(str(val))
+        return True
+    except (ValueError, TypeError, AttributeError):
+        return False
 
 
 def get_redis() -> Redis:

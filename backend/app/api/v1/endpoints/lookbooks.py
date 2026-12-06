@@ -5,7 +5,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import get_db, require_admin
+from app.api.deps import get_db, require_admin, is_valid_uuid
 from app.models.lookbook import StyleLookbook
 from app.models.product import Product, ProductVariant
 from app.models.user import User
@@ -299,6 +299,12 @@ async def get_admin_lookbook(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
+    if not is_valid_uuid(id):
+        raise DomainException(
+            message="ست و استایل مورد نظر یافت نشد.",
+            code="LOOKBOOK_NOT_FOUND",
+            status_code=404,
+        )
     stmt = select(StyleLookbook).where(StyleLookbook.id == id)
     res = await db.execute(stmt)
     lb = res.scalar_one_or_none()
@@ -391,6 +397,12 @@ async def update_lookbook(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
+    if not is_valid_uuid(id):
+        raise DomainException(
+            message="ست و استایل مورد نظر یافت نشد.",
+            code="LOOKBOOK_NOT_FOUND",
+            status_code=404,
+        )
     stmt = select(StyleLookbook).where(StyleLookbook.id == id)
     res = await db.execute(stmt)
     lb = res.scalar_one_or_none()
@@ -447,6 +459,8 @@ async def delete_lookbook(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
+    if not is_valid_uuid(id):
+        return {"success": True, "message": "ست و استایل با موفقیت حذف گردید."}
     stmt = select(StyleLookbook).where(StyleLookbook.id == id)
     res = await db.execute(stmt)
     lb = res.scalar_one_or_none()

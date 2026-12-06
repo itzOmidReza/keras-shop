@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.session import get_db
-from app.api.deps import require_admin
+from app.api.deps import require_admin, is_valid_uuid
 from app.models.user import User
 from app.models.coupon import Coupon
 from app.models.campaign import Campaign
@@ -66,6 +66,8 @@ async def toggle_coupon(
     db: AsyncSession = Depends(get_db),
     admin_user: User = Depends(require_admin),
 ):
+    if not is_valid_uuid(coupon_id):
+        raise HTTPException(status_code=404, detail="Coupon not found.")
     stmt = select(Coupon).where(Coupon.id == coupon_id)
     res = await db.execute(stmt)
     coupon = res.scalar_one_or_none()
@@ -85,6 +87,8 @@ async def list_campaigns(
     db: AsyncSession = Depends(get_db),
     admin_user: User = Depends(require_admin),
 ):
+    if not is_valid_uuid(campaign_id):
+        raise HTTPException(status_code=404, detail="Campaign not found.")
     stmt = (
         select(Campaign)
         .options(
@@ -178,6 +182,8 @@ async def create_campaign(
     await db.commit()
 
     # Re-query with eager relationships to safely serialize without lazy-loading issues
+    if not is_valid_uuid(campaign_id):
+        raise HTTPException(status_code=404, detail="Campaign not found.")
     stmt = (
         select(Campaign)
         .options(
@@ -210,6 +216,8 @@ async def toggle_campaign(
     db: AsyncSession = Depends(get_db),
     admin_user: User = Depends(require_admin),
 ):
+    if not is_valid_uuid(campaign_id):
+        raise HTTPException(status_code=404, detail="Campaign not found.")
     stmt = (
         select(Campaign)
         .options(

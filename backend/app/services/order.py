@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.exceptions import DomainException
 from app.models.enums import OrderStatus, PaymentProvider, PaymentStatus
-from app.models.order import Order, OrderItem, PaymentTransaction
+from app.models.order import Order, OrderItem, PaymentTransaction, InventoryMovement
 from app.models.product import ProductVariant
 from app.models.user import Address, User
 from app.schemas.coupon import CouponValidateRequest
@@ -118,6 +118,7 @@ class OrderService:
                     quantity=item.quantity,
                     unit_price_rial=variant.price_rial,
                     total_price_rial=item_total,
+                    cost_price_rial=getattr(variant, "cost_price_rial", None),
                 )
             )
 
@@ -174,6 +175,18 @@ class OrderService:
         )
         db.add(order)
         await db.flush()
+
+        for item in order_items:
+            if item.variant_id:
+                db.add(
+                    InventoryMovement(
+                        variant_id=item.variant_id,
+                        delta=-item.quantity,
+                        reason="online_sale",
+                        order_id=order.id,
+                        actor_user_id=user.id,
+                    )
+                )
 
         # Build clean callback without double question marks
         clean_base = base_callback_url.split("?")[0].rstrip("/")
