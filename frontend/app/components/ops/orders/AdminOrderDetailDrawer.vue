@@ -12,6 +12,8 @@ import {
   Search,
   CheckCircle2,
   Clock,
+  Store,
+  Globe,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { useAdminOrders } from '~/composables/admin/useAdminOrders'
@@ -126,13 +128,25 @@ const trackingPortalUrl = computed(() => {
         <!-- هدر دراور -->
         <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80 shrink-0">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="font-mono font-bold text-sm text-slate-900">{{ selectedOrderForDetail.orderNumber }}</span>
               <span
                 class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
                 :class="ORDER_STATUS_CONFIG[selectedOrderForDetail.status]?.badgeClass || 'bg-slate-100 text-slate-700'"
               >
                 {{ ORDER_STATUS_CONFIG[selectedOrderForDetail.status]?.label || selectedOrderForDetail.statusLabel }}
+              </span>
+              <span
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                :class="
+                  selectedOrderForDetail.salesChannel === 'offline_pos'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                "
+              >
+                <Store v-if="selectedOrderForDetail.salesChannel === 'offline_pos'" class="w-3 h-3" />
+                <Globe v-else class="w-3 h-3" />
+                <span>{{ selectedOrderForDetail.salesChannel === 'offline_pos' ? 'فروش حضوری (POS)' : 'فروش آنلاین' }}</span>
               </span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">
@@ -366,11 +380,21 @@ const trackingPortalUrl = computed(() => {
               </div>
 
               <div class="flex items-start gap-1.5 pt-1 text-slate-700">
-                <MapPin class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                <span class="leading-relaxed">{{ selectedOrderForDetail.shippingAddress }}</span>
+                <Store v-if="selectedOrderForDetail.salesChannel === 'offline_pos'" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <MapPin v-else class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                <span class="leading-relaxed font-medium">
+                  {{
+                    selectedOrderForDetail.salesChannel === 'offline_pos'
+                      ? 'تحویل حضوری در فروشگاه'
+                      : selectedOrderForDetail.shippingAddress
+                  }}
+                </span>
               </div>
 
-              <div class="flex items-center justify-between pt-1 border-t border-slate-200/40">
+              <div
+                v-if="selectedOrderForDetail.salesChannel !== 'offline_pos'"
+                class="flex items-center justify-between pt-1 border-t border-slate-200/40"
+              >
                 <span class="text-slate-500">کد پستی ۱۰ رقمی:</span>
                 <div class="flex items-center gap-1">
                   <span class="font-mono font-bold text-slate-900">{{ selectedOrderForDetail.postalCode ? toFa(selectedOrderForDetail.postalCode) : '—' }}</span>
@@ -383,6 +407,13 @@ const trackingPortalUrl = computed(() => {
                     <Copy class="w-3 h-3" />
                   </button>
                 </div>
+              </div>
+              <div
+                v-else-if="selectedOrderForDetail.paymentMethod"
+                class="flex items-center justify-between pt-1 border-t border-slate-200/40"
+              >
+                <span class="text-slate-500">روش پرداخت حضوری:</span>
+                <span class="font-bold text-slate-800">{{ selectedOrderForDetail.paymentMethod }}</span>
               </div>
             </div>
           </div>

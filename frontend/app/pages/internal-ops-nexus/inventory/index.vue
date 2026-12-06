@@ -1,6 +1,6 @@
 <!-- frontend/app/pages/internal-ops-nexus/inventory/index.vue -->
 <script setup lang="ts">
-import { RefreshCw, Search, History, Boxes } from '@lucide/vue'
+import { RefreshCw, Search, History, Boxes, Store } from '@lucide/vue'
 import { toFa } from '~/utils/format'
 import type { InventoryStatusFilter } from '~/composables/ops/useAdminInventory'
 
@@ -32,6 +32,8 @@ const {
   fetchMovements,
 } = useAdminInventory()
 
+const { openManualOrderModal } = useAdminOrders()
+
 const activeViewTab = ref<'stock' | 'movements'>('stock')
 
 onMounted(() => {
@@ -62,7 +64,17 @@ const filterTabs = computed<{ id: InventoryStatusFilter; label: string; count: n
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          data-testid="inventory-quick-pos-btn"
+          class="h-10 px-4 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+          @click="openManualOrderModal('offline_pos')"
+        >
+          <Store class="w-4 h-4" />
+          <span>ثبت فروش حضوری (POS)</span>
+        </button>
+
         <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1">
           <button
             type="button"
@@ -145,5 +157,7 @@ const filterTabs = computed<{ id: InventoryStatusFilter; label: string; count: n
       :is-loading="isLoadingMovements"
       :api-supported="movementsSupported"
     />
+
+    <LazyAdminManualOrderModal />
   </div>
 </template>

@@ -29,6 +29,7 @@ const POS_PAYMENT_METHODS = [
 
 const {
   isManualOrderModalOpen,
+  manualOrderDefaultChannel,
   createManualOrder,
 } = useAdminOrders()
 
@@ -51,8 +52,10 @@ const isSubmitting = ref(false)
 
 watch(isManualOrderModalOpen, (isOpen) => {
   if (isOpen) {
-    salesChannel.value = 'offline_pos'
-    paymentMethod.value = POS_PAYMENT_METHODS[0]
+    const channel = manualOrderDefaultChannel.value || 'offline_pos'
+    salesChannel.value = channel
+    paymentMethod.value =
+      channel === 'offline_pos' ? POS_PAYMENT_METHODS[0] : 'کارت به کارت'
     customerName.value = ''
     customerPhone.value = ''
     shippingAddress.value = ''

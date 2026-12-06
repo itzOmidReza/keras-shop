@@ -9,6 +9,8 @@ export interface Variant {
   size: 'XS' | 'S' | 'M' | 'L' | 'XL' | '2XL' | 'Free';
   price_override?: number; // به تومان
   compare_at_price?: number; // به تومان
+  cost_price?: number; // قیمت خرید به تومان
+  cost_price_rial?: number; // قیمت خرید به ریال
   stock: number;
   reserved: number;
 }
@@ -400,6 +402,7 @@ export interface TrackOrderResponse {
   totalAmount: number;
   postalCode?: string;
   paymentMethod?: string;
+  salesChannel?: 'online' | 'offline_pos' | 'manual_online' | string;
   notes?: string;
 }
 

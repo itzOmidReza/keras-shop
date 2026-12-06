@@ -6,6 +6,8 @@ import {
   Truck,
   Copy,
   ExternalLink,
+  Store,
+  Globe,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import {
@@ -13,17 +15,18 @@ import {
   PIPELINE_STATUSES,
 } from '~/utils/orders'
 import { toFa, formatToman } from '~/utils/format'
-import type { TrackOrderResponse, OrderStatus } from '~/types/domain'
+import type { OrderStatus } from '~/types/domain'
+import type { AdminOrderRecord } from '~/composables/admin/useAdminOrders'
 
 defineProps<{
-  order: TrackOrderResponse
+  order: AdminOrderRecord
 }>()
 
 const emit = defineEmits<{
   updateStatus: [orderNumber: string, status: OrderStatus]
-  openDetail: [order: TrackOrderResponse]
-  openPackingSlip: [order: TrackOrderResponse]
-  openBarcode: [order: TrackOrderResponse]
+  openDetail: [order: AdminOrderRecord]
+  openPackingSlip: [order: AdminOrderRecord]
+  openBarcode: [order: AdminOrderRecord]
 }>()
 
 const copyText = (text: string, label: string) => {
@@ -42,10 +45,24 @@ const handleInlineStatusChange = (orderNumber: string, e: Event) => {
 
 <template>
   <tr class="hover:bg-slate-50/70 transition-colors">
-    <!-- کد سفارش و تاریخ -->
+    <!-- کد سفارش، کانال فروش و تاریخ -->
     <td class="p-3.5">
-      <span class="font-mono font-bold text-slate-900 text-xs block">{{ order.orderNumber }}</span>
-      <span class="text-[10px] text-slate-400 block mt-0.5">{{ order.createdAt }}</span>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="font-mono font-bold text-slate-900 text-xs">{{ order.orderNumber }}</span>
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold"
+          :class="
+            order.salesChannel === 'offline_pos'
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : 'bg-slate-100 text-slate-600 border-slate-200'
+          "
+        >
+          <Store v-if="order.salesChannel === 'offline_pos'" class="w-2.5 h-2.5" />
+          <Globe v-else class="w-2.5 h-2.5" />
+          <span>{{ order.salesChannel === 'offline_pos' ? 'فروش حضوری (POS)' : 'فروش آنلاین' }}</span>
+        </span>
+      </div>
+      <span class="text-[10px] text-slate-400 block mt-1">{{ order.createdAt }}</span>
     </td>
 
     <!-- خریدار و شماره تماس -->
@@ -63,8 +80,11 @@ const handleInlineStatusChange = (orderNumber: string, e: Event) => {
             <Copy class="w-3 h-3" />
           </button>
         </div>
-        <span class="text-[10px] text-slate-400 block truncate" :title="order.shippingAddress">
-          {{ order.shippingAddress }}
+        <span
+          class="text-[10px] text-slate-400 block truncate"
+          :title="order.salesChannel === 'offline_pos' ? 'تحویل حضوری در فروشگاه' : order.shippingAddress"
+        >
+          {{ order.salesChannel === 'offline_pos' ? 'تحویل حضوری در فروشگاه' : order.shippingAddress }}
         </span>
       </div>
     </td>

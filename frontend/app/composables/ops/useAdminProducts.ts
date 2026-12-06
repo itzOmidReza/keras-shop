@@ -9,7 +9,20 @@ export interface AdminProductVariant {
   colorHex: string
   size: string
   stock: number
+  costPrice: number
   sku: string
+}
+
+const resolveVariantCostPrice = (v: unknown): number => {
+  const raw = v as {
+    costPrice?: number | null
+    cost_price?: number | null
+    cost_price_rial?: number | null
+  }
+  if (raw.costPrice != null) return Math.max(0, Number(raw.costPrice) || 0)
+  if (raw.cost_price != null) return Math.max(0, Number(raw.cost_price) || 0)
+  if (raw.cost_price_rial != null) return Math.max(0, Math.round(Number(raw.cost_price_rial) / 10) || 0)
+  return 0
 }
 
 export interface AdminProductMeta {
@@ -294,6 +307,7 @@ export function useAdminProducts() {
           colorHex: color.hex,
           size,
           stock: existing ? existing.stock : 0,
+          costPrice: existing ? existing.costPrice : 0,
           sku: existing?.sku || `KRS-${productForm.value.slug || 'ITEM'}-${size}-${color.name.slice(0, 3)}`,
         })
       }
@@ -366,6 +380,7 @@ export function useAdminProducts() {
         colorHex: v.color_hex || '#1C1917',
         size: v.size,
         stock: v.stock ?? 0,
+        costPrice: resolveVariantCostPrice(v),
         sku: v.sku || `SKU-${product.id}-${v.size}`,
       })),
       fabric: product.fabric?.composition || '',
@@ -405,17 +420,22 @@ export function useAdminProducts() {
       ? f.galleryImages
       : f.mainImage ? [f.mainImage] : ['/placeholder.jpg']
 
-    const mappedVariants = f.variants.map((v, i) => ({
-      id: 9000 + i,
-      sku: v.sku,
-      color: v.color,
-      color_hex: v.colorHex,
-      size: v.size,
-      stock: Number(v.stock ?? 0),
-      reserved: 0,
-      price_override: Number(f.salePrice) || Number(f.basePrice),
-      compare_at_price: Number(f.basePrice) > Number(f.salePrice) ? Number(f.basePrice) : undefined,
-    }))
+    const mappedVariants = f.variants.map((v, i) => {
+      const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice ?? 0)))
+      return {
+        id: 9000 + i,
+        sku: v.sku,
+        color: v.color,
+        color_hex: v.colorHex,
+        size: v.size,
+        stock: Number(v.stock ?? 0),
+        reserved: 0,
+        price_override: Number(f.salePrice) || Number(f.basePrice),
+        compare_at_price: Number(f.basePrice) > Number(f.salePrice) ? Number(f.basePrice) : undefined,
+        cost_price: safeCostPrice,
+        cost_price_rial: Math.round(safeCostPrice * 10),
+      }
+    })
 
     if (f.id) {
       // ویرایش محصول در دیتابیس
@@ -464,14 +484,19 @@ export function useAdminProducts() {
               v.adminVariantId ||
               refreshedMeta?.variantIdsBySku[v.sku] ||
               refreshedMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`]
+            const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice ?? 0)))
             return vid
               ? {
                   variant_id: vid,
                   stock_qty: Math.max(0, Number(v.stock ?? 0)),
+                  cost_price_rial: Math.round(safeCostPrice * 10),
                 }
               : null
           })
-          .filter((item): item is { variant_id: string; stock_qty: number } => item !== null)
+          .filter(
+            (item): item is { variant_id: string; stock_qty: number; cost_price_rial: number } =>
+              item !== null,
+          )
 
         if (f.variants.length > 0 && (!resolvedAdminId || variantUpdates.length === 0)) {
           toast.error('شناسه مدیریتی محصول یا تنوع‌ها یافت نشد. لطفاً مجدداً وارد پنل مدیریت شوید.')
@@ -522,6 +547,7 @@ export function useAdminProducts() {
             colorHex: v.color_hex || '#1C1917',
             size: v.size,
             stock: v.stock ?? 0,
+            costPrice: resolveVariantCostPrice(v),
             sku: v.sku || `SKU-${syncedProduct.id}-${v.size}`,
           }))
         }

@@ -15,6 +15,11 @@ import {
 export type AdminOrderStatusTab = 'all' | 'processing' | 'shipped' | 'delivered' | 'archived'
 export type ManualOrderSalesChannel = 'offline_pos' | 'manual_online'
 
+export interface AdminOrderRecord extends TrackOrderResponse {
+  salesChannel?: 'online' | 'offline_pos' | 'manual_online' | string
+  paymentMethod?: string
+}
+
 export interface ManualOrderLineItemInput {
   variantId: string
   productId?: number | string
@@ -59,6 +64,25 @@ export interface UseAdminOrdersOptions {
   syncWithRoute?: boolean
 }
 
+function normalizeAdminOrder(
+  raw: TrackOrderResponse & { sales_channel?: string; payment_method?: string },
+  overrides?: { salesChannel?: string; paymentMethod?: string },
+): AdminOrderRecord {
+  const inferredChannel =
+    overrides?.salesChannel ||
+    raw.salesChannel ||
+    raw.sales_channel ||
+    (typeof raw.shippingAddress === 'string' && raw.shippingAddress.startsWith('فروش حضوری')
+      ? 'offline_pos'
+      : 'online')
+
+  return {
+    ...raw,
+    salesChannel: inferredChannel,
+    paymentMethod: overrides?.paymentMethod || raw.paymentMethod || raw.payment_method,
+  }
+}
+
 export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   const { syncWithRoute = false } = options
   const nuxtApp = useNuxtApp()
@@ -68,7 +92,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   const runtime = getAdminOrdersRuntime(nuxtApp)
 
   // لیست مشترک سفارش‌ها در سطح نشست Nuxt
-  const ordersList = useState<TrackOrderResponse[]>('admin_orders_list', () => [])
+  const ordersList = useState<AdminOrderRecord[]>('admin_orders_list', () => [])
 
   // وضعیت‌های فیلتر و صفحه‌بندی
   const activeStatusTab = useState<AdminOrderStatusTab>('admin_orders_status_tab', () => 'all')
@@ -92,15 +116,19 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
 
   // دراور و مودال‌ها
   const isDetailDrawerOpen = useState<boolean>('admin_orders_detail_open', () => false)
-  const selectedOrderForDetail = useState<TrackOrderResponse | null>('admin_orders_detail_item', () => null)
+  const selectedOrderForDetail = useState<AdminOrderRecord | null>('admin_orders_detail_item', () => null)
 
   const isPackingSlipOpen = useState<boolean>('admin_orders_packing_open', () => false)
-  const selectedOrderForPackingSlip = useState<TrackOrderResponse | null>('admin_orders_packing_item', () => null)
+  const selectedOrderForPackingSlip = useState<AdminOrderRecord | null>('admin_orders_packing_item', () => null)
 
   const isBarcodeModalOpen = useState<boolean>('admin_orders_barcode_open', () => false)
-  const selectedOrderForBarcode = useState<TrackOrderResponse | null>('admin_orders_barcode_item', () => null)
+  const selectedOrderForBarcode = useState<AdminOrderRecord | null>('admin_orders_barcode_item', () => null)
 
   const isManualOrderModalOpen = useState<boolean>('admin_orders_manual_open', () => false)
+  const manualOrderDefaultChannel = useState<ManualOrderSalesChannel>(
+    'admin_orders_manual_channel',
+    () => 'offline_pos',
+  )
 
   // استعلام زنده وضعیت پستی
   const isInquiring = useState<boolean>('admin_orders_inquiring', () => false)
@@ -135,7 +163,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       if (reqId !== runtime.requestId) return
 
       if (res && Array.isArray(res.items)) {
-        ordersList.value = res.items
+        ordersList.value = res.items.map((item) => normalizeAdminOrder(item))
         totalOrders.value = res.total ?? res.items.length
         totalPages.value = res.total_pages ?? Math.max(1, Math.ceil(totalOrders.value / pageSize.value))
         if (res.counts) {
@@ -512,7 +540,8 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   }
 
   // ثبت سفارش دستی جدید
-  const openManualOrderModal = () => {
+  const openManualOrderModal = (defaultChannel: ManualOrderSalesChannel = 'offline_pos') => {
+    manualOrderDefaultChannel.value = defaultChannel
     isManualOrderModalOpen.value = true
   }
 
@@ -553,7 +582,9 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
         body: payload,
       })
 
-      ordersList.value.unshift(created)
+      ordersList.value.unshift(
+        normalizeAdminOrder(created, { salesChannel, paymentMethod }),
+      )
       counts.value.all++
       counts.value.processing++
       totalOrders.value++
@@ -618,6 +649,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     isBarcodeModalOpen,
     selectedOrderForBarcode,
     isManualOrderModalOpen,
+    manualOrderDefaultChannel,
     isInquiring,
     activeInquiryResult,
     advanceOrderStatus,
