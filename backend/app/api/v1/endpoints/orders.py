@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.core.exceptions import DomainException
 from app.db.session import get_db
 from app.api.deps import get_current_user, get_optional_current_user, require_admin
-from app.models.enums import OrderStatus
+from app.models.enums import OrderStatus, UserRole
 from app.models.order import Order, OrderItem, InventoryMovement
 from app.models.user import User
 from app.models.product import Product, ProductVariant
@@ -730,30 +730,58 @@ async def create_manual_order_desk(
     db.add(order)
     await db.flush()
 
-    items_to_add = payload.items or [
-        {
-            "title": "پالتو کشمیر لیمیتد آتلیه",
-            "size": "M",
-            "color": "مشکی زغالی",
-            "quantity": 1,
-            "price": total_toman,
-            "image": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80",
-        }
-    ]
+    if not payload.items:
+        raise DomainException(
+            message="حداقل یک کالا باید برای ثبت سفارش دستی انتخاب شود.",
+            code="EMPTY_ITEMS",
+            status_code=400,
+        )
 
-    for it in items_to_add:
+    for it in payload.items:
+        qty = int(it.get("quantity") or 1)
+        unit_price_toman = int(it.get("price") or 0)
+        v_id = it.get("variantId") or it.get("variant_id")
+        cost_rial = None
+        if v_id and _is_valid_uuid(str(v_id)):
+            v_res = await db.execute(
+                select(ProductVariant)
+                .where(ProductVariant.id == uuid.UUID(str(v_id)))
+                .with_for_update()
+            )
+            variant = v_res.scalar_one_or_none()
+            if variant:
+                if variant.stock < qty:
+                    raise DomainException(
+                        message=f"موجودی انبار برای «{it.get('title', 'محصول')}» کافی نیست.",
+                        code="INSUFFICIENT_STOCK",
+                        status_code=400,
+                    )
+                variant.stock -= qty
+                cost_rial = variant.cost_price_rial
+                db.add(
+                    InventoryMovement(
+                        variant_id=variant.id,
+                        delta=-qty,
+                        reason="offline_sale",
+                        order_id=order.id,
+                        actor_user_id=admin_user.id,
+                    )
+                )
+
         order_item = OrderItem(
             order_id=order.id,
-            product_id=it.get("productId") or 1,
-            product_slug="atelier-cashmere-coat",
-            product_title=it.get("title") or "پالتو کشمیر لیمیتد آتلیه",
-            variant_title=f"{it.get('color', 'مشکی')} / {it.get('size', 'M')}",
-            size=it.get("size") or "M",
-            color=it.get("color") or "مشکی زغالی",
+            product_id=it.get("productId") if isinstance(it.get("productId"), int) else None,
+            variant_id=uuid.UUID(str(v_id)) if (v_id and _is_valid_uuid(str(v_id))) else None,
+            product_slug=it.get("slug"),
+            product_title=it.get("title") or "محصول سفارش دستی",
+            variant_title=f"{it.get('color') or ''} / {it.get('size') or ''}".strip(" /") or "استاندارد",
+            size=it.get("size"),
+            color=it.get("color"),
             image=it.get("image") or "",
-            quantity=it.get("quantity") or 1,
-            unit_price_rial=int(it.get("price", total_toman) * _TOMAN),
-            total_price_rial=int(it.get("price", total_toman) * it.get("quantity", 1) * _TOMAN),
+            quantity=qty,
+            unit_price_rial=unit_price_toman * _TOMAN,
+            total_price_rial=unit_price_toman * qty * _TOMAN,
+            cost_price_rial=cost_rial,
         )
         db.add(order_item)
 
@@ -771,7 +799,7 @@ async def create_manual_order_desk(
 async def get_order_by_identifier(
     order_identifier: str,
     db: AsyncSession = Depends(get_db),
-    admin_user: User = Depends(require_admin),
+    current_user: User = Depends(get_current_user),
 ):
     stmt = (
         select(Order)
@@ -786,6 +814,13 @@ async def get_order_by_identifier(
             message="سفارش یافت نشد.",
             code="ORDER_NOT_FOUND",
             status_code=404,
+        )
+
+    if current_user.role != UserRole.ADMIN and order.user_id != current_user.id:
+        raise DomainException(
+            message="شما اجازه دسترسی به این سفارش را ندارید.",
+            code="FORBIDDEN",
+            status_code=403,
         )
 
     # Return receipt format if queried by order_number (e.g. KERAS-...)

@@ -44,7 +44,10 @@ onMounted(async () => {
     const orderNum = Array.isArray(rawOrder) ? rawOrder[0] : rawOrder
     if (orderNum) {
       try {
-        const fetched = await $fetch<OrderReceipt>(`/api/orders/${encodeURIComponent(orderNum)}`)
+        const authStore = useAuthStore()
+        const fetched = await $fetch<OrderReceipt>(`/api/orders/${encodeURIComponent(orderNum)}`, {
+          headers: authStore.getAuthHeaders(),
+        })
         if (fetched && fetched.orderNumber) {
           order.value = fetched
         }

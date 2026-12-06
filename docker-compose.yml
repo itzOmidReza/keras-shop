@@ -60,7 +60,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-sage_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kerash#shop}
       POSTGRES_DB: ${POSTGRES_DB:-keras_db}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sage_user}:${POSTGRES_PASSWORD:-kerash#shop}@postgres:5432/${POSTGRES_DB:-keras_db}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       STORAGE_ENABLED: ${STORAGE_ENABLED:-true}
