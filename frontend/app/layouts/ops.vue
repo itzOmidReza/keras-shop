@@ -6,6 +6,7 @@ import {
   Boxes,
   Sparkles,
   Package,
+  Wallet,
   MessageSquareQuote,
   Tag,
   Tags,
@@ -98,6 +99,13 @@ const navItems = computed<NavItem[]>(() => [
     legacyTestId: 'tab-view-fulfillment',
   },
   {
+    id: 'accounting',
+    title: 'حسابداری و مالی',
+    path: '/internal-ops-nexus/accounting',
+    icon: Wallet,
+    testId: 'ops-nav-accounting',
+  },
+  {
     id: 'reviews',
     title: 'نظرات و دیدگاه‌ها',
     path: '/internal-ops-nexus/reviews',
@@ -174,6 +182,9 @@ const breadcrumb = computed(() => {
   }
   if (path.startsWith('/internal-ops-nexus/orders')) {
     return 'سفارش‌ها و ارسال'
+  }
+  if (path.startsWith('/internal-ops-nexus/accounting')) {
+    return 'حسابداری و مالی'
   }
   if (path.startsWith('/internal-ops-nexus/discounts')) {
     return 'تخفیف‌ها و کوپن‌ها'
@@ -482,13 +493,13 @@ const breadcrumb = computed(() => {
     </main>
 
     <!-- نوار ناوبری پایین صفحه مخصوص موبایل (Mobile Bottom Nav) -->
-    <nav class="lg:hidden fixed bottom-0 inset-x-0 h-14 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 flex items-center justify-around px-2 shadow-lg">
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 h-14 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 flex items-center justify-start sm:justify-around gap-1 overflow-x-auto px-2 shadow-lg">
       <NuxtLink
         v-for="item in navItems"
         :key="item.id"
         :to="item.path"
         :data-testid="item.testId"
-        class="flex-1 py-1 flex flex-col items-center justify-center gap-0.5 text-center transition-colors cursor-pointer"
+        class="shrink-0 min-w-[60px] flex-1 py-1 flex flex-col items-center justify-center gap-0.5 text-center transition-colors cursor-pointer"
         :class="isItemActive(item) ? 'text-ink font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'"
       >
         <div class="relative">
