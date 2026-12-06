@@ -2,6 +2,7 @@
 import { toast } from 'vue-sonner'
 import type { JournalArticle } from '~/types/domain'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { journalPageContent } from '~/data'
 
 export const JOURNAL_CATEGORIES = [
   { id: 'all', label: 'همه' },
@@ -126,7 +127,7 @@ export function useJournalArticles() {
       return
     }
 
-    toast.success('عضویت شما در خبرنامه و مجله استایل کراس با موفقیت ثبت شد.')
+    toast.success(journalPageContent.digestRibbon.subscribeSuccess)
     newsletterEmail.value = ''
   }
 

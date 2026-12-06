@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ShoppingBag, Heart, Check } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { productContent, siteConfig } from '~/data'
 
 const route = useRoute()
 const { getProductBySlug, getProductReviews, getRelatedProducts } = useProducts()
@@ -27,19 +28,19 @@ useHead({
   link: [
     {
       rel: 'canonical',
-      href: () => `https://kerass.ir/products/${slug.value}`,
+      href: () => `${siteConfig.url}/products/${slug.value}`,
     },
   ],
 })
 
 useSeoMeta({
-  title: () => `${product.value?.title || 'محصول'} | کراس`,
-  description: () => product.value?.description || 'خرید آنلاین پوشاک و اکسسوری باکیفیت در فروشگاه کراس',
-  ogTitle: () => product.value?.title || 'محصول کراس',
-  ogDescription: () => product.value?.description || 'خرید آنلاین پوشاک و اکسسوری باکیفیت در فروشگاه کراس',
+  title: () => `${product.value?.title || productContent.seo.titleFallback} | ${siteConfig.name}`,
+  description: () => product.value?.description || productContent.seo.fallbackDescription,
+  ogTitle: () => product.value?.title || `${productContent.seo.titleFallback} ${siteConfig.name}`,
+  ogDescription: () => product.value?.description || productContent.seo.fallbackDescription,
   ogImage: () => product.value?.images?.[0]?.url,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 if (product.value) {
@@ -245,14 +246,14 @@ const handleSizeSelectedFromGuide = (size: string) => {
             @click="handleAddToCart"
           >
             <ShoppingBag class="w-5 h-5 shrink-0" />
-            <span>{{ selectedSize ? 'افزودن به سبد خرید' : 'انتخاب سایز الزامی است' }}</span>
+            <span>{{ selectedSize ? productContent.actions.addToCart : productContent.actions.selectSizePrompt }}</span>
           </Button>
 
           <Button
             variant="outline"
             size="lg"
             class="h-12 w-12 rounded-xl border-sand hover:bg-sand/30 shrink-0 text-ink cursor-pointer transition-all active:scale-90"
-            :aria-label="isWishlisted ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
+            :aria-label="isWishlisted ? productContent.actions.wishlistRemove : productContent.actions.wishlistAdd"
             @click="handleToggleWishlist"
           >
             <Heart class="w-5 h-5 transition-colors" :class="isWishlisted ? 'fill-rose text-rose' : 'text-ink'" />

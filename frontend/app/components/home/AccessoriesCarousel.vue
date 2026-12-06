@@ -9,6 +9,7 @@ import {
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import type { Swiper as SwiperType } from 'swiper/types'
 import type { ProductListItem } from '~/types/domain'
+import { homeContent } from '~/data'
 
 interface Props {
   products?: ProductListItem[]
@@ -49,13 +50,13 @@ const scrollPrev = () => {
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage/10 text-sage text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-sage" />
-            <span>ریزجزئیات استایل</span>
+            <span>{{ homeContent.carousels.accessories.badge }}</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            اکسسوری، شال و دستمال سر
+            {{ homeContent.carousels.accessories.title }}
           </h2>
           <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            مجموعه شال، اسکارف، دستمال سر و اکسسوری مو برای کامل کردن استایل روزمره و مهمانی
+            {{ homeContent.carousels.accessories.subtitle }}
           </p>
         </div>
 
@@ -65,7 +66,7 @@ const scrollPrev = () => {
             to="/shop?division=accessories"
             class="text-xs font-bold text-sage hover:text-ink transition-colors hidden sm:inline-flex items-center gap-1.5"
           >
-            <span>مشاهده همه اکسسوری‌ها</span>
+            <span>{{ homeContent.carousels.accessories.viewAllLabel }}</span>
             <ArrowLeft class="w-3.5 h-3.5" />
           </NuxtLink>
 

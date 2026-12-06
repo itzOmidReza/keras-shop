@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Briefcase, Building, Laptop, Sparkles } from '@lucide/vue'
+import { careersPageContent } from '~/data'
 </script>
 
 <template>
@@ -7,21 +8,21 @@ import { Briefcase, Building, Laptop, Sparkles } from '@lucide/vue'
     <div class="container mx-auto max-w-4xl space-y-4">
       <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sand/60 border border-sand text-xs font-bold text-muted-foreground uppercase tracking-widest">
         <Briefcase class="w-3.5 h-3.5 text-rose" />
-        <span>پیوستن به تیم فروشگاه کراس</span>
+        <span>{{ careersPageContent.hero.badge }}</span>
       </div>
 
       <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-tight">
-        همراه ما در ساخت تجربه خرید آنلاین پوشاک باشید
+        {{ careersPageContent.hero.title }}
       </h1>
 
       <p class="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-        ما در فروشگاه کراس در کنار هم روی انتخاب بهترین پوشاک، ارائه تجربه کاربری سریع و پشتیبانی صمیمی به مشتریان کار می‌کنیم. اگر به دنیای مد، تجارت الکترونیک و کیفیت اهمیت می‌دهید، جای شما کنار ماست.
+        {{ careersPageContent.hero.description }}
       </p>
 
       <div class="flex flex-wrap items-center justify-center gap-3 pt-4 text-xs font-bold text-muted-foreground">
         <span class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-sand">
           <Building class="w-3.5 h-3.5 text-rose" />
-          دفتر مرکزی تهران
+          {{ careersPageContent.hero.officeLabel }}
         </span>
         <span class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-sand">
           <Laptop class="w-3.5 h-3.5 text-sage" />

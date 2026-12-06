@@ -1,6 +1,7 @@
 <!-- frontend/app/components/journal/JournalDigestRibbon.vue -->
 <script setup lang="ts">
 import { Mail, Sparkles } from '@lucide/vue'
+import { journalPageContent } from '~/data'
 
 defineProps<{
   email: string
@@ -29,15 +30,15 @@ const onSubmit = () => {
     <div class="relative z-10 max-w-3xl mx-auto text-center space-y-4">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white text-ink shadow-2xs border border-sand/60">
         <Sparkles class="w-3.5 h-3.5 text-rose" />
-        گاهی فراتر از مد، روایتی از هنر و کیفیت
+        {{ journalPageContent.digestRibbon.badge }}
       </div>
 
       <h3 class="text-xl sm:text-2xl lg:text-3xl font-black font-sans text-ink">
-        عضویت در خبرنامه و مجله استایل کراس
+        {{ journalPageContent.digestRibbon.title }}
       </h3>
 
       <p class="text-xs sm:text-sm text-ink/70 leading-relaxed font-sans max-w-xl mx-auto">
-        اولین نفری باشید که از مدل‌های جدید فصل، تخفیف‌های ویژه و راهنماهای کاربردی انتخاب لباس مطلع می‌شوید.
+        {{ journalPageContent.digestRibbon.description }}
       </p>
 
       <form class="flex flex-col sm:flex-row items-center justify-center gap-2.5 max-w-md mx-auto pt-2" @submit.prevent="onSubmit">

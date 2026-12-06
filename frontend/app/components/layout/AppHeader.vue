@@ -150,15 +150,15 @@ onUnmounted(() => {
 
           <NuxtLink
             to="/"
-            aria-label="صفحه اصلی فروشگاه آنلاین پوشاک کراس"
+            :aria-label="`صفحه اصلی ${siteConfig.fullName}`"
             class="flex items-center gap-2.5 sm:gap-3 group rounded-xl py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/50"
           >
             <span
               class="relative flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full bg-white border border-sand/90 shadow-2xs overflow-hidden transition-transform duration-300 group-hover:scale-105"
             >
               <img
-                src="/logo.jpg"
-                alt="لوگوی فروشگاه پوشاک کراس"
+                :src="siteConfig.logo"
+                :alt="siteConfig.logoAlt"
                 width="48"
                 height="48"
                 class="h-full w-full object-contain scale-125 mix-blend-multiply"
@@ -170,7 +170,7 @@ onUnmounted(() => {
                 {{ brandNameFa || siteConfig.name }}
               </span>
               <span class="hidden sm:inline-block text-[10px] font-medium text-muted-foreground">
-                فروشگاه آنلاین پوشاک
+                {{ siteConfig.storeSubtitle }}
               </span>
             </span>
           </NuxtLink>

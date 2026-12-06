@@ -1,11 +1,20 @@
-export const FREE_SHIPPING_THRESHOLD = 1500000 // ۱,۵۰۰,۰۰۰ تومان به عنوان حد نصاب ارسال رایگان
+// frontend/app/data/value-props.ts
+import { siteConfig } from './site'
+
+export const FREE_SHIPPING_THRESHOLD = siteConfig.policies.freeShippingThreshold
 
 export const announcementBar = {
   text: 'ارسال رایگان برای تمام سفارش‌های بالای ۱٫۵۰۰٫۰۰۰ تومان',
-  highlight: 'ضمانت تعویض تا ۷ روز کاری',
+  highlight: `ضمانت تعویض تا ${siteConfig.policies.returnPolicyDays === 7 ? '۷' : siteConfig.policies.returnPolicyDays} روز کاری`,
 } as const
 
-export const brandPerks = [
+export interface BrandPerkItem {
+  icon: 'Truck' | 'RotateCcw' | 'ShieldCheck' | 'Sparkles'
+  title: string
+  description: string
+}
+
+export const brandPerks: readonly BrandPerkItem[] = [
   {
     icon: 'Truck',
     title: 'ارسال سریع کشوری',
@@ -26,4 +35,4 @@ export const brandPerks = [
     title: 'انتخاب‌های تازه هر هفته',
     description: 'پوشاک روزمره، فصلی و اکسسوری',
   },
-] as const
+]

@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { Clock, Calendar, ArrowRight, Share2, BookOpen } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { journalPageContent, siteConfig } from '~/data'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
@@ -15,7 +16,7 @@ const { data: article, error } = await useAsyncData(
 if (error.value || !article.value) {
   throw createError({
     statusCode: 404,
-    statusMessage: 'مقاله مورد نظر در ژورنال کراس یافت نشد.',
+    statusMessage: `مقاله مورد نظر در ${journalPageContent.seo.articleTitleSuffix} یافت نشد.`,
     fatal: true,
   })
 }
@@ -24,19 +25,19 @@ useHead({
   link: [
     {
       rel: 'canonical',
-      href: () => `https://kerass.ir/journal/${slug.value}`,
+      href: () => `${siteConfig.url}/journal/${slug.value}`,
     },
   ],
 })
 
 useSeoMeta({
-  title: () => `${article.value?.title || 'مقاله'} | مجله استایل کراس`,
-  description: () => article.value?.excerpt || 'مجله استایل و راهنمای پوشاک فروشگاه آنلاین کراس',
-  ogTitle: () => article.value?.title || 'مقاله مجله استایل کراس',
-  ogDescription: () => article.value?.excerpt || 'مجله استایل و راهنمای پوشاک فروشگاه آنلاین کراس',
+  title: () => `${article.value?.title || journalPageContent.seo.articleTitleFallback} | ${journalPageContent.seo.articleTitleSuffix}`,
+  description: () => article.value?.excerpt || journalPageContent.seo.articleFallbackDescription,
+  ogTitle: () => article.value?.title || journalPageContent.seo.articleTitleSuffix,
+  ogDescription: () => article.value?.excerpt || journalPageContent.seo.articleFallbackDescription,
   ogImage: () => article.value?.coverImage,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 if (article.value) {

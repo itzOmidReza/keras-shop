@@ -6,6 +6,7 @@ import {
   DEFAULT_MAX_PRICE,
 } from '~/composables/catalog/useShopCatalog'
 import type { ProductCategory } from '~/types/domain'
+import { shopContent, siteConfig } from '~/data'
 
 const route = useRoute()
 
@@ -15,19 +16,19 @@ useHead({
       rel: 'canonical',
       href: () => {
         const page = route.query.page ? `?page=${route.query.page}` : ''
-        return `https://kerass.ir/shop${page}`
+        return `${siteConfig.url}${shopContent.seo.canonicalPath}${page}`
       },
     },
   ],
 })
 
 useSeoMeta({
-  title: 'کاتالوگ و فروشگاه چهارفصل پوشاک و اکسسوری | کراس',
-  description: 'مجموعه پوشاک ادیتوریال، بافت، پالتو، شومیز و اکسسوری‌های دست‌ساز چهارفصل کراس.',
-  ogTitle: 'کاتالوگ و فروشگاه چهارفصل پوشاک و اکسسوری | کراس',
-  ogDescription: 'مجموعه پوشاک ادیتوریال، بافت، پالتو، شومیز و اکسسوری‌های دست‌ساز چهارفصل کراس.',
+  title: shopContent.seo.title,
+  description: shopContent.seo.description,
+  ogTitle: shopContent.seo.title,
+  ogDescription: shopContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const {

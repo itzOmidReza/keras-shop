@@ -2,45 +2,7 @@
 <script setup lang="ts">
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay, FreeMode } from 'swiper/modules'
-
-interface BrandItem {
-  id: string
-  slug: string
-  name: string
-}
-
-const defaultBrands: BrandItem[] = [
-  {
-    id: 'toteme',
-    slug: 'toteme',
-    name: 'TOTÊME',
-  },
-  {
-    id: 'massimo-dutti',
-    slug: 'massimo-dutti',
-    name: 'MASSIMO DUTTI',
-  },
-  {
-    id: 'cos',
-    slug: 'cos',
-    name: 'COS',
-  },
-  {
-    id: 'zara',
-    slug: 'zara',
-    name: 'ZARA',
-  },
-  {
-    id: 'mango',
-    slug: 'mango',
-    name: 'MANGO',
-  },
-  {
-    id: 'keras-atelier',
-    slug: 'keras-atelier',
-    name: 'KERAS COLLECTION',
-  },
-]
+import { homeContent } from '~/data'
 
 const taxonomyStore = useTaxonomyStore()
 
@@ -52,7 +14,7 @@ const displayBrands = computed(() => {
   if (taxonomyStore.brands && taxonomyStore.brands.length > 0) {
     return taxonomyStore.brands
   }
-  return defaultBrands
+  return homeContent.brandMarquee.defaultBrands
 })
 </script>
 
@@ -60,7 +22,7 @@ const displayBrands = computed(() => {
   <section class="border-y border-sand/60 bg-sand/20 py-6 sm:py-8 overflow-hidden select-none">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 mb-4 text-center">
       <p class="text-[11px] font-bold text-muted-foreground tracking-wide">
-        برندها و سبک‌های منتخب فروشگاه
+        {{ homeContent.brandMarquee.heading }}
       </p>
     </div>
     <div class="w-full">

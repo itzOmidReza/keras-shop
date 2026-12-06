@@ -1,18 +1,20 @@
 <script setup lang="ts">
+import { siteConfig } from '~/data'
+
 const isMobileNavOpen = ref(false)
 
 useSchemaOrg([
   defineOrganization({
-    name: 'کراس',
-    alternateName: 'Keras Collection',
-    url: 'https://kerass.ir',
-    logo: '/logo.jpg',
-    description: 'فروشگاه آنلاین پوشاک و اکسسوری کراس؛ خرید اینترنتی لباس‌های روزمره و فصلی با کیفیت بالا و ارسال سریع',
+    name: siteConfig.name,
+    alternateName: siteConfig.seo.organizationAlternateName,
+    url: siteConfig.url,
+    logo: siteConfig.logo,
+    description: siteConfig.seo.organizationDescription,
   }),
   defineWebSite({
-    name: 'فروشگاه اینترنتی پوشاک کراس',
-    url: 'https://kerass.ir',
-    description: 'خرید آنلاین انواع کت، مانتو، بافت، شومیز، شلوار و اکسسوری در فروشگاه پوشاک کراس',
+    name: siteConfig.seo.webSiteName,
+    url: siteConfig.url,
+    description: siteConfig.seo.webSiteDescription,
   }),
 ])
 </script>

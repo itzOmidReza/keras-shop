@@ -4,6 +4,7 @@ import {
   Sparkles,
   ArrowLeft,
 } from '@lucide/vue'
+import { homeContent } from '~/data'
 
 const settingsStore = useSettingsStore()
 
@@ -29,8 +30,9 @@ const pickHeroText = (val: string | undefined, fallback: string): string => {
 const hero = computed(() => {
   const remote = settingsStore.settings.homeHero
   const rawImage = remote?.imageUrl
+  const fallbackHero = homeContent.hero
   const imageUrl = !rawImage || rawImage.includes(LEGACY_UNSPLASH_HERO)
-    ? '/images/hero.JPG'
+    ? fallbackHero.imageUrl
     : rawImage
 
   const hasLegacyHeadline =
@@ -39,29 +41,20 @@ const hero = computed(() => {
     isLegacyText(remote?.description)
 
   return {
-    badgeText: pickHeroText(remote?.badgeText, 'کلکسیون جدید فصل • ارسال سریع سراسر کشور'),
-    titlePrefix: hasLegacyHeadline ? 'استایل روزمره و شیک' : (remote?.titlePrefix || 'استایل روزمره و شیک'),
-    titleHighlight: hasLegacyHeadline ? 'با انتخاب‌های تازه' : (remote?.titleHighlight || 'با انتخاب‌های تازه'),
-    titleSuffix: hasLegacyHeadline ? 'کراس' : (remote?.titleSuffix || 'کراس'),
-    description: pickHeroText(
-      remote?.description,
-      'مجموعه‌ای دست‌چین از کت، مانتو، بافت، شومیز و اکسسوری با دوخت تمیز و پارچه‌های باکیفیت برای استایل روزمره و چهارفصل.',
-    ),
-    primaryCtaText: hasLegacyHeadline ? 'مشاهده جدیدترین‌ها' : (remote?.primaryCtaText || 'مشاهده جدیدترین‌ها'),
-    primaryCtaLink: hasLegacyHeadline ? '/shop?sort=newest' : (remote?.primaryCtaLink || '/shop?sort=newest'),
-    secondaryCtaText: hasLegacyHeadline ? 'مشاهده پوشاک' : (remote?.secondaryCtaText || 'مشاهده پوشاک'),
-    secondaryCtaLink: hasLegacyHeadline ? '/shop?division=apparel' : (remote?.secondaryCtaLink || '/shop?division=apparel'),
-    bottomBadgeText: pickHeroText(
-      remote?.bottomBadgeText,
-      'تضمین کیفیت دوخت و پارچه • تعویض آسان سایز تا ۷ روز کاری',
-    ),
+    badgeText: pickHeroText(remote?.badgeText, fallbackHero.badgeText),
+    titlePrefix: hasLegacyHeadline ? fallbackHero.titlePrefix : (remote?.titlePrefix || fallbackHero.titlePrefix),
+    titleHighlight: hasLegacyHeadline ? fallbackHero.titleHighlight : (remote?.titleHighlight || fallbackHero.titleHighlight),
+    titleSuffix: hasLegacyHeadline ? fallbackHero.titleSuffix : (remote?.titleSuffix || fallbackHero.titleSuffix),
+    description: pickHeroText(remote?.description, fallbackHero.description),
+    primaryCtaText: hasLegacyHeadline ? fallbackHero.primaryCtaText : (remote?.primaryCtaText || fallbackHero.primaryCtaText),
+    primaryCtaLink: hasLegacyHeadline ? fallbackHero.primaryCtaLink : (remote?.primaryCtaLink || fallbackHero.primaryCtaLink),
+    secondaryCtaText: hasLegacyHeadline ? fallbackHero.secondaryCtaText : (remote?.secondaryCtaText || fallbackHero.secondaryCtaText),
+    secondaryCtaLink: hasLegacyHeadline ? fallbackHero.secondaryCtaLink : (remote?.secondaryCtaLink || fallbackHero.secondaryCtaLink),
+    bottomBadgeText: pickHeroText(remote?.bottomBadgeText, fallbackHero.bottomBadgeText),
     imageUrl,
-    imageAlt: pickHeroText(
-      remote?.imageAlt,
-      'استایل پاییزه با کت کوتاه، بلوز دانتل و کیف دوشی کرم از فروشگاه پوشاک کراس',
-    ),
-    imageBadgeLabel: pickHeroText(remote?.imageBadgeLabel, 'انتخاب فصل'),
-    imageBadgeValue: pickHeroText(remote?.imageBadgeValue, 'کت کوتاه و استایل روزمره کراس'),
+    imageAlt: pickHeroText(remote?.imageAlt, fallbackHero.imageAlt),
+    imageBadgeLabel: pickHeroText(remote?.imageBadgeLabel, fallbackHero.imageBadgeLabel),
+    imageBadgeValue: pickHeroText(remote?.imageBadgeValue, fallbackHero.imageBadgeValue),
   }
 })
 </script>

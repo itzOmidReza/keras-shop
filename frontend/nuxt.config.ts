@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import tailwindcss from '@tailwindcss/vite';
+import { siteConfig } from './app/data/site';
 
 export default defineNuxtConfig({
   // ۱. تنظیمات پایه پروژه و Nuxt
@@ -71,8 +72,8 @@ export default defineNuxtConfig({
 
   // ۵. سئو و سورس تصاویر
   site: {
-    url: process.env.NUXT_PUBLIC_SITE_URL || 'https://kerass.ir',
-    name: 'کراس',
+    url: process.env.NUXT_PUBLIC_SITE_URL || siteConfig.url,
+    name: siteConfig.name,
     defaultLocale: 'fa',
     indexable: false,
   },
@@ -91,7 +92,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     backendUrl: process.env.BACKEND_URL || 'http://127.0.0.1:8000',
     public: {
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://kerass.ir',
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || siteConfig.url,
       cdnUrl: process.env.NUXT_PUBLIC_CDN_URL || 'https://dl.kerass.ir',
       apiBase: '/api',
       enableDevGateway: process.env.NUXT_PUBLIC_ENABLE_DEV_GATEWAY === 'true',

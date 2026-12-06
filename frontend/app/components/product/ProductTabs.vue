@@ -12,6 +12,7 @@ import {
   Calendar,
 } from '@lucide/vue'
 import type { ProductDetail } from '~/types/domain'
+import { productContent, siteConfig } from '~/data'
 
 interface Props {
   product?: ProductDetail
@@ -53,62 +54,34 @@ const garmentFabric = computed(() => {
 const garmentFit = computed(() => {
   return (
     props.product?.fit_note ||
-    'قواره آزاد و ادیتوریال (Oversized) با آزادی کامل در حرکت و حفظ فرم متوازن'
+    productContent.tabs.fallbackFitNote
   )
 })
 
-const seasonMap: Record<string, string> = {
-  'fall-1405': 'پاییزه و خنک / استایل روزمره و کژوال',
-  'winter-1405': 'زمستانه و گرم / استایل چندلایه و روزمره',
-  'spring-1406': 'بهاره و معتدل / روزمره، کاری و مهمانی',
-  'summer-1405': 'تابستانه و خنک / گردش و استفاده روزمره',
-}
+const seasonMap: Record<string, string> = productContent.tabs.seasonMap
 
 const garmentSeason = computed(() => {
   if (props.product?.season && seasonMap[props.product.season]) {
     return seasonMap[props.product.season]
   }
-  return 'چهارفصل / روزمره لوکس و محیط‌های نیمه‌رسمی'
+  return productContent.tabs.fallbackSeason
 })
 
 const garmentCare = computed(() => {
   return (
     props.product?.fabric?.care ||
     props.fabric?.care ||
-    'شست‌وشوی دستی با آب سرد ۳۰ درجه با شوینده ملایم، عدم استفاده از سفیدکننده، اتوکشی در دمای پایین با پارچه محافظ.'
+    productContent.tabs.fallbackCare
   )
 })
 
-const highlights = [
-  'بافت باکیفیت، لطیف و تنفس‌پذیر برای استفاده روزمره',
-  'دوخت تمیز و ایستایی خوش‌فرم روی اندام',
-  'تنوع سایز دقیق با جدول اندازه‌گیری استاندارد',
-  'کنترل کیفی کامل پیش از ارسال مرسوله',
-  'مقاومت بالا در برابر پرزدهی و تغییر رنگ پس از شست‌وشو',
-]
+const highlights = productContent.tabs.highlights
 
-const careInstructions = [
-  {
-    icon: Droplets,
-    title: 'دمای شست‌وشو',
-    desc: 'حداکثر ۳۰ درجه سانتی‌گراد با دور ملایم ماشین لباس‌شویی.',
-  },
-  {
-    icon: Flame,
-    title: 'عدم استفاده از نرم‌کننده',
-    desc: 'مواد نرم‌کننده خاصیت تنفس‌پذیری الیاف را کاهش می‌دهند.',
-  },
-  {
-    icon: Wind,
-    title: 'خشک‌کردن طبیعی',
-    desc: 'پهن کردن در سایه؛ از خشک‌کن حرارتی استفاده نکنید.',
-  },
-  {
-    icon: Sun,
-    title: 'اتو کشی',
-    desc: 'پارچه چروک‌ناپذیر است؛ نیاز به اتوکشی مستقیم ندارد.',
-  },
-]
+const careIcons = [Droplets, Flame, Wind, Sun] as const
+const careInstructions = productContent.tabs.careInstructions.map((item, idx) => ({
+  ...item,
+  icon: careIcons[idx] ?? Droplets,
+}))
 </script>
 
 <template>
@@ -145,10 +118,10 @@ value="care"
           <article class="lg:col-span-8 space-y-6 text-ink leading-relaxed">
             <header class="space-y-2">
               <h3 class="text-lg font-bold text-ink">
-                طراحی کاربردی، دوخت تمیز و راحتی روزمره
+                {{ productContent.tabs.articleTitle }}
               </h3>
               <p class="text-xs text-muted-foreground font-medium">
-                بررسی جزئیات جنس پارچه و تنخور محصول در فروشگاه کراس
+                {{ productContent.tabs.articleSubtitle }}
               </p>
             </header>
 
@@ -157,7 +130,7 @@ value="care"
                 {{ displayDescription }}
               </p>
               <p>
-                این محصول با تمرکز بر ایستایی خوش‌فرم، لطافت پارچه و آزادی حرکت برای استفاده روزمره، محیط کار و موقعیت‌های نیمه‌رسمی انتخاب شده است. لطفاً پیش از انتخاب سایز، جدول ابعاد محصول را بررسی نمایید.
+                {{ productContent.tabs.articleSecondParagraph }}
               </p>
             </div>
 
@@ -182,15 +155,15 @@ v-for="point in highlights" :key="point"
             <div class="flex items-center gap-2 text-rose">
               <Shirt class="w-4 h-4" />
               <h4 class="text-xs font-bold uppercase tracking-wider text-ink">
-                پیشنهاد استایلینگ کراس
+                {{ productContent.tabs.stylingAsideTitle }}
               </h4>
             </div>
             <p class="text-xs leading-relaxed text-muted-foreground">
-              برای ایجاد بهترین هارمونی استایل، می‌توانید این محصول را با شال‌ها و اکسسوری‌های <strong class="text-ink font-bold">فروشگاه کراس</strong> ست کنید.
+              {{ productContent.tabs.stylingAsideBody }}
             </p>
             <div class="pt-2 border-t border-sand/80">
               <NuxtLink to="/shop" class="inline-flex items-center gap-1 text-xs font-bold text-rose hover:underline">
-                <span>مشاهده محصولات مکمل</span>
+                <span>{{ productContent.tabs.stylingAsideCta }}</span>
                 <span>←</span>
               </NuxtLink>
             </div>
@@ -209,7 +182,7 @@ v-for="point in highlights" :key="point"
                 جدول مشخصات مهندسی و دوخت
               </h3>
               <span class="text-[11px] font-medium text-muted-foreground">
-                استاندارد استودیو کراس
+                استاندارد کیفی {{ siteConfig.fullName }}
               </span>
             </div>
 
@@ -289,7 +262,7 @@ v-for="point in highlights" :key="point"
               </h3>
             </div>
             <span class="text-xs text-muted-foreground font-medium">
-              استاندارد کیفی استودیو کراس
+              استاندارد کیفی {{ siteConfig.fullName }}
             </span>
           </div>
 

@@ -9,6 +9,7 @@ import {
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import type { Swiper as SwiperType } from 'swiper/types'
 import type { ProductListItem } from '~/types/domain'
+import { homeContent } from '~/data'
 
 interface Props {
   products?: ProductListItem[]
@@ -20,13 +21,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const swiperInstance = ref<SwiperType | null>(null)
 const activeCategoryTab = ref<'all' | 'shirts-blouses' | 'knitwear' | 'accessories'>('all')
-
-const tabs = [
-  { id: 'all', label: 'همه ترندها' },
-  { id: 'shirts-blouses', label: 'شومیز و پیراهن' },
-  { id: 'knitwear', label: 'بافت و پلیور' },
-  { id: 'accessories', label: 'اکسسوری و شال' },
-] as const
+const tabs = homeContent.carousels.trending.tabs
 
 const filteredProducts = computed(() => {
   if (activeCategoryTab.value === 'shirts-blouses') {
@@ -68,10 +63,10 @@ watch(activeCategoryTab, () => {
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-rose" />
-            <span>پرطرفدارترین‌های این فصل</span>
+            <span>{{ homeContent.carousels.trending.badge }}</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            محصولات پرفروش و محبوب
+            {{ homeContent.carousels.trending.title }}
           </h2>
         </div>
 

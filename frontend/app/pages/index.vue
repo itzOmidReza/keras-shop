@@ -1,23 +1,23 @@
 <!-- frontend/app/pages/index.vue -->
 <script setup lang="ts">
-import { siteConfig } from '~/data'
+import { homeContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/',
+      href: `${siteConfig.url}/`,
     },
   ],
 })
 
 useSeoMeta({
-  title: `${siteConfig.name} | فروشگاه آنلاین پوشاک و اکسسوری`,
-  description: 'فروشگاه آنلاین پوشاک کراس؛ خرید اینترنتی کت، مانتو، بافت، شومیز، شلوار و اکسسوری با کیفیت بالا، راهنمای سایزبندی دقیق و ارسال سریع کشوری.',
-  ogTitle: `${siteConfig.name} | فروشگاه آنلاین پوشاک و اکسسوری`,
-  ogDescription: 'فروشگاه آنلاین پوشاک کراس؛ خرید اینترنتی کت، مانتو، بافت، شومیز، شلوار و اکسسوری با کیفیت بالا، راهنمای سایزبندی دقیق و ارسال سریع کشوری.',
+  title: homeContent.seo.title,
+  description: homeContent.seo.description,
+  ogTitle: homeContent.seo.title,
+  ogDescription: homeContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const { getProducts } = useProducts()

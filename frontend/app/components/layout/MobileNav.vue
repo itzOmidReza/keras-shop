@@ -85,8 +85,8 @@ onUnmounted(() => {
             >
               <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-sand/90 shadow-2xs overflow-hidden">
                 <img
-                  src="/logo.jpg"
-                  alt="لوگوی فروشگاه پوشاک کراس"
+                  :src="siteConfig.logo"
+                  :alt="siteConfig.logoAlt"
                   width="40"
                   height="40"
                   class="h-full w-full object-contain scale-125 mix-blend-multiply"
@@ -97,7 +97,7 @@ onUnmounted(() => {
                   {{ brandNameFa || siteConfig.name }}
                 </span>
                 <span class="text-[10px] font-medium text-muted-foreground">
-                  فروشگاه آنلاین پوشاک
+                  {{ siteConfig.storeSubtitle }}
                 </span>
               </span>
             </NuxtLink>

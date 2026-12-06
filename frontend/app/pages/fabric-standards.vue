@@ -13,23 +13,24 @@ import {
   Activity,
   Wind,
 } from '@lucide/vue'
+import { fabricStandardsPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/fabric-standards',
+      href: `${siteConfig.url}/fabric-standards`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'استاندارد الیاف و آزمون شفافیت | کراس',
-  description: 'مشخصات فنی الیاف Move و Calm، گرماژ پارچه، آزمون اسکات ۱۰۰٪ پوشاننده و شیوه‌نامه مراقبت از منسوجات کراس',
-  ogTitle: 'استاندارد الیاف و آزمون شفافیت | کراس',
-  ogDescription: 'مشخصات فنی الیاف Move و Calm، گرماژ پارچه، آزمون اسکات ۱۰۰٪ پوشاننده و شیوه‌نامه مراقبت از منسوجات کراس',
+  title: fabricStandardsPageContent.seo.title,
+  description: fabricStandardsPageContent.seo.description,
+  ogTitle: fabricStandardsPageContent.seo.title,
+  ogDescription: fabricStandardsPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const moveSpecs = {
@@ -138,15 +139,15 @@ const careInstructions = [
       <div class="container mx-auto px-4 max-w-4xl text-center space-y-6">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
           <Layers class="w-3.5 h-3.5" />
-          <span>مهندسی نساجی و استانداردهای فنی</span>
+          <span>{{ fabricStandardsPageContent.hero.badge }}</span>
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-tight sm:leading-tight">
-          استاندارد پارچه، دوخت و کنترل کیفیت کراس
+          {{ fabricStandardsPageContent.hero.title }}
         </h1>
 
         <p class="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-          در فروشگاه کراس، هر محصول پیش از عرضه از نظر جنس پارچه، ثبات رنگ و تمیزی دوخت بررسی می‌شود تا لباسی که به دستتان می‌رسد دقیقاً مطابق انتظار شما باشد.
+          {{ fabricStandardsPageContent.hero.description }}
         </p>
       </div>
     </section>

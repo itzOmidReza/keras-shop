@@ -1,56 +1,9 @@
 <!-- frontend/app/components/home/BentoCategoryGrid.vue -->
 <script setup lang="ts">
 import { ArrowLeft, Sparkles } from '@lucide/vue'
+import { homeContent } from '~/data'
 
-interface BentoCard {
-  id: string
-  title: string
-  subtitle: string
-  ctaText: string
-  href: string
-  image: string
-  bgClass: string
-}
-
-// ۴ کارت فرعی در بخش شبکه راست (یا چپ در LTR)
-const smallCards: BentoCard[] = [
-  {
-    id: 'shirts-blouses',
-    title: 'پیراهن و شومیز',
-    subtitle: 'لینن اسلپ و کتان شسته',
-    ctaText: 'خرید شومیز',
-    href: '/shop?category=shirts-blouses',
-    image: 'https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=600&q=80',
-    bgClass: 'bg-sand/30 border-sand/70',
-  },
-  {
-    id: 'knitwear',
-    title: 'بافت و پلیور',
-    subtitle: 'کشمیر و بافت بوکله',
-    ctaText: 'مشاهده بافت‌ها',
-    href: '/shop?category=knitwear',
-    image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80',
-    bgClass: 'bg-paper border-sand/80',
-  },
-  {
-    id: 'scarves',
-    title: 'اسکارف و دستمال سر',
-    subtitle: 'ابریشم طبیعی و ژاکارد',
-    ctaText: 'خرید اسکارف',
-    href: '/shop?category=scarves',
-    image: 'https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=600&q=80',
-    bgClass: 'bg-sand/20 border-sand/60',
-  },
-  {
-    id: 'hair-accessories',
-    title: 'اکسسوری‌های مو',
-    subtitle: 'اسکرانچی ابریشم و گیره سلولز',
-    ctaText: 'مشاهده اکسسوری مو',
-    href: '/shop?category=hair-accessories',
-    image: 'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=600&q=80',
-    bgClass: 'bg-rose/5 border-rose/20',
-  },
-]
+const { badge, title, viewAllLabel, featuredCard, smallCards } = homeContent.bentoCategories
 </script>
 
 <template>
@@ -61,10 +14,10 @@ const smallCards: BentoCard[] = [
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-rose" />
-            <span>دسته‌بندی‌های منتخب فروشگاه</span>
+            <span>{{ badge }}</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            خرید بر اساس دسته‌بندی پوشاک و اکسسوری
+            {{ title }}
           </h2>
         </div>
 
@@ -72,22 +25,22 @@ const smallCards: BentoCard[] = [
           to="/shop"
           class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-ink hover:text-rose transition-colors"
         >
-          <span>مشاهده تمامی محصولات</span>
+          <span>{{ viewAllLabel }}</span>
           <ArrowLeft class="w-4 h-4" />
         </NuxtLink>
       </div>
 
-      <!-- ساختار شبکه نامتقارن بنتو (Asymmetric Bento Grid) مطابق تصویر رفرنس Luxora -->
+      <!-- ساختار شبکه نامتقارن بنتو -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-6">
-        <!-- کارت بزرگ شاخص (اسپن ۲ ردیف) — پوشاک و دراپ پاییز -->
+        <!-- کارت بزرگ شاخص (اسپن ۲ ردیف) -->
         <NuxtLink
-          to="/shop?division=apparel"
+          :to="featuredCard.href"
           class="group relative lg:col-span-5 lg:row-span-2 min-h-[420px] lg:min-h-[500px] rounded-3xl overflow-hidden border border-sand/80 shadow-xs flex flex-col justify-end p-6 sm:p-8 transition-all duration-500 hover:shadow-md cursor-pointer"
         >
           <!-- تصویر تمام قد مدل -->
           <NuxtImg
-            src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80"
-            alt="پوشاک روزمره و فصلی فروشگاه کراس"
+            :src="featuredCard.image"
+            :alt="featuredCard.alt"
             class="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
             loading="lazy"
           />
@@ -98,19 +51,19 @@ const smallCards: BentoCard[] = [
           <!-- محتوای کارت بزرگ -->
           <div class="relative z-10 space-y-3 text-start text-paper">
             <span class="inline-block px-3 py-1 rounded-full bg-paper/20 backdrop-blur-md border border-paper/30 text-[11px] font-bold">
-              کلکسیون جدید فصل
+              {{ featuredCard.badge }}
             </span>
 
             <h3 class="text-2xl sm:text-3xl font-bold leading-tight group-hover:text-sand transition-colors">
-              پوشاک روزمره و فصلی
+              {{ featuredCard.title }}
             </h3>
 
             <p class="text-xs sm:text-sm text-sand/90 leading-relaxed max-w-sm">
-              کت و بارانی، شومیزهای سبک، بافت و شلوارهای خوش‌فرم برای استفاده روزمره و استایل چهارفصل.
+              {{ featuredCard.description }}
             </p>
 
             <div class="pt-2 flex items-center gap-2 text-xs sm:text-sm font-bold text-paper group-hover:text-rose transition-colors">
-              <span>مشاهده همه پوشاک</span>
+              <span>{{ featuredCard.ctaText }}</span>
               <ArrowLeft class="w-4 h-4 transition-transform group-hover:-translate-x-1" />
             </div>
           </div>

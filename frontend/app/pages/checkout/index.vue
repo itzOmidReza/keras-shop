@@ -2,10 +2,11 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import { formatToman } from '~/utils/format'
+import { siteConfig } from '~/data'
 
 useSeoMeta({
-  title: 'تسویه حساب و ثبت سفارش | کراس',
-  description: 'تکمیل اطلاعات آدرس، انتخاب شیوه ارسال و پرداخت سفارش در کراس',
+  title: `تسویه حساب و ثبت سفارش | ${siteConfig.name}`,
+  description: `تکمیل اطلاعات آدرس، انتخاب شیوه ارسال و پرداخت سفارش در ${siteConfig.fullName}`,
 })
 
 const cartStore = useCartStore()

@@ -8,6 +8,7 @@ import {
   Lock,
 } from '@lucide/vue'
 import type { ShippingMethod, PaymentMethod } from '~/types/domain'
+import { checkoutContent } from '~/data'
 
 defineProps<{
   selectedShipping: ShippingMethod
@@ -39,10 +40,10 @@ const { flatShippingFee, estimatedDispatchText } = useSiteSettings()
     <div class="rounded-2xl border border-sand bg-white p-6 sm:p-8 shadow-2xs space-y-4">
       <div class="border-b border-sand/70 pb-3">
         <h2 class="text-lg font-bold text-ink">
-          شیوه ارسال مرسوله
+          {{ checkoutContent.paymentStep.shippingHeading }}
         </h2>
         <p class="text-xs text-muted-foreground mt-1">
-          سفارش شما با بسته‌بندی امن و تمیز فروشگاه آنلاین پوشاک کراس ارسال می‌گردد.
+          {{ checkoutContent.paymentStep.shippingSubheading }}
         </p>
       </div>
 

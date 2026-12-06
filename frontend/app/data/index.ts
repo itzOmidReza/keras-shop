@@ -1,6 +1,11 @@
-export * from "./site"
-export * from "./navigation"
-export * from "./value-props"
-export * from "./constants/product-specs"
-export * from "./constants/taxonomy"
-export * from "./pages/home"
+// frontend/app/data/index.ts
+export * from './site'
+export * from './navigation'
+export * from './home'
+export * from './shop'
+export * from './product'
+export * from './checkout'
+export * from './pages'
+export { announcementBar, brandPerks, type BrandPerkItem } from './value-props'
+export * from './constants/product-specs'
+export * from './constants/taxonomy'

@@ -16,23 +16,24 @@ import {
   MessageCircle,
   ArrowLeft,
 } from '@lucide/vue'
+import { faqPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/faq',
+      href: `${siteConfig.url}/faq`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'پرسش‌های متداول | کراس',
-  description: 'پاسخ به پرسش‌های رایج درباره شیوه‌های ارسال، راهنمای سایزبندی، رویه تعویض ۷ روزه و نگهداری پوشاک فروشگاه کراس',
-  ogTitle: 'پرسش‌های متداول | کراس',
-  ogDescription: 'پاسخ به پرسش‌های رایج درباره شیوه‌های ارسال، راهنمای سایزبندی، رویه تعویض ۷ روزه و نگهداری پوشاک فروشگاه کراس',
+  title: faqPageContent.seo.title,
+  description: faqPageContent.seo.description,
+  ogTitle: faqPageContent.seo.title,
+  ogDescription: faqPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 type FaqCategory = 'all' | 'shipping' | 'sizing' | 'returns' | 'care'
@@ -48,94 +49,7 @@ const categories = [
   { id: 'care' as FaqCategory, label: 'شست‌وشو و نگهداری', icon: HelpCircle },
 ]
 
-interface FaqItem {
-  id: string
-  category: FaqCategory
-  question: string
-  answer: string
-}
-
-const faqs: FaqItem[] = [
-  // ارسال و تحویل
-  {
-    id: 'ship-1',
-    category: 'shipping',
-    question: 'سفارش‌ها چه زمانی و با چه روشی ارسال می‌شوند؟',
-    answer: 'سفارش‌های شهر تهران در صورت ثبت تا ساعت ۱۴، همان روز کاری توسط پیک فوری اختصاصی تحویل داده می‌شوند. برای سراسر کشور، بسته‌ها از طریق پست پیشتاز ظرف ۲ تا ۴ روز کاری با کد رهگیری اختصاصی پیامک‌شده به دست شما خواهند رسید.',
-  },
-  {
-    id: 'ship-2',
-    category: 'shipping',
-    question: 'شرایط ارسال رایگان در فروشگاه کراس چگونه است؟',
-    answer: 'برای تمامی خریدهای بالاتر از ۱٬۵۰۰٬۰۰۰ تومان در سراسر کشور، هزینه ارسال کاملاً رایگان است. برای مبالغ کمتر، هزینه پست پیشتاز ثابت ۶۵٬۰۰۰ تومان و پیک فوری تهران ۱۲۰٬۰۰۰ تومان محاسبه می‌گردد.',
-  },
-  {
-    id: 'ship-3',
-    category: 'shipping',
-    question: 'چگونه می‌توانم وضعیت بسته خود را رهگیری کنم؟',
-    answer: 'بلافاصله پس از تحویل مرسوله به مرکز توزیع، کد رهگیری از طریق پیامک ارسال می‌شود. همچنین در صفحه «پیگیری سفارش» با درج شماره سفارش (KRS-XXXXXX)، می‌توانید مرحله آماده‌سازی و کد پستی بارنامه را مشاهده نمایید.',
-  },
-
-  // سایزبندی و تناسب
-  {
-    id: 'size-1',
-    category: 'sizing',
-    question: 'چگونه سایز دقیق مناسب خود را در کراس انتخاب کنم؟',
-    answer: 'تمامی ابعاد در جدول سایز کراس بر اساس واحد سانتی‌متر (CM) و کیلوگرم (KG) کالیبره شده‌اند. شما می‌توانید با استفاده از «محاسبه‌گر هوشمند سایز» در صفحه هر محصول، با وارد کردن قد، وزن و دور کمر، سایز بهینه خود را برای دو حالت فیت جذب (Snug) یا آزاد (Relaxed) به دست آورید.',
-  },
-  {
-    id: 'size-2',
-    category: 'sizing',
-    question: 'تفاوت ایستایی محصولات خط Move با خط Calm در چیست؟',
-    answer: 'محصولات خط Move دارای ساختار فشردگی و کامپرشن بالا با الاستین ۲۵٪ هستند و فرم اندام را به طور محکم تثبیت می‌کنند. در مقابل، خط Calm به عنوان پوست دوم طراحی شده و حس رهایی، لطافت و کشسانی کاملاً ملایم بدون هیچ‌گونه فشار موضعی ارائه می‌دهد.',
-  },
-  {
-    id: 'size-3',
-    category: 'sizing',
-    question: 'اگر بین دو سایز قرار داشته باشم، کدام سایز را انتخاب کنم؟',
-    answer: 'برای لباس‌های راحت و روزمره یا اگر تنخور آزادتر (Relaxed) را ترجیح می‌دهید سایز بزرگ‌تر و برای فیت متناسب‌تر و چسبان سایز کوچک‌تر را انتخاب کنید. جدول دقیق ابعاد هر لباس در صفحه محصول درج شده است.',
-  },
-
-  // تعویض و مرجوعی
-  {
-    id: 'return-1',
-    category: 'returns',
-    question: 'مهلت و شرایط بازگشت یا تعویض کالا چقدر است؟',
-    answer: 'شما تا ۷ روز تقویمی پس از تحویل سفارش، امکان تعویض سایز یا عودت کالا بدون قید و شرط را دارید. شرط پذیرش، جدا نشدن اتیکت‌ها، استفاده نشدن در تمرین و سلامت بسته‌بندی است.',
-  },
-  {
-    id: 'return-2',
-    category: 'returns',
-    question: 'وجه پرداختی برای کالای مرجوع‌شده چگونه بازگردانده می‌شود؟',
-    answer: 'پس از دریافت مرسوله توسط کارشناسان کیفیت کراس و تایید سلامت آن، مبلغ سفارش ظرف ۲۴ الی ۴۸ ساعت کاری از طریق حواله پایا به شماره شبای ثبت‌شده در حساب شما واریز می‌گردد.',
-  },
-  {
-    id: 'return-3',
-    category: 'returns',
-    question: 'آیا هزینه مرجوعی به عهده مشتری است؟',
-    answer: 'در مواردی که کالا دارای نقص فنی، مغایرت سایز ارسالی از طرف فروشگاه یا آسیب‌دیدگی باشد، کلیه هزینه‌های بازگشت بر عهده کراس است. در موارد سلیقه‌ای یا تغییر سایز، هزینه بازگشت بر عهده خریدار خواهد بود.',
-  },
-
-  // شست‌وشو و نگهداری
-  {
-    id: 'care-1',
-    category: 'care',
-    question: 'بهترین شیوه شست‌وشوی پوشاک نخی، بافت و پارچه‌های لطیف چیست؟',
-    answer: 'لباس‌ها را ترجیحاً با آب سرد یا ولرم (حداکثر ۳۰ درجه سانتی‌گراد) و شوینده‌های ملایم بشویید و پیش از شست‌وشو لباس را پشت و رو کنید تا رنگ و بافت پارچه حفظ شود.',
-  },
-  {
-    id: 'care-2',
-    category: 'care',
-    question: 'آیا برای بافت و لباس‌های ظریف می‌توان از خشک‌کن حرارتی استفاده کرد؟',
-    answer: 'خیر. استفاده از خشک‌کن حرارتی با دور بالا می‌تواند باعث آبرفت یا تغییر فرم الیاف طبیعی و بافت‌ها شود. بهتر است لباس را به صورت طبیعی و در سایه خشک کنید.',
-  },
-  {
-    id: 'care-3',
-    category: 'care',
-    question: 'چگونه از تغییر فرم و پرزدهی پارچه‌ها جلوگیری کنیم؟',
-    answer: 'از اتوکشی مستقیم با حرارت بالا پرهیز کرده و برای لباس‌های بافتنی پس از شست‌وشو آن‌ها را روی سطح صاف پهن کنید تا فرم اصلی لباس کاملاً حفظ شود.',
-  },
-]
+const faqs = faqPageContent.faqs
 
 const filteredFaqs = computed(() => {
   return faqs.filter((item) => {
@@ -156,15 +70,15 @@ const filteredFaqs = computed(() => {
       <div class="container mx-auto px-4 max-w-4xl text-center space-y-4">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
           <HelpCircle class="w-3.5 h-3.5" />
-          <span>پاسخگویی به پرسش‌ها</span>
+          <span>{{ faqPageContent.hero.badge }}</span>
         </div>
 
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
-          پرسش‌های متداول
+          {{ faqPageContent.hero.title }}
         </h1>
 
         <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto">
-          پرتکرارترین پرسش‌های همراهان کراس درباره شیوه‌های ارسال، تناسب سایز، تعویض ۷ روزه و استانداردهای پارچه را در اینجا بیابید.
+          {{ faqPageContent.hero.subtitle }}
         </p>
 
         <!-- باکس جست‌وجو در سوالات -->
@@ -223,8 +137,8 @@ const filteredFaqs = computed(() => {
 
       <div v-else class="rounded-3xl border border-sand bg-white p-12 text-center space-y-3">
         <HelpCircle class="w-10 h-10 text-sand mx-auto" />
-        <h3 class="text-sm font-bold text-ink">موردی با این عبارت یافت نشد</h3>
-        <p class="text-xs text-muted-foreground">می‌توانید مستقیماً با تیم کانسیرژ کراس تماس حاصل فرمایید.</p>
+        <h3 class="text-sm font-bold text-ink">{{ faqPageContent.emptyState.title }}</h3>
+        <p class="text-xs text-muted-foreground">{{ faqPageContent.emptyState.description }}</p>
         <button
           type="button"
           class="text-xs font-bold text-rose hover:underline pt-1 cursor-pointer"
@@ -241,10 +155,10 @@ const filteredFaqs = computed(() => {
         <div class="space-y-1.5">
           <div class="flex items-center gap-2 justify-center sm:justify-start text-ink">
             <MessageCircle class="w-5 h-5 text-rose" />
-            <h3 class="text-base font-bold">پاسخ پرسش خود را نیافتید؟</h3>
+            <h3 class="text-base font-bold">{{ faqPageContent.supportCta.heading }}</h3>
           </div>
           <p class="text-xs text-muted-foreground leading-relaxed max-w-md">
-            تیم کانسیرژ کراس در تمام روزهای کاری آماده ارائه راهنمایی اختصاصی به شماست.
+            {{ faqPageContent.supportCta.description }}
           </p>
         </div>
 
@@ -252,7 +166,7 @@ const filteredFaqs = computed(() => {
           to="/contact"
           class="shrink-0 inline-flex items-center gap-2 rounded-xl bg-rose px-6 py-3 text-xs font-bold text-white hover:bg-rose/90 shadow-xs transition-colors cursor-pointer"
         >
-          <span>ارتباط با پشتیبانی</span>
+          <span>{{ faqPageContent.supportCta.buttonLabel }}</span>
           <ArrowLeft class="w-3.5 h-3.5" />
         </NuxtLink>
       </div>

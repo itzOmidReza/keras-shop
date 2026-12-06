@@ -9,6 +9,7 @@ import {
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay, Pagination } from 'swiper/modules'
 import type { Swiper as SwiperType } from 'swiper/types'
+import { homeContent } from '~/data'
 
 const {
   looks,
@@ -58,13 +59,13 @@ const prevSlide = () => {
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-rose" />
-            <span>پیشنهاد ست لباس</span>
+            <span>{{ homeContent.shopTheLook.badge }}</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            خرید ست کامل (Shop The Look)
+            {{ homeContent.shopTheLook.title }}
           </h2>
           <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            ترکیب‌های آماده پوشاک و اکسسوری با ۱۰٪ تخفیف ویژه خرید یکجا
+            {{ homeContent.shopTheLook.subtitle }}
           </p>
         </div>
 

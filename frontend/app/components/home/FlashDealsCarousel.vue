@@ -12,6 +12,7 @@ import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay } from 'swiper/modules'
 import type { Swiper as SwiperType } from 'swiper/types'
 import type { ProductListItem } from '~/types/domain'
+import { homeContent } from '~/data'
 
 interface Props {
   products?: ProductListItem[]
@@ -112,10 +113,10 @@ const getDiscountPercent = (base: number, compare?: number): number => {
         <div class="space-y-1 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Flame class="w-4 h-4 text-rose animate-bounce" />
-            <span>تخفیف‌های محدود فروشگاه</span>
+            <span>{{ homeContent.carousels.flashDeals.badge }}</span>
           </div>
           <h2 class="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-            پیشنهادهای ویژه و حراج فصل
+            {{ homeContent.carousels.flashDeals.title }}
           </h2>
         </div>
 
@@ -125,7 +126,7 @@ const getDiscountPercent = (base: number, compare?: number): number => {
           <div class="flex items-center gap-2">
             <div class="flex items-center gap-1 text-xs text-muted-foreground font-medium">
               <Clock class="w-4 h-4 text-rose" />
-              <span>زمان باقی‌مانده:</span>
+              <span>{{ homeContent.carousels.flashDeals.timerLabel }}</span>
             </div>
 
             <div class="flex items-center gap-1 font-mono dir-ltr">

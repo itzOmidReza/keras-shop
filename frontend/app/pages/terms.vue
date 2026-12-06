@@ -6,23 +6,24 @@ import {
   Clock,
   CheckCircle2,
 } from '@lucide/vue'
+import { termsPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/terms',
+      href: `${siteConfig.url}/terms`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'قوانین و مقررات خرید | کراس',
-  description: 'شرایط، ضوابط خرید آنلاین، تعهدات متقابل، احراز هویت پیامکی و حقوق مصرف‌کننده در فروشگاه کراس',
-  ogTitle: 'قوانین و مقررات خرید | کراس',
-  ogDescription: 'شرایط، ضوابط خرید آنلاین، تعهدات متقابل، احراز هویت پیامکی و حقوق مصرف‌کننده در فروشگاه کراس',
+  title: termsPageContent.seo.title,
+  description: termsPageContent.seo.description,
+  ogTitle: termsPageContent.seo.title,
+  ogDescription: termsPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const sections = [
@@ -33,7 +34,7 @@ const sections = [
       'فروشگاه: وب‌سایت رسمی فروشگاه آنلاین پوشاک کراس (Keras) به عنوان عرضه‌کننده مستقیم محصولات.',
       'کاربر / خریدار: هر شخص حقیقی یا حقوقی که با ثبت شماره همراه و تایید کد پیامکی (OTP)، اقدام به ایجاد حساب کاربری، مرور محصولات یا ثبت سفارش می‌نماید.',
       'سفارش: ثبت نهایی یک یا چند قلم کالا از میان محصولات کاتالوگ در سبد خرید به همراه تعیین آدرس تحویل و پرداخت مبلغ از طریق درگاه پرداخت اینترنتی.',
-      'کانسیرژ: واحد پشتیبانی، راهنمایی سایز و خدمات اختصاصی مشتریان کراس.',
+      'پشتیبانی: واحد خدمات مشتریان و راهنمایی خرید فروشگاه کراس.',
     ],
   },
   {
@@ -86,7 +87,7 @@ const sections = [
     title: 'قوه قهریه و حل و فصل اختلافات',
     content: [
       'در صورت بروز رویدادهای خارج از اراده (فورس ماژور) نظیر قطعی سراسری ارتباطات یا بحران‌های غیرمترقبه، تعهدات کراس تا رفع شرایط موقتاً به حالت تعلیق درمی‌آید.',
-      'هرگونه ابهام یا اختلاف ابتدا از طریق گفت‌وگوی دوستانه در واحد کانسیرژ کراس رسیدگی می‌شود. در صورت عدم حصول توافق، مراجع قضایی صالح شهر تهران مرجع رسیدگی نهایی خواهند بود.',
+      'هرگونه ابهام یا اختلاف ابتدا از طریق گفت‌وگوی دوستانه در واحد پشتیبانی کراس رسیدگی می‌شود. در صورت عدم حصول توافق، مراجع قضایی صالح شهر تهران مرجع رسیدگی نهایی خواهند بود.',
     ],
   },
 ]
@@ -153,14 +154,14 @@ const sections = [
           پرسشی پیرامون قوانین یا سفارش خود دارید؟
         </h3>
         <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-md mx-auto">
-          تیم کانسیرژ کراس برای شفاف‌سازی هرگونه بند قانونی یا پیگیری وضعیت سفارش همواره در دسترس شماست.
+          {{ termsPageContent.ctaDescription }}
         </p>
         <div class="flex justify-center">
           <NuxtLink
             to="/contact"
             class="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-ink text-sand hover:bg-ink/90 font-medium text-sm transition-colors shadow-sm"
           >
-            <span>تماس با کانسیرژ و پشتیبانی</span>
+            <span>{{ termsPageContent.ctaButtonLabel }}</span>
             <ArrowLeft class="w-4 h-4" />
           </NuxtLink>
         </div>

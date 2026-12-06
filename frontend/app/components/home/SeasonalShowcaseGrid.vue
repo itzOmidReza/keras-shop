@@ -1,79 +1,39 @@
 <!-- frontend/app/components/home/SeasonalShowcaseGrid.vue -->
 <script setup lang="ts">
 import { ArrowLeft, Sparkles, Wind, Sun, Layers } from '@lucide/vue'
+import { homeContent } from '~/data'
 
-interface SeasonCard {
-  id: string
-  seasonLabel: string
-  title: string
-  description: string
-  badge: string
-  href: string
-  image: string
-  icon: typeof Sparkles
+const iconById: Record<string, typeof Sparkles> = {
+  'fall-1405': Sparkles,
+  'winter-1405': Wind,
+  'spring-1406': Sun,
+  'accessories-capsule': Layers,
 }
 
-const seasons: SeasonCard[] = [
-  {
-    id: 'fall-1405',
-    seasonLabel: 'پاییز و زمستان',
-    title: 'استایل پاییز و زمستان: کت، بارانی و پالتو',
-    description: 'کت‌های کوتاه و پالتوهای گرم در کنار شومیز و بارانی‌های خوش‌فرم برای روزهای خنک.',
-    badge: 'منتخب فصل',
-    href: '/shop?season=fall-1405',
-    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
-    icon: Sparkles,
-  },
-  {
-    id: 'winter-1405',
-    seasonLabel: 'بافت و هوای سرد',
-    title: 'بافت، پلیور و کاپشن‌های روزمره',
-    description: 'پلیورهای نرم و گرم، بافت‌های راحت و کاپشن‌های سبک برای هوای سرد.',
-    badge: 'گرم و راحت',
-    href: '/shop?season=winter-1405',
-    image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80',
-    icon: Wind,
-  },
-  {
-    id: 'spring-1406',
-    seasonLabel: 'پوشاک روزمره و کژوال',
-    title: 'پوشاک روزمره و کژوال با پارچه‌های سبک',
-    description: 'شومیزهای نخی، تیشرت و شلوارهای راحت برای استایل روزمره در تمام طول سال.',
-    badge: 'چهارفصل',
-    href: '/shop?season=spring-1406',
-    image: 'https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=800&q=80',
-    icon: Sun,
-  },
-  {
-    id: 'accessories-capsule',
-    seasonLabel: 'اکسسوری و شال',
-    title: 'اکسسوری، شال و دستمال سر برای تکمیل استایل',
-    description: 'اسکارف، شال، دستمال سر و اکسسوری مو برای کامل کردن تیپ روزمره و مهمانی.',
-    badge: 'تنوع بالا',
-    href: '/shop?division=accessories',
-    image: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=800&q=80',
-    icon: Layers,
-  },
-]
+const seasonalHeader = homeContent.seasonalShowcase
+const seasons = seasonalHeader.items.map((item) => ({
+  ...item,
+  icon: iconById[item.id] ?? Sparkles,
+}))
 </script>
 
 <template>
   <section class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
     <div class="space-y-8">
-      <!-- هدر ادیتوریال بخش کالکشن‌های چهارفصل -->
+      <!-- هدر بخش پیشنهادهای چهارفصل -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sand/70 pb-5">
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5 text-rose" />
-            <span>پیشنهادهای فصلی فروشگاه</span>
+            <span>{{ seasonalHeader.badge }}</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            انتخاب پوشاک بر اساس فصل و کاربرد
+            {{ seasonalHeader.title }}
           </h2>
         </div>
 
         <p class="text-xs sm:text-sm text-muted-foreground max-w-md text-start leading-relaxed">
-          تنوعی از پوشاک پاییزی، بافت‌های گرم زمستانی، لباس‌های خنک چهارفصل و اکسسوری‌های روزمره با ارسال سریع.
+          {{ seasonalHeader.subtitle }}
         </p>
       </div>
 
@@ -116,7 +76,7 @@ const seasons: SeasonCard[] = [
 
             <!-- لینک و پیکان اقدام -->
             <div class="pt-1 flex items-center gap-1.5 text-xs font-bold text-paper group-hover:text-rose transition-colors">
-              <span>مشاهده کالکشن</span>
+              <span>{{ seasonalHeader.ctaLabel }}</span>
               <ArrowLeft class="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
             </div>
           </div>

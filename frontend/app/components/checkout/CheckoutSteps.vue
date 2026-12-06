@@ -1,6 +1,7 @@
 <!-- frontend/app/components/checkout/CheckoutSteps.vue -->
 <script setup lang="ts">
 import { MapPin, CreditCard, Check } from '@lucide/vue'
+import { checkoutContent } from '~/data'
 
 defineProps<{
   currentStep: 1 | 2
@@ -37,7 +38,7 @@ defineProps<{
           class="text-xs font-bold transition-colors"
           :class="currentStep >= 1 ? 'text-ink' : 'text-muted-foreground'"
         >
-          ۱. مشخصات و آدرس تحویل
+          {{ checkoutContent.steps[0]?.title }}
         </span>
       </div>
 
@@ -57,7 +58,7 @@ defineProps<{
           class="text-xs font-bold transition-colors"
           :class="currentStep === 2 ? 'text-ink' : 'text-muted-foreground'"
         >
-          ۲. شیوه ارسال و پرداخت
+          {{ checkoutContent.steps[1]?.title }}
         </span>
       </div>
     </div>

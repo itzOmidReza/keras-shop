@@ -10,49 +10,33 @@ import {
   ArrowLeft,
   CheckCircle2,
 } from '@lucide/vue'
+import { aboutPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/about',
+      href: `${siteConfig.url}/about`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'درباره ما و داستان فروشگاه | کراس',
-  description: 'آشنایی با فروشگاه آنلاین پوشاک و اکسسوری کراس؛ انتخاب‌های تازه، پارچه‌های باکیفیت، راهنمای سایزبندی دقیق و ارسال سریع کشوری',
-  ogTitle: 'درباره ما و داستان فروشگاه | کراس',
-  ogDescription: 'آشنایی با فروشگاه آنلاین پوشاک و اکسسوری کراس؛ انتخاب‌های تازه، پارچه‌های باکیفیت، راهنمای سایزبندی دقیق و ارسال سریع کشوری',
+  title: aboutPageContent.seo.title,
+  description: aboutPageContent.seo.description,
+  ogTitle: aboutPageContent.seo.title,
+  ogDescription: aboutPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
-const coreValues = [
-  {
-    icon: Zap,
-    title: 'انتخاب پارچه‌های باکیفیت',
-    description: 'گلچین پارچه‌های لطیف، تنفس‌پذیر و مقاوم برای استفاده روزمره، محیط کار و موقعیت‌های نیمه‌رسمی با کنترل کیفی پیش از ارسال.',
-  },
-  {
-    icon: Compass,
-    title: 'تنوع سایز و راهنمای دقیق',
-    description: 'اندازه‌گیری دقیق هر محصول بر حسب سانتی‌متر و راهنمایی کامل تا قبل از ثبت سفارش با خیال راحت سایز مناسب خود را انتخاب کنید.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'تضمین رضایت و بسته‌بندی استاندارد',
-    description: 'بسته‌بندی تمیز و امن، ارسال سریع به سراسر ایران و مهلت ۷ روزه برای تعویض سایز یا بازگشت کالا.',
-  },
-]
+const coreValueIcons = [Zap, Compass, ShieldCheck] as const
+const coreValues = aboutPageContent.coreValues.map((item, idx) => ({
+  ...item,
+  icon: coreValueIcons[idx] ?? Sparkles,
+}))
 
-const milestones = [
-  { value: 'تنوع فصلی', label: 'مجموعه‌ای کامل از پوشاک روزمره، پاییزه، بافت و اکسسوری' },
-  { value: 'کنترل کیفیت', label: 'بررسی دوخت، اتوکشی و سلامت کالا پیش از بسته‌بندی' },
-  { value: '۷ روز مهلت بررسی', label: 'ضمانت تعویض و بازگشت ساده برای آسودگی خیال در خرید آنلاین' },
-  { value: 'ارسال سریع کشوری', label: 'ارسال با پیک در تهران و پست پیشتاز به سراسر ایران' },
-]
+const milestones = aboutPageContent.milestones
 </script>
 
 <template>
@@ -62,15 +46,15 @@ const milestones = [
       <div class="container mx-auto px-4 max-w-4xl text-center space-y-6">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
           <Sparkles class="w-3.5 h-3.5" />
-          <span>هویت و فلسفه کراس</span>
+          <span>{{ aboutPageContent.hero.badge }}</span>
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-tight sm:leading-tight">
-          فروشگاه آنلاین پوشاک و استایل روزمره کراس
+          {{ aboutPageContent.hero.title }}
         </h1>
 
         <p class="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-          فروشگاه آنلاین پوشاک کراس (Keras) با هدف ارائه تجربه‌ای ساده، مطمئن و لذت‌بخش برای خرید اینترنتی لباس شکل گرفته است. ما هر فصل مجموعه‌ای دست‌چین از پوشاک و اکسسوری‌های خوش‌دوخت و کاربردی را برای استایل روزمره و مهمانی گردآوری می‌کنیم.
+          {{ aboutPageContent.hero.description }}
         </p>
       </div>
     </section>
@@ -185,10 +169,10 @@ const milestones = [
       <div class="container mx-auto px-4 max-w-3xl text-center space-y-4">
         <HeartHandshake class="w-8 h-8 text-rose mx-auto" />
         <blockquote class="text-lg sm:text-xl font-bold text-ink leading-relaxed tracking-tight">
-          «ما بر این باوریم که خرید آنلاین لباس باید به اندازه پوشیدن آن لذت‌بخش و بی‌دغدغه باشد؛ از شفافیت در سایز و جنس پارچه تا تحویل سریع و پشتیبانی صمیمی.»
+          {{ aboutPageContent.manifestoQuote }}
         </blockquote>
         <p class="text-xs text-muted-foreground font-medium pt-2">
-          تیم فروشگاه آنلاین کراس
+          {{ aboutPageContent.manifestoAuthor }}
         </p>
       </div>
     </section>
@@ -232,14 +216,14 @@ const milestones = [
     <!-- دعوت به عمل پایانی -->
     <section class="container mx-auto px-4 max-w-4xl pt-8 text-center space-y-5">
       <h2 class="text-xl sm:text-2xl font-bold text-ink">
-        تجربه خرید آنلاین پوشاک کراس را امتحان کنید
+        {{ aboutPageContent.cta.heading }}
       </h2>
       <div>
         <NuxtLink
           to="/shop"
           class="inline-flex items-center gap-2 rounded-xl bg-rose px-8 py-3.5 text-xs font-bold text-white hover:bg-rose/90 shadow-xs transition-colors cursor-pointer"
         >
-          <span>مشاهده تمامی کالکشن‌ها</span>
+          <span>{{ aboutPageContent.cta.buttonLabel }}</span>
           <ArrowLeft class="w-4 h-4" />
         </NuxtLink>
       </div>

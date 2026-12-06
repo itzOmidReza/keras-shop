@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from '@lucide/vue'
 import type { JournalArticle } from '~/types/domain'
+import { homeContent } from '~/data'
 
 const { publishedArticles, fetchArticles } = useJournalArticles()
 
@@ -48,13 +49,13 @@ const getCategoryColor = (category: string) => {
         <div class="space-y-1.5 text-start">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
             <BookOpen class="w-3.5 h-3.5" />
-            <span>مجله استایل و پوشاک کراس</span>
+            <span>{{ homeContent.journalSection.badge }}</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            راهنمای انتخاب لباس و نگهداری از پارچه
+            {{ homeContent.journalSection.title }}
           </h2>
           <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-2xl">
-            نکات کاربردی برای ست کردن لباس‌های روزمره، انتخاب سایز مناسب و شست‌وشوی اصولی پارچه‌ها.
+            {{ homeContent.journalSection.description }}
           </p>
         </div>
 
@@ -62,7 +63,7 @@ const getCategoryColor = (category: string) => {
           to="/journal"
           class="text-xs sm:text-sm font-bold text-rose hover:text-ink transition-colors flex items-center gap-1.5 self-start sm:self-auto"
         >
-          <span>مشاهده همه یادداشت‌های ژورنال</span>
+          <span>{{ homeContent.journalSection.viewAllLabel }}</span>
           <ArrowLeft class="w-4 h-4" />
         </NuxtLink>
       </div>

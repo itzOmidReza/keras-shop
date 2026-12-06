@@ -5,26 +5,22 @@ import {
   RotateCcw,
   ShieldCheck,
 } from '@lucide/vue'
+import { getProductTrustBadges } from '~/data'
 
 const { freeShippingThreshold, returnPolicyDays } = useSiteSettings()
 
-const dynamicPerks = computed(() => [
-  {
-    icon: Truck,
-    title: 'ارسال سریع کشوری',
-    description: `سفارش بالای ${formatToman(freeShippingThreshold.value)} رایگان`,
-  },
-  {
-    icon: RotateCcw,
-    title: 'تعویض آسان سایز',
-    description: `تا ${toFa(returnPolicyDays.value)} روز کاری`,
-  },
-  {
-    icon: ShieldCheck,
-    title: 'تست عدم عبور نور',
-    description: 'پارچه‌های کاملاً ضد دید',
-  },
-])
+const iconByKey = {
+  shipping: Truck,
+  returns: RotateCcw,
+  quality: ShieldCheck,
+} as const
+
+const dynamicPerks = computed(() =>
+  getProductTrustBadges(freeShippingThreshold.value, returnPolicyDays.value).map((badge) => ({
+    ...badge,
+    icon: iconByKey[badge.key],
+  })),
+)
 </script>
 
 <template>

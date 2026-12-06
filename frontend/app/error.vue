@@ -3,6 +3,7 @@
 import type { NuxtError } from '#app'
 import { ArrowLeft, Compass, BookOpen, ShoppingBag, Home } from '@lucide/vue'
 import { toFa } from '~/utils/format'
+import { errorPageContent, siteConfig } from '~/data'
 
 const props = defineProps<{
   error: NuxtError
@@ -12,14 +13,14 @@ const is404 = computed(() => props.error.statusCode === 404)
 
 const title = computed(() => {
   if (is404.value) {
-    return 'صفحه مورد نظر در فروشگاه کراس یافت نشد'
+    return errorPageContent.notFoundTitle
   }
-  return 'خطایی در پردازش درخواست رخ داده است'
+  return errorPageContent.serverErrorTitle
 })
 
 const description = computed(() => {
   if (is404.value) {
-    return 'مسیری که به دنبال آن هستید ممکن است تغییر کرده، حذف شده یا موقتاً در دسترس نباشد. برای ادامه کاوش، می‌توانید به بخش‌های زیر سر بزنید.'
+    return errorPageContent.notFoundDescription
   }
   return props.error.statusMessage || props.error.message || 'متأسفانه در اتصال به سامانه مشکلی پیش آمده است. لطفاً لحظاتی دیگر تلاش فرمایید.'
 })
@@ -38,7 +39,7 @@ const handleClear = () => {
           ک
         </span>
         <span class="text-base font-bold text-ink tracking-tight font-display">
-          کراس <span class="text-xs text-muted-foreground font-mono font-normal">| Keras</span>
+          {{ siteConfig.name }} <span class="text-xs text-muted-foreground font-mono font-normal">| {{ siteConfig.enName }}</span>
         </span>
       </NuxtLink>
 
@@ -58,7 +59,7 @@ const handleClear = () => {
       <div class="space-y-4">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sand/40 text-rose border border-sand text-xs font-bold shadow-2xs">
           <Compass class="w-3.5 h-3.5" />
-          <span>راهنمای ناوبری فروشگاه کراس</span>
+          <span>{{ errorPageContent.badge }}</span>
         </div>
 
         <div class="relative py-2">
@@ -82,7 +83,7 @@ const handleClear = () => {
           class="w-full sm:w-auto h-12 px-7 rounded-xl bg-rose text-white hover:bg-rose/90 font-bold text-xs inline-flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-[0.99]"
         >
           <ShoppingBag class="w-4 h-4" />
-          <span>مشاهده تمامی محصولات</span>
+          <span>{{ errorPageContent.viewShopLabel }}</span>
           <ArrowLeft class="w-3.5 h-3.5 opacity-80" />
         </NuxtLink>
 
@@ -91,7 +92,7 @@ const handleClear = () => {
           class="w-full sm:w-auto h-12 px-6 rounded-xl border border-sand bg-white hover:bg-sand/30 text-ink font-bold text-xs inline-flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer"
         >
           <BookOpen class="w-4 h-4 text-rose" />
-          <span>مطالعه مجله استایل</span>
+          <span>{{ errorPageContent.viewJournalLabel }}</span>
         </NuxtLink>
 
         <button
@@ -100,7 +101,7 @@ const handleClear = () => {
           @click="handleClear"
         >
           <Home class="w-4 h-4 text-sand" />
-          <span>بازگشت به خانه</span>
+          <span>{{ errorPageContent.backHomeLabel }}</span>
         </button>
       </div>
 
@@ -115,7 +116,7 @@ const handleClear = () => {
 
     <!-- فوتر مینیمال -->
     <footer class="container mx-auto px-4 sm:px-6 py-6 text-center text-[11px] text-muted-foreground/80 border-t border-sand/40">
-      <span>© تمامی حقوق متعلق به فروشگاه آنلاین کراس است.</span>
+      <span>{{ errorPageContent.copyright }}</span>
     </footer>
   </div>
 </template>
