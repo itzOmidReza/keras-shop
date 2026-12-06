@@ -4,15 +4,15 @@ const isMobileNavOpen = ref(false)
 useSchemaOrg([
   defineOrganization({
     name: 'کراس',
-    alternateName: 'Keras Atelier',
+    alternateName: 'Keras Collection',
     url: 'https://kerass.ir',
-    logo: '/logo.svg',
-    description: 'آتلیه تخصصی طراحی و تولید پوشاک ورزشی و لایف‌استایل زنانه کراس',
+    logo: '/logo.jpg',
+    description: 'فروشگاه آنلاین پوشاک و اکسسوری کراس؛ خرید اینترنتی لباس‌های روزمره و فصلی با کیفیت بالا و ارسال سریع',
   }),
   defineWebSite({
-    name: 'فروشگاه اینترنتی کراس',
+    name: 'فروشگاه اینترنتی پوشاک کراس',
     url: 'https://kerass.ir',
-    description: 'خرید آنلاین انواع لگینگ، تاپ ورزشی، شومیز، شال و پوشاک تخصصی زنانه',
+    description: 'خرید آنلاین انواع کت، مانتو، بافت، شومیز، شلوار و اکسسوری در فروشگاه پوشاک کراس',
   }),
 ])
 </script>

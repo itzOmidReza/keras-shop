@@ -33,11 +33,11 @@ const onSubmit = () => {
       </div>
 
       <h3 class="text-xl sm:text-2xl lg:text-3xl font-black font-sans text-ink">
-        عضویت در گاهنامه ادیتوریال و روایات آتلیه کراس
+        عضویت در خبرنامه و مجله استایل کراس
       </h3>
 
       <p class="text-xs sm:text-sm text-ink/70 leading-relaxed font-sans max-w-xl mx-auto">
-        اولین نفری باشید که از انتشار دراپ‌های فصلی، تحلیل‌های علمی الیاف ارگانیک و راهنماهای کاربردی استایل پاییز مطلع می‌شوید.
+        اولین نفری باشید که از مدل‌های جدید فصل، تخفیف‌های ویژه و راهنماهای کاربردی انتخاب لباس مطلع می‌شوید.
       </p>
 
       <form class="flex flex-col sm:flex-row items-center justify-center gap-2.5 max-w-md mx-auto pt-2" @submit.prevent="onSubmit">

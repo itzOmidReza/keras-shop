@@ -38,10 +38,10 @@ export function useAccountDashboard() {
 
   const activeTabDescription = computed(() => {
     switch (activeTab.value) {
-      case 'orders': return 'مشاهده و پیگیری تمام سفارش‌های ثبت‌شده در استودیو کراس'
+      case 'orders': return 'مشاهده و پیگیری تمام سفارش‌های ثبت‌شده در فروشگاه کراس'
       case 'addresses': return 'مدیریت و ثبت آدرس‌های تحویل مرسوله‌های پستی'
       case 'profile': return 'مشخصات هویتی، راه‌های ارتباطی و امنیت حساب کاربری'
-      default: return 'خلاصه وضعیت سفارش‌های جاری و نشانی‌های تحویل در آتلیه کراس'
+      default: return 'خلاصه وضعیت سفارش‌های جاری و نشانی‌های تحویل در فروشگاه کراس'
     }
   })
 

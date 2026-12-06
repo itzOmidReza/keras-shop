@@ -12,10 +12,10 @@ useHead({
 })
 
 useSeoMeta({
-  title: 'ژورنال و روایات ادیتوریال | کراس',
-  description: 'مجله تخصصی مد، هنر استایلینگ، دانش الیاف طبیعی و داستان دراپ‌های آتلیه کراس',
-  ogTitle: 'ژورنال و روایات ادیتوریال | کراس',
-  ogDescription: 'مجله تخصصی مد، هنر استایلینگ، دانش الیاف طبیعی و داستان دراپ‌های آتلیه کراس',
+  title: 'مجله استایل و پوشاک | کراس',
+  description: 'مجله تخصصی مد، راهنمای استایل روزمره، معرفی پارچه‌ها و نگهداری اصولی پوشاک در فروشگاه کراس',
+  ogTitle: 'مجله استایل و پوشاک | کراس',
+  ogDescription: 'مجله تخصصی مد، راهنمای استایل روزمره، معرفی پارچه‌ها و نگهداری اصولی پوشاک در فروشگاه کراس',
   ogLocale: 'fa_IR',
   ogSiteName: 'کراس | Keras',
 })
@@ -54,7 +54,7 @@ const resetFilters = () => {
       <header class="text-center max-w-2xl mx-auto space-y-3 mb-8 sm:mb-12">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sand/70 text-ink border border-sand">
           <Sparkles class="w-3.5 h-3.5 text-rose" />
-          گاهنامه ادیتوریال آتلیه کراس
+          مجله استایل و پوشاک کراس
         </div>
         <h1 class="text-3xl sm:text-5xl font-black font-sans tracking-tight text-ink">
           روایت‌های استایل، فرم و الیاف
@@ -122,7 +122,7 @@ const resetFilters = () => {
         </div>
         <h3 class="text-base font-bold text-ink">هنوز مقاله‌ای منتشر نشده است</h3>
         <p class="text-xs text-ink/60">
-          به‌زودی یادداشت‌ها، راهنماهای استایل و داستان‌های کالکشن آتلیه کراس در این بخش منتشر می‌شوند.
+          به‌زودی یادداشت‌ها و راهنماهای استایل فروشگاه کراس در این بخش منتشر می‌شوند.
         </p>
       </div>
 

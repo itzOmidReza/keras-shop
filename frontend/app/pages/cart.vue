@@ -9,7 +9,7 @@ import {
 } from '@lucide/vue'
 useSeoMeta({
   title: 'سبد خرید | کراس',
-  description: 'مدیریت و تسویه اقلام افزوده شده به سبد خرید پوشاک ورزشی کراس',
+  description: 'مدیریت و تسویه اقلام افزوده شده به سبد خرید فروشگاه آنلاین پوشاک کراس',
 })
 
 const cartStore = useCartStore()
@@ -129,7 +129,7 @@ const cartStore = useCartStore()
           سبد خرید شما در حال حاضر خالی است
         </h2>
         <p class="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-          محصولات تمرینی و کالکشن‌های اختصاصی آرامش و حرکت کراس را مشاهده کنید و استایل ورزشی خود را بسازید.
+          جدیدترین پوشاک روزمره، فصلی و اکسسوری‌های فروشگاه کراس را مشاهده کنید و استایل دلخواه خود را بسازید.
         </p>
       </div>
 

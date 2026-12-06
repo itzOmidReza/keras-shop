@@ -54,20 +54,20 @@ export const mobileNavItems = [
 
 export const footerSections = {
   shop: {
-    title: 'دسته‌بندی و کالکشن‌ها',
+    title: 'دسته‌بندی محصولات',
     links: [
       { label: 'تمام محصولات', href: '/shop' },
-      { label: 'کالکشن پاییز ۱۴۰۵ (جدید)', href: '/shop?season=fall-1405' },
-      { label: 'پوشاک چهارفصل', href: '/shop?division=apparel' },
+      { label: 'جدیدترین‌های فصل', href: '/shop?sort=newest' },
+      { label: 'پوشاک روزمره و فصلی', href: '/shop?division=apparel' },
       { label: 'شومیز و پیراهن', href: '/shop?category=shirts-blouses' },
       { label: 'بافت و پلیور', href: '/shop?category=knitwear' },
-      { label: 'پالتو و بارانی', href: '/shop?category=coats-jackets' },
-      { label: 'اکسسوری و اسکارف', href: '/shop?division=accessories' },
-      { label: 'حراج فصل', href: '/shop?badge=sale' },
+      { label: 'پالتو و کاپشن', href: '/shop?category=coats-jackets' },
+      { label: 'اکسسوری و شال', href: '/shop?division=accessories' },
+      { label: 'تخفیف‌های ویژه', href: '/shop?badge=sale' },
     ],
   },
   services: {
-    title: 'خدمات و پشتیبانی',
+    title: 'خدمات مشتریان',
     links: [
       { label: 'راهنمای اندازه‌گیری سایز', href: '/size-guide' },
       { label: 'پیگیری سفارش‌ها', href: '/tracking' },
@@ -77,11 +77,11 @@ export const footerSections = {
     ],
   },
   brand: {
-    title: 'برند کراس',
+    title: 'فروشگاه کراس',
     links: [
-      { label: 'داستان کراس', href: '/about' },
-      { label: 'تست شفافیت و کیفیت الیاف', href: '/fabric-standards' },
-      { label: 'ژورنال و مقالات استایل', href: '/journal' },
+      { label: 'درباره کراس', href: '/about' },
+      { label: 'ضمانت کیفیت و دوخت', href: '/fabric-standards' },
+      { label: 'مجله استایل', href: '/journal' },
       { label: 'فرصت‌های شغلی', href: '/careers' },
     ],
   },

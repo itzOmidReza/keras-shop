@@ -15,7 +15,7 @@ import type { OrderReceipt } from '~/types/domain'
 
 useSeoMeta({
   title: 'سفارش ثبت شد | کراس',
-  description: 'رسید نهایی و اطلاعات رهگیری سفارش پوشاک ورزشی کراس',
+  description: 'رسید نهایی و اطلاعات رهگیری سفارش در فروشگاه آنلاین پوشاک کراس',
 })
 
 const route = useRoute()
@@ -258,7 +258,7 @@ onMounted(async () => {
       <!-- سربرگ رسمی فاکتور -->
       <div class="border-b-2 border-black pb-4 flex items-start justify-between">
         <div class="space-y-1">
-          <div class="text-lg font-black tracking-tight">آتلیه تخصصی پوشاک ورزشی کراس (KERAS)</div>
+          <div class="text-lg font-black tracking-tight">فروشگاه آنلاین پوشاک کراس (KERAS)</div>
           <div class="text-xs text-slate-700">صورت‌حساب فروش کالا و خدمات الکترونیکی</div>
           <div class="text-[11px] text-slate-600">تهران، خیابان فرشته، پلاک ۲۴ • وب‌سایت: kerass.ir • تلفن: ۰۲۱-۲۲۰۱۸۸۹۹</div>
         </div>
@@ -324,7 +324,7 @@ onMounted(async () => {
         <div class="space-y-1.5 text-xs text-slate-600 max-w-sm">
           <p class="font-bold text-slate-800">شرایط و خدمات پس از فروش:</p>
           <ul class="list-disc list-inside space-y-1 text-[11px] leading-relaxed">
-            <li>کلیه کالاهای برند کراس شامل ضمانت اصالت پارچه و دوخت آتلیه می‌باشند.</li>
+            <li>کلیه کالاهای فروشگاه کراس پیش از ارسال کنترل کیفی می‌شوند و شامل ضمانت سلامت کالا هستند.</li>
             <li>امکان تعویض یا مرجوعی کالا تا ۷ روز پس از تحویل طبق ضوابط فروشگاه فراهم است.</li>
             <li>جهت پشتیبانی با شماره ۰۲۱-۲۲۰۱۸۸۹۹ تماس حاصل فرمایید.</li>
           </ul>
@@ -352,7 +352,7 @@ onMounted(async () => {
 
       <!-- امضا و تاییدیه رسمی -->
       <div class="border-t border-slate-300 pt-6 flex items-center justify-between text-xs text-slate-600">
-        <div>مهر و امضای فروشنده: آتلیه طراحی و تولید کراس</div>
+        <div>مهر و تایید فروشنده: فروشگاه آنلاین پوشاک کراس</div>
         <div>امضا و تایید خریدار: .......................................</div>
       </div>
     </div>

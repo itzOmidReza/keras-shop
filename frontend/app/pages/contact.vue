@@ -26,10 +26,10 @@ useHead({
 })
 
 useSeoMeta({
-  title: 'تماس با کانسیرژ | کراس',
-  description: 'ارتباط مستقیم با تیم پشتیبانی و کانسیرژ اختصاصی پوشاک ورزشی کراس جهت مشاوره سایز، سفارش‌ها و خدمات پس از فروش',
-  ogTitle: 'تماس با کانسیرژ | کراس',
-  ogDescription: 'ارتباط مستقیم با تیم پشتیبانی و کانسیرژ اختصاصی پوشاک ورزشی کراس جهت مشاوره سایز، سفارش‌ها و خدمات پس از فروش',
+  title: 'تماس با پشتیبانی | کراس',
+  description: 'ارتباط مستقیم با تیم پشتیبانی فروشگاه آنلاین پوشاک کراس جهت مشاوره سایز، پیگیری سفارش‌ها و خدمات پس از فروش',
+  ogTitle: 'تماس با پشتیبانی | کراس',
+  ogDescription: 'ارتباط مستقیم با تیم پشتیبانی فروشگاه آنلاین پوشاک کراس جهت مشاوره سایز، پیگیری سفارش‌ها و خدمات پس از فروش',
   ogLocale: 'fa_IR',
   ogSiteName: 'کراس | Keras',
 })
@@ -40,32 +40,32 @@ const { settings } = useSiteSettings()
 const contactInfo = computed(() => [
   {
     icon: Phone,
-    title: 'پشتیبانی و کانسیرژ تلفنی',
+    title: 'پشتیبانی تلفنی مشتریان',
     value: settings.value.contact.supportPhone || '۰۲۱-۸۸۸۸۴۴۲۲',
     link: `tel:${settings.value.contact.supportPhoneRaw || '02188884422'}`,
     description: settings.value.contact.workingHours || 'شنبه تا پنج‌شنبه: ۹ الی ۱۸',
   },
   {
     icon: Mail,
-    title: 'مکاتبه الکترونیک',
+    title: 'ایمیل پشتیبانی',
     value: settings.value.contact.officialEmail || 'care@kerass.ir',
     link: `mailto:${settings.value.contact.officialEmail || 'care@kerass.ir'}`,
-    description: 'پاسخگویی تضمینی ظرف حداکثر ۴ ساعت کاری',
+    description: 'پاسخگویی در ساعات کاری اداری',
   },
   {
     icon: MapPin,
-    title: 'شوروم مرکزی و آتلیه طراحی',
-    value: settings.value.contact.atelierAddress || 'تهران، جردن، خیابان سعیدی، ساختمان کراس، طبقه ۴',
+    title: 'دفتر مرکزی فروشگاه',
+    value: settings.value.contact.atelierAddress || 'تهران، جردن، خیابان سعیدی، پلاک ۲۴',
     link: 'https://maps.google.com',
-    description: 'بازدید حضوری صرفاً با هماهنگی و وقت قبلی',
+    description: 'مراجعه حضوری با هماهنگی قبلی',
   },
 ])
 
 const subjectOptions = [
   { value: 'order', label: 'پیگیری سفارش و زمان ارسال' },
-  { value: 'sizing', label: 'مشاوره سایزبندی و تناسب اندام' },
+  { value: 'sizing', label: 'مشاوره سایزبندی و انتخاب لباس' },
   { value: 'return', label: 'درخواست بازگشت یا تعویض کالا' },
-  { value: 'collab', label: 'پیشنهاد همکاری تجاری و نمایندگی' },
+  { value: 'collab', label: 'پیشنهاد همکاری و فروش سازمانی' },
   { value: 'other', label: 'سایر پرسش‌ها و نظرات' },
 ]
 

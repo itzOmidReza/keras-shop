@@ -8,8 +8,8 @@ export const defaultSiteSettings: SiteSettings = {
   branding: {
     brandNameFa: 'کراس',
     brandNameEn: 'Keras',
-    tagline: 'زیبایی در سادگی، آزادی در حرکت',
-    subTagline: 'پوشاک تخصصی تمرین و روزمره زنانه',
+    tagline: 'انتخاب‌های تازه برای استایل روزمره و شیک',
+    subTagline: 'فروشگاه آنلاین پوشاک و اکسسوری',
     logoUrl: '/logo.svg',
     faviconUrl: '/favicon.ico',
     metaDescription: 'پوشاک تخصصی زنانه کراس - بافت‌های بدون درز، راحتی و آزادی حرکت',

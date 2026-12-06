@@ -1,8 +1,8 @@
 export const siteConfig = {
   name: "کراس",
   enName: "Keras",
-  slogan: "زیبایی در سادگی، آزادی در حرکت",
-  subSlogan: "پوشاک تخصصی تمرین و روزمره زنانه",
+  slogan: "انتخاب‌های تازه برای استایل روزمره و شیک",
+  subSlogan: "فروشگاه آنلاین پوشاک و اکسسوری",
   contact: {
     phone: "۰۲۱-۸۸۸۸۴۴۲۲",
     phoneRaw: "02188884422",

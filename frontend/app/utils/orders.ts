@@ -68,7 +68,7 @@ export const PIPELINE_STATUSES: { value: OrderStatus; label: string }[] = [
 export const SHIPPING_CARRIERS = [
   { id: 'post', name: 'شرکت ملی پست (پیشتاز)', portalUrl: 'https://tracking.post.ir/?id=' },
   { id: 'tipax', name: 'تیپاکس (Tipax)', portalUrl: 'https://tipaxco.com/tracking?id=' },
-  { id: 'courier', name: 'پیک اختصاصی آتلیه', portalUrl: '' },
+  { id: 'courier', name: 'پیک اختصاصی فروشگاه', portalUrl: '' },
 ] as const
 
 export const getOrderStatusBadge = (status: string | null | undefined): OrderStatusConfigItem => {

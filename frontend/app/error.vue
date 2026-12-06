@@ -12,7 +12,7 @@ const is404 = computed(() => props.error.statusCode === 404)
 
 const title = computed(() => {
   if (is404.value) {
-    return 'صفحه مورد نظر در آتلیه کراس یافت نشد'
+    return 'صفحه مورد نظر در فروشگاه کراس یافت نشد'
   }
   return 'خطایی در پردازش درخواست رخ داده است'
 })
@@ -58,7 +58,7 @@ const handleClear = () => {
       <div class="space-y-4">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sand/40 text-rose border border-sand text-xs font-bold shadow-2xs">
           <Compass class="w-3.5 h-3.5" />
-          <span>راهنمای ناوبری آتلیه کراس</span>
+          <span>راهنمای ناوبری فروشگاه کراس</span>
         </div>
 
         <div class="relative py-2">
@@ -91,7 +91,7 @@ const handleClear = () => {
           class="w-full sm:w-auto h-12 px-6 rounded-xl border border-sand bg-white hover:bg-sand/30 text-ink font-bold text-xs inline-flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer"
         >
           <BookOpen class="w-4 h-4 text-rose" />
-          <span>مطالعه ژورنال و روایات استایل</span>
+          <span>مطالعه مجله استایل</span>
         </NuxtLink>
 
         <button
@@ -115,7 +115,7 @@ const handleClear = () => {
 
     <!-- فوتر مینیمال -->
     <footer class="container mx-auto px-4 sm:px-6 py-6 text-center text-[11px] text-muted-foreground/80 border-t border-sand/40">
-      <span>© تمامی حقوق متعلق به کراس است. طراحی و توسعه تخصصی آتلیه مد و سبک زندگی.</span>
+      <span>© تمامی حقوق متعلق به فروشگاه آنلاین کراس است.</span>
     </footer>
   </div>
 </template>

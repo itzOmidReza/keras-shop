@@ -142,11 +142,11 @@ const careInstructions = [
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-tight sm:leading-tight">
-          استاندارد الیاف و آزمون شفافیت (Squat-Proof)
+          استاندارد پارچه، دوخت و کنترل کیفیت کراس
         </h1>
 
         <p class="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-          در کراس، کیفیت یک ادعا نیست؛ حاصل تست‌های دقیق آزمایشگاهی و محاسبه گرماژ نساجی است تا آسودگی و وقار شما در هر حرکت ورزشی حفظ شود.
+          در فروشگاه کراس، هر محصول پیش از عرضه از نظر جنس پارچه، ثبات رنگ و تمیزی دوخت بررسی می‌شود تا لباسی که به دستتان می‌رسد دقیقاً مطابق انتظار شما باشد.
         </p>
       </div>
     </section>
@@ -159,7 +159,7 @@ const careInstructions = [
           مقایسه تخصصی الیاف Move در برابر Calm
         </h2>
         <p class="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto">
-          هر تمرین، پاسخ فیزیولوژیک متفاوتی از لباس ورزشی می‌طلبد. مشخصات فنی هر دو خط منسوجات ما را بررسی کنید.
+          مقایسه مشخصات پارچه‌های سبک و خنک روزمره با بافت‌های گرم و ساختاریافته فصلی در فروشگاه کراس.
         </p>
       </div>
 

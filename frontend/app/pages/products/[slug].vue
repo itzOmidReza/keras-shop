@@ -34,9 +34,9 @@ useHead({
 
 useSeoMeta({
   title: () => `${product.value?.title || 'محصول'} | کراس`,
-  description: () => product.value?.description || 'آتلیه و استودیو طراحی پوشاک لوکس و الیاف طبیعی کراس',
+  description: () => product.value?.description || 'خرید آنلاین پوشاک و اکسسوری باکیفیت در فروشگاه کراس',
   ogTitle: () => product.value?.title || 'محصول کراس',
-  ogDescription: () => product.value?.description || 'آتلیه و استودیو طراحی پوشاک لوکس و الیاف طبیعی کراس',
+  ogDescription: () => product.value?.description || 'خرید آنلاین پوشاک و اکسسوری باکیفیت در فروشگاه کراس',
   ogImage: () => product.value?.images?.[0]?.url,
   ogLocale: 'fa_IR',
   ogSiteName: 'کراس | Keras',

@@ -492,7 +492,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
       ? `https://tipaxco.com/tracking?id=${order.trackingCode}`
       : `https://tracking.post.ir/?id=${order.trackingCode}`
 
-    return `مشتری گرامی ${order.recipientName}،\nسفارش ${order.orderNumber} شما بسته‌بندی و به ${order.carrier} تحویل شد.\nکد رهگیری ۲۴ رقمی: ${order.trackingCode || 'در حال صدور'}\nسامانه رهگیری: ${trackUrl}\nآتلیه مد و پوشاک کراس`
+    return `مشتری گرامی ${order.recipientName}،\nسفارش ${order.orderNumber} شما بسته‌بندی و به ${order.carrier} تحویل شد.\nکد رهگیری ۲۴ رقمی: ${order.trackingCode || 'در حال صدور'}\nسامانه رهگیری: ${trackUrl}\nفروشگاه آنلاین پوشاک کراس`
   }
 
   // دراور جزئیات
@@ -555,7 +555,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     const paymentMethod =
       orderData.paymentMethod?.trim() ||
       (salesChannel === 'offline_pos' ? 'دستگاه کارت‌خوان (POS)' : 'کارت به کارت')
-    const recipientName = orderData.recipientName?.trim() || 'مشتری حضوری آتلیه کراس'
+    const recipientName = orderData.recipientName?.trim() || 'مشتری حضوری فروشگاه کراس'
     const recipientPhone = orderData.recipientPhone?.trim() || ''
     const shippingAddress =
       orderData.shippingAddress?.trim() ||

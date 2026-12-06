@@ -42,7 +42,7 @@ const { flatShippingFee, estimatedDispatchText } = useSiteSettings()
           شیوه ارسال مرسوله
         </h2>
         <p class="text-xs text-muted-foreground mt-1">
-          سفارش شما در بسته‌بندی امن و محافظ الیاف ورزشی کراس تحویل می‌گردد.
+          سفارش شما با بسته‌بندی امن و تمیز فروشگاه آنلاین پوشاک کراس ارسال می‌گردد.
         </p>
       </div>
 

@@ -5,7 +5,7 @@
   <div class="hidden lg:flex lg:col-span-6 xl:col-span-7 relative bg-sand/30 overflow-hidden flex-col justify-between p-10 xl:p-12 text-white">
     <NuxtImg
       src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80"
-      alt="استودیو مد و فشن کراس"
+      alt="فروشگاه آنلاین پوشاک و اکسسوری کراس"
       class="absolute inset-0 w-full h-full object-cover"
       loading="lazy"
     />

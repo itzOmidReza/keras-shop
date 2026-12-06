@@ -126,7 +126,7 @@ export function useJournalArticles() {
       return
     }
 
-    toast.success('عضویت شما در گاهنامه تحلیلی آتلیه کراس با موفقیت ثبت شد.')
+    toast.success('عضویت شما در خبرنامه و مجله استایل کراس با موفقیت ثبت شد.')
     newsletterEmail.value = ''
   }
 

@@ -4,14 +4,14 @@ export const productLines = {
     title: "لاین حرکت",
     enTitle: "Move Line",
     badge: "عملکردی",
-    description: "فشردگی متعادل، بافت خنک‌کننده و تمرکز بر حرکات شدید ورزشی",
+    description: "استایل پویا، پارچه تنفس‌پذیر و مناسب استفاده روزمره و فعالیت",
   },
   calm: {
     id: "calm",
     title: "لاین آرامش",
     enTitle: "Calm Line",
     badge: "راحتی",
-    description: "بسیار لطیف، کشسانی ابریشمی و مناسب یوگا، پیلاتس و استراحت روزمره",
+    description: "بسیار لطیف، سبک و مناسب استایل راحت و استفاده روزمره",
   },
 } as const
 
@@ -27,6 +27,6 @@ export const fabricMeterLabels = {
   },
   opacity: {
     title: "عدم عبور نور (پوشش دید)",
-    desc: "ضمانت ۱۰۰٪ پوشش در هنگام اسکات و حرکات کششی",
+    desc: "میزان پوشش کامل و ثبات بافت پارچه در استفاده روزمره",
   },
 } as const

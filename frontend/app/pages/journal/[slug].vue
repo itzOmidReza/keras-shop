@@ -30,10 +30,10 @@ useHead({
 })
 
 useSeoMeta({
-  title: () => `${article.value?.title || 'مقاله'} | ژورنال ادیتوریال کراس`,
-  description: () => article.value?.excerpt || 'آتلیه و استودیو طراحی پوشاک لوکس و الیاف طبیعی کراس',
-  ogTitle: () => article.value?.title || 'مقاله ژورنال کراس',
-  ogDescription: () => article.value?.excerpt || 'آتلیه و استودیو طراحی پوشاک لوکس و الیاف طبیعی کراس',
+  title: () => `${article.value?.title || 'مقاله'} | مجله استایل کراس`,
+  description: () => article.value?.excerpt || 'مجله استایل و راهنمای پوشاک فروشگاه آنلاین کراس',
+  ogTitle: () => article.value?.title || 'مقاله مجله استایل کراس',
+  ogDescription: () => article.value?.excerpt || 'مجله استایل و راهنمای پوشاک فروشگاه آنلاین کراس',
   ogImage: () => article.value?.coverImage,
   ogLocale: 'fa_IR',
   ogSiteName: 'کراس | Keras',

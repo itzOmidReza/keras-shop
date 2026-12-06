@@ -31,14 +31,14 @@ const emit = defineEmits<{
     <div class="rounded-3xl border border-sand bg-white p-6 shadow-2xs space-y-1">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
         <h2 class="text-base font-bold text-ink">
-          خوش آمدید، {{ user?.fullName || 'همراه گرامی آتلیه' }}
+          خوش آمدید، {{ user?.fullName || 'همراه گرامی کراس' }}
         </h2>
         <span v-if="user?.phoneNumber" class="text-xs font-mono text-muted-foreground">
           {{ toFa(user.phoneNumber) }}
         </span>
       </div>
       <p class="text-xs text-muted-foreground leading-relaxed">
-        به پورتال مشتریان آتلیه کراس خوش آمدید. خلاصه سفارش‌ها و نشانی‌های تحویل شما در این بخش قابل مدیریت است.
+        به پورتال مشتریان فروشگاه آنلاین کراس خوش آمدید. خلاصه سفارش‌ها و نشانی‌های تحویل شما در این بخش قابل مدیریت است.
         <span v-if="user?.createdAt" class="ms-1 font-mono text-muted-foreground/80">
           (عضویت از {{ formatDate(user.createdAt) }})
         </span>
@@ -75,7 +75,7 @@ const emit = defineEmits<{
           <span class="text-xs text-muted-foreground font-medium">سفارش تکمیل‌شده</span>
         </div>
         <p class="text-[11px] text-muted-foreground pt-2 border-t border-sand/50">
-          مجموع کل خریدهای ثبت‌شده از آتلیه طراحی کراس
+          مجموع کل خریدهای ثبت‌شده در فروشگاه آنلاین کراس
         </p>
       </div>
     </div>

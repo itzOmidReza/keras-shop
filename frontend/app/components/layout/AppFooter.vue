@@ -33,13 +33,13 @@ const dynamicBrandPerks = computed(() => [
   },
   {
     icon: 'ShieldCheck',
-    title: 'تست عدم عبور نور',
-    description: 'پارچه‌های کاملاً ضد دید',
+    title: 'تضمین کیفیت و دوخت',
+    description: 'کنترل کیفی پیش از ارسال',
   },
   {
     icon: 'Sparkles',
-    title: 'طراحی ارگونومیک',
-    description: 'حس پوست دوم در تمرین',
+    title: 'انتخاب‌های تازه هر هفته',
+    description: 'پوشاک روزمره، فصلی و اکسسوری',
   },
 ])
 
@@ -81,7 +81,7 @@ const iconMap = {
               {{ brandNameFa || siteConfig.name }}
             </span>
             <p class="text-xs leading-relaxed text-muted-foreground max-w-sm">
-              {{ settings.branding.tagline || siteConfig.slogan }}. {{ settings.branding.subTagline || siteConfig.subSlogan }} با تمرکز بر بافت‌های بدون درز، آزادی حرکت و راحتی ماندگار.
+              {{ settings.branding.tagline || siteConfig.slogan }}. {{ settings.branding.subTagline || siteConfig.subSlogan }} با مجموعه‌ای دست‌چین از لباس‌های روزمره، فصلی و اکسسوری، راهنمای دقیق سایزبندی و ارسال سریع کشوری.
             </p>
           </div>
 
@@ -155,7 +155,7 @@ const iconMap = {
       <div
         class="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-muted-foreground"
       >
-        <span>© تمامی حقوق متعلق به {{ brandNameFa || siteConfig.name }} است.</span>
+        <span>© تمامی حقوق متعلق به فروشگاه آنلاین {{ brandNameFa || siteConfig.name }} است.</span>
         <div class="flex items-center gap-6">
           <NuxtLink to="/privacy" class="hover:text-ink transition-colors">
             حریم خصوصی

@@ -68,7 +68,7 @@ const postalDigits = computed(() => {
           <div class="border-b-2 border-black pb-3 flex items-start justify-between gap-4">
             <div class="space-y-0.5">
               <span class="text-[10px] font-bold text-slate-600 block uppercase">فرستنده (Sender):</span>
-              <span class="text-sm font-black tracking-wider block">آتلیه طراحی و دوخت پوشاک کراس (KERAS Atelier)</span>
+              <span class="text-sm font-black tracking-wider block">فروشگاه آنلاین پوشاک کراس (KERAS)</span>
               <span class="text-xs block text-slate-800">تهران، خیابان فرشته، پلاک ۲۴، ساختمان کراس • پشتیبانی: ۰۲۱-۲۲۰۱۸۸۹۹</span>
               <span class="text-[11px] font-mono font-bold block pt-0.5 text-slate-700">کدپستی فرستنده: ۱۹۶۵۹۴۳۲۱۱</span>
             </div>
