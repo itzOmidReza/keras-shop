@@ -90,13 +90,7 @@ const productBadgeClass = computed(() => {
 })
 
 const handleImageError = (event: Event | string) => {
-  if (typeof event === 'object' && event !== null && 'target' in event) {
-    const target = event.target as HTMLImageElement
-    if (target && target.src !== '/placeholder.jpg') {
-      target.srcset = ''
-      target.src = '/placeholder.jpg'
-    }
-  }
+  fallbackProductImage(event)
 }
 </script>
 

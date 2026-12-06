@@ -55,6 +55,7 @@ export function useAdminArticles() {
     const fetchPromise = (async () => {
       try {
         const data = await $fetch<JournalArticle[]>('/api/articles', {
+          params: { status: 'all' },
           headers: authStore.getAuthHeaders(),
         })
         if (Array.isArray(data)) {

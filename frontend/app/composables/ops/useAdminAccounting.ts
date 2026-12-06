@@ -372,7 +372,8 @@ export function useAdminAccounting() {
   })
 
   const isInSelectedPeriod = (ms: number): boolean => {
-    if (period.value === 'all' || ms === 0) return true
+    if (period.value === 'all') return true
+    if (ms <= 0) return false
     const { startMs, endMs } = dateBounds.value
     return ms >= startMs && ms <= endMs
   }
@@ -403,7 +404,7 @@ export function useAdminAccounting() {
           cost_price?: number
           cost_price_rial?: number
         }
-        const qty = Math.max(0, Number(it.quantity) || 1)
+        const qty = Math.max(0, Number(it.quantity) || 0)
         const price = Math.max(0, Number(it.price) || 0)
         itemsSubtotal += qty * price
         itemCount += qty

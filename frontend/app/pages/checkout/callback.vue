@@ -69,8 +69,8 @@ const runVerification = async () => {
 
     if (res.success) {
       status.value = 'success'
-      // ۱. خالی کردن سبد خرید پس از پرداخت قطعی
-      cartStore.clearCart()
+      // ۱. خالی کردن بی‌سروصدای سبد خرید پس از پرداخت قطعی
+      cartStore.clearCart({ silent: true })
 
       // ۲. به‌روزرسانی تاریخچه سفارشات کاربر لاگین‌شده
       if (authStore.isAuthenticated) {

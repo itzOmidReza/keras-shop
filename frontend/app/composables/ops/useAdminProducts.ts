@@ -327,8 +327,16 @@ export function useAdminProducts() {
 
   // بارگذاری اطلاعات محصول برای ویرایش (همراه با واکشی واریانت‌های واقعی در صورت نیاز)
   const loadProductForEdit = async (id: number | string) => {
-    const numId = Number(id)
-    let product = productsList.value.find((p) => p.id === numId)
+    const idStr = String(id).trim()
+    if (!idStr) return false
+
+    let product = productsList.value.find(
+      (p) =>
+        String(p.id) === idStr ||
+        String((p as ProductDetail & { numeric_id?: number }).numeric_id ?? '') === idStr ||
+        p.slug === idStr ||
+        (p.slug && adminProductMetaBySlug.value[p.slug]?.adminId === idStr),
+    )
     if (!product) return false
 
     const headers = authStore.getAuthHeaders()
@@ -340,7 +348,7 @@ export function useAdminProducts() {
         })
         if (detailed) {
           product = detailed
-          const idx = productsList.value.findIndex((p) => p.id === numId)
+          const idx = productsList.value.findIndex((p) => String(p.id) === String(product!.id))
           if (idx !== -1) {
             productsList.value[idx] = detailed
           }

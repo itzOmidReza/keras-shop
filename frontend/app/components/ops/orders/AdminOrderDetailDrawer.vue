@@ -106,7 +106,7 @@ const handleCopySMS = () => {
 
 const trackingPortalUrl = computed(() => {
   if (!selectedOrderForDetail.value?.trackingCode) return '#'
-  const isTipax = selectedOrderForDetail.value.carrier.includes('تیپاکس')
+  const isTipax = (selectedOrderForDetail.value.carrier || '').includes('تیپاکس')
   return isTipax
     ? `https://tipaxco.com/tracking?id=${selectedOrderForDetail.value.trackingCode}`
     : `https://tracking.post.ir/?id=${selectedOrderForDetail.value.trackingCode}`

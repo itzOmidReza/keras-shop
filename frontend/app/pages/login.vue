@@ -9,9 +9,22 @@ useSeoMeta({
 const route = useRoute()
 
 const redirectUrl = computed(() => {
-  const target = route.query.redirect as string
-  if (target && target.startsWith('/')) {
-    return target
+  const raw = route.query.redirect
+  const target = typeof raw === 'string' ? raw.trim() : ''
+  if (
+    target &&
+    target.startsWith('/') &&
+    !target.startsWith('//') &&
+    !target.startsWith('/\\') &&
+    !target.includes('\\')
+  ) {
+    try {
+      if (new URL(target, 'https://local.invalid').origin === 'https://local.invalid') {
+        return target
+      }
+    } catch {
+      return '/account'
+    }
   }
   return '/account'
 })
@@ -31,7 +44,7 @@ const {
   handleResendOtp,
   handleBackToPhone,
 } = useAuthFlow({
-  redirectUrl: redirectUrl.value,
+  redirectUrl,
   requireTerms: true,
 })
 

@@ -59,6 +59,7 @@ export const PIPELINE_STATUSES: { value: OrderStatus; label: string }[] = [
   { value: 'pending', label: 'در انتظار پرداخت / بررسی' },
   { value: 'processing', label: 'تاییدشده و در حال بسته‌بندی' },
   { value: 'shipped', label: 'تحویل به پست / تیپاکس' },
+  { value: 'handed_over', label: 'ارسال با پست پیشتاز' },
   { value: 'delivered', label: 'تحویل نهایی به مشتری' },
   { value: 'canceled', label: 'لغو شده / انصراف' },
   { value: 'returned', label: 'مرجوعی' },

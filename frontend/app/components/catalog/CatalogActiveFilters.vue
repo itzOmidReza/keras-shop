@@ -6,7 +6,7 @@ import {
   type FilterState,
   getCategoryLabel,
 } from '~/composables/catalog/useCatalogFilters'
-import { BRAND_LABELS } from '~/composables/catalog/useShopCatalog'
+import { BRAND_LABELS, SEASON_LABELS } from '~/composables/catalog/useShopCatalog'
 import type { ProductCategory } from '~/types/domain'
 
 const props = defineProps<{
@@ -22,6 +22,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   removeDivision: []
   removeBrand: []
+  removeSeason: []
   removeCategory: [slug: ProductCategory]
   removeSize: [size: string]
   removeColor: [color: string]
@@ -107,6 +108,22 @@ const resolvedBrandLabel = computed(() => {
         class="text-muted-foreground hover:text-rose cursor-pointer transition-colors p-0.5 rounded-xs"
         aria-label="حذف فیلتر برند"
         @click="emit('removeBrand')"
+      >
+        <X class="w-3.5 h-3.5" />
+      </button>
+    </span>
+
+    <!-- فصل -->
+    <span
+      v-if="filters.season"
+      class="inline-flex items-center gap-1.5 rounded-lg bg-sand/70 border border-sand px-2.5 py-1 text-xs text-ink font-medium transition-all"
+    >
+      <span>فصل: <strong>{{ SEASON_LABELS[filters.season] || filters.season }}</strong></span>
+      <button
+        type="button"
+        class="text-muted-foreground hover:text-rose cursor-pointer transition-colors p-0.5 rounded-xs"
+        aria-label="حذف فیلتر فصل"
+        @click="emit('removeSeason')"
       >
         <X class="w-3.5 h-3.5" />
       </button>

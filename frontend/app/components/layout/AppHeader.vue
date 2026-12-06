@@ -160,77 +160,92 @@ class="sticky top-0 z-40 w-full transition-all duration-300" :class="[
             </span>
           </NuxtLink>
 
-          <!-- بخش کاربر: مهمان یا لاگین‌شده -->
-          <div ref="userMenuRef" class="relative">
-            <!-- حالت مهمان: باز کردن مدال ورود -->
-            <button
-              v-if="!authStore.isAuthenticated"
-              type="button"
-              class="w-10 h-10 flex items-center justify-center rounded-full text-ink/80 hover:text-ink hover:bg-sand/40 transition-colors cursor-pointer"
-              aria-label="ورود به حساب کاربری"
-              title="ورود یا ثبت‌نام"
-              @click="authStore.openAuthModal()"
-            >
-              <User class="w-5 h-5" />
-            </button>
-
-            <!-- حالت لاگین: دراپ‌داون حساب کاربری -->
-            <div v-else class="relative">
+          <!-- بخش کاربر: فقط در کلاینت رندر می‌شود تا صفحات کش‌شده SWR همیشه ناشناس بمانند -->
+          <ClientOnly>
+            <div ref="userMenuRef" class="relative">
+              <!-- حالت مهمان: باز کردن مدال ورود -->
               <button
+                v-if="!authStore.isAuthenticated"
                 type="button"
-                class="w-10 h-10 flex items-center justify-center rounded-full text-ink hover:text-rose hover:bg-sand/40 transition-colors cursor-pointer relative"
-                aria-label="حساب کاربری"
-                :title="authStore.user?.fullName || 'حساب کاربری'"
-                @click="isUserMenuOpen = !isUserMenuOpen"
+                class="w-10 h-10 flex items-center justify-center rounded-full text-ink/80 hover:text-ink hover:bg-sand/40 transition-colors cursor-pointer"
+                aria-label="ورود به حساب کاربری"
+                title="ورود یا ثبت‌نام"
+                @click="authStore.openAuthModal()"
               >
-                <User class="w-5 h-5 text-rose" />
-                <span class="absolute bottom-1.5 inset-e-1.5 w-2 h-2 rounded-full bg-sage ring-2 ring-paper" />
+                <User class="w-5 h-5" />
               </button>
 
-              <!-- منوی کشویی کاربر -->
-              <div
-                v-if="isUserMenuOpen"
-                class="absolute inset-e-0 top-full mt-2 w-56 rounded-2xl border border-sand bg-white p-2 shadow-lg z-50 space-y-1"
-                dir="rtl"
-              >
-                <div class="px-3 py-2 border-b border-sand/60">
-                  <p class="text-xs font-bold text-ink truncate">
-                    {{ authStore.user?.fullName || 'کاربر گرامی کراس' }}
-                  </p>
-                  <p class="text-[10px] text-muted-foreground font-mono mt-0.5">
-                    {{ toFa(authStore.user?.phoneNumber || '') }}
-                  </p>
-                </div>
-
-                <NuxtLink
-                  to="/account"
-                  class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink hover:bg-sand/30 hover:text-rose transition-colors"
-                  @click="isUserMenuOpen = false"
-                >
-                  <User class="w-4 h-4 text-muted-foreground" />
-                  <span>پیشخوان کاربری</span>
-                </NuxtLink>
-
-                <NuxtLink
-                  to="/account?tab=orders"
-                  class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink hover:bg-sand/30 hover:text-rose transition-colors"
-                  @click="isUserMenuOpen = false"
-                >
-                  <Package class="w-4 h-4 text-muted-foreground" />
-                  <span>سفارش‌های من</span>
-                </NuxtLink>
-
+              <!-- حالت لاگین: دراپ‌داون حساب کاربری -->
+              <div v-else class="relative">
                 <button
                   type="button"
-                  class="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors cursor-pointer text-start"
-                  @click="isUserMenuOpen = false; authStore.logout()"
+                  class="w-10 h-10 flex items-center justify-center rounded-full text-ink hover:text-rose hover:bg-sand/40 transition-colors cursor-pointer relative"
+                  aria-label="حساب کاربری"
+                  :title="authStore.user?.fullName || 'حساب کاربری'"
+                  @click="isUserMenuOpen = !isUserMenuOpen"
                 >
-                  <LogOut class="w-4 h-4" />
-                  <span>خروج از حساب</span>
+                  <User class="w-5 h-5 text-rose" />
+                  <span class="absolute bottom-1.5 inset-e-1.5 w-2 h-2 rounded-full bg-sage ring-2 ring-paper" />
                 </button>
+
+                <!-- منوی کشویی کاربر -->
+                <div
+                  v-if="isUserMenuOpen"
+                  class="absolute inset-e-0 top-full mt-2 w-56 rounded-2xl border border-sand bg-white p-2 shadow-lg z-50 space-y-1"
+                  dir="rtl"
+                >
+                  <div class="px-3 py-2 border-b border-sand/60">
+                    <p class="text-xs font-bold text-ink truncate">
+                      {{ authStore.user?.fullName || 'کاربر گرامی کراس' }}
+                    </p>
+                    <p class="text-[10px] text-muted-foreground font-mono mt-0.5">
+                      {{ toFa(authStore.user?.phoneNumber || '') }}
+                    </p>
+                  </div>
+
+                  <NuxtLink
+                    to="/account"
+                    class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink hover:bg-sand/30 hover:text-rose transition-colors"
+                    @click="isUserMenuOpen = false"
+                  >
+                    <User class="w-4 h-4 text-muted-foreground" />
+                    <span>پیشخوان کاربری</span>
+                  </NuxtLink>
+
+                  <NuxtLink
+                    to="/account?tab=orders"
+                    class="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink hover:bg-sand/30 hover:text-rose transition-colors"
+                    @click="isUserMenuOpen = false"
+                  >
+                    <Package class="w-4 h-4 text-muted-foreground" />
+                    <span>سفارش‌های من</span>
+                  </NuxtLink>
+
+                  <button
+                    type="button"
+                    class="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors cursor-pointer text-start"
+                    @click="isUserMenuOpen = false; authStore.logout()"
+                  >
+                    <LogOut class="w-4 h-4" />
+                    <span>خروج از حساب</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+
+            <template #fallback>
+              <div class="relative">
+                <button
+                  type="button"
+                  class="w-10 h-10 flex items-center justify-center rounded-full text-ink/80 hover:text-ink hover:bg-sand/40 transition-colors cursor-pointer"
+                  aria-label="ورود به حساب کاربری"
+                  title="ورود یا ثبت‌نام"
+                >
+                  <User class="w-5 h-5" />
+                </button>
+              </div>
+            </template>
+          </ClientOnly>
 
           <button
             type="button"

@@ -1,4 +1,4 @@
-import type { ProductDivision, ProductCategory } from '~/types/domain'
+import type { ProductDivision, ProductCategory, ProductSeason } from '~/types/domain'
 import { toast } from 'vue-sonner'
 
 export interface FilterState {
@@ -9,6 +9,7 @@ export interface FilterState {
   priceRange: [number, number]
   line?: 'move' | 'calm' | null
   brand?: string | null
+  season?: ProductSeason | null
 }
 
 export interface DivisionOption {
@@ -80,6 +81,8 @@ export function countActiveFilters(
   let count = 0
   if (state.division) count++
   if (state.brand) count++
+  if (state.season) count++
+  if (state.line) count++
   count += state.categories.length
   count += state.sizes.length
   count += state.colors.length
@@ -94,6 +97,7 @@ export function cloneFilterState(state: FilterState): FilterState {
     division: state.division,
     line: state.line,
     brand: state.brand,
+    season: state.season ?? null,
     categories: [...state.categories],
     sizes: [...state.sizes],
     colors: [...state.colors],
@@ -105,6 +109,7 @@ export function areFiltersEqual(a: FilterState, b: FilterState): boolean {
   if (a.division !== b.division) return false
   if (a.line !== b.line) return false
   if (a.brand !== b.brand) return false
+  if ((a.season ?? null) !== (b.season ?? null)) return false
   if (a.categories.length !== b.categories.length) return false
   if (!a.categories.every((c, i) => c === b.categories[i])) return false
   if (a.sizes.length !== b.sizes.length) return false
@@ -224,6 +229,7 @@ export function useCatalogFilters(options: UseCatalogFiltersOptions) {
       division: null,
       line: null,
       brand: null,
+      season: null,
       categories: [],
       sizes: [],
       colors: [],

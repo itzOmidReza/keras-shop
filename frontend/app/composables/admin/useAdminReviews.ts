@@ -3,7 +3,10 @@ import type { ProductReview, ReviewStatus } from '~/types/domain'
 import { extractApiErrorMessage } from '~/utils/apiError'
 import { toast } from 'vue-sonner'
 
+const pendingReviewsFetchMap = new WeakMap<object, Promise<void>>()
+
 export function useAdminReviews() {
+  const nuxtApp = useNuxtApp()
   const authStore = useAuthStore()
   const reviews = useState<ProductReview[]>('admin_reviews_list', () => [])
   const activeTabFilter = useState<'all' | ReviewStatus>('admin_reviews_tab', () => 'all')
@@ -57,19 +60,33 @@ export function useAdminReviews() {
       return
     }
 
-    try {
-      isLoading.value = true
-      const data = await $fetch<ProductReview[] | { reviews: ProductReview[] }>('/api/reviews', {
-        headers: authStore.getAuthHeaders(),
-      })
-      const items = Array.isArray(data) ? data : (data?.reviews || [])
-      reviews.value = items
-      isInitialized.value = true
-    } catch (err: unknown) {
-      toast.error(extractApiErrorMessage(err, 'خطا در واکشی نظرات'))
-    } finally {
-      isLoading.value = false
+    const existingFetch = pendingReviewsFetchMap.get(nuxtApp)
+    if (existingFetch && !force) {
+      return existingFetch
     }
+
+    const fetchPromise = (async () => {
+      try {
+        isLoading.value = true
+        const data = await $fetch<ProductReview[] | { reviews: ProductReview[] }>('/api/reviews', {
+          headers: authStore.getAuthHeaders(),
+        })
+        const items = Array.isArray(data) ? data : (data?.reviews || [])
+        reviews.value = items
+        isInitialized.value = true
+      } catch (err: unknown) {
+        toast.error(extractApiErrorMessage(err, 'خطا در واکشی نظرات'))
+      } finally {
+        isLoading.value = false
+      }
+    })()
+
+    pendingReviewsFetchMap.set(nuxtApp, fetchPromise)
+    return fetchPromise.finally(() => {
+      if (pendingReviewsFetchMap.get(nuxtApp) === fetchPromise) {
+        pendingReviewsFetchMap.delete(nuxtApp)
+      }
+    })
   }
 
   async function approveReview(id: string | number) {
@@ -121,7 +138,7 @@ export function useAdminReviews() {
       const data = await $fetch<{ success: boolean; review: ProductReview }>(`/api/reviews/${id}/reply`, {
         method: 'POST',
         headers: authStore.getAuthHeaders(),
-        body: { replyText: text },
+        body: { replyText: text, reply: text },
       })
 
       const target = reviews.value.find((r) => String(r.id) === String(id))

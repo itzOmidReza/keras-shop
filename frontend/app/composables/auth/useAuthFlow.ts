@@ -1,9 +1,10 @@
+import type { MaybeRefOrGetter } from 'vue'
 import { toast } from 'vue-sonner'
 import { extractApiErrorMessage } from '~/utils/apiError'
 
 export interface UseAuthFlowOptions {
   onSuccess?: () => void
-  redirectUrl?: string
+  redirectUrl?: MaybeRefOrGetter<string>
   requireTerms?: boolean
 }
 
@@ -104,10 +105,11 @@ export function useAuthFlow(options: UseAuthFlowOptions = {}) {
     const success = await authStore.verifyOtp(cleanPhone, cleanCode)
     if (success) {
       toast.success('ورود به حساب کاربری با موفقیت انجام شد.')
+      const targetRedirect = toValue(options.redirectUrl)
       if (options.onSuccess) {
         options.onSuccess()
-      } else if (options.redirectUrl) {
-        navigateTo(options.redirectUrl)
+      } else if (targetRedirect) {
+        navigateTo(targetRedirect)
       }
     } else {
       otpError.value = authStore.lastAuthError || 'کد تایید وارد شده نادرست یا منقضی است.'

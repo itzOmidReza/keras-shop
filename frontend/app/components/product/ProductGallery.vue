@@ -75,24 +75,12 @@ const onMainImageLoad = () => {
 const handleMainImageError = (event: Event | string) => {
   isImageLoading.value = false
   failedIndices.value.add(activeIndex.value)
-  if (typeof event === 'object' && event !== null && 'target' in event) {
-    const target = event.target as HTMLImageElement
-    if (target && target.src !== '/placeholder.jpg') {
-      target.srcset = ''
-      target.src = '/placeholder.jpg'
-    }
-  }
+  fallbackProductImage(event)
 }
 
 const handleThumbError = (idx: number, event: Event | string) => {
   failedIndices.value.add(idx)
-  if (typeof event === 'object' && event !== null && 'target' in event) {
-    const target = event.target as HTMLImageElement
-    if (target && target.src !== '/placeholder.jpg') {
-      target.srcset = ''
-      target.src = '/placeholder.jpg'
-    }
-  }
+  fallbackProductImage(event)
 }
 
 const displayBadge = computed(() => {

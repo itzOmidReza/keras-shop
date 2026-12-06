@@ -6,7 +6,7 @@ definePageMeta({
 })
 
 const route = useRoute()
-const productId = computed(() => Number(route.params.id))
+const productId = computed(() => String(route.params.id || ''))
 
 useSeoMeta({ title: 'ویرایش محصول کاتالوگ | مرکز عملیات کراس', robots: 'noindex, nofollow' })
 </script>

@@ -94,9 +94,10 @@ export function useAdminOverview() {
     })
   }
 
-  // ۱. فروش امروز (تومان) از روند روزانه سرور
+  // ۱. فروش امروز (تومان) از روند روزانه سرور با استفاده از تاریخ محلی
   const todaySales = computed(() => {
-    const todayIso = new Date().toISOString().slice(0, 10)
+    const now = new Date()
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     const todayTrend = analyticsData.value?.revenue_trends?.find((t) => t.date === todayIso)
     return Math.round((todayTrend?.revenue_rial ?? 0) / 10)
   })

@@ -15,6 +15,7 @@ const props = defineProps<{
   modelValue: string | null
   variants?: (Variant | VariantItem)[]
   sizes?: string[]
+  inStock?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -44,7 +45,7 @@ const sizeList = computed(() => {
   if (props.sizes && props.sizes.length > 0) {
     return props.sizes.map((size) => ({
       size,
-      inStock: true,
+      inStock: props.inStock ?? true,
     }))
   }
 

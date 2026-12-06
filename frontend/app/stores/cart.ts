@@ -336,9 +336,14 @@ export const useCartStore = defineStore('cart', () => {
       return
     }
 
-    if (newQty > target.maxStock) {
+    const settingMaxQty = settingsStore.settings.checkoutRules.maxItemQuantityPerCart ?? 5
+    const maxAllowed = Math.min(target.maxStock, settingMaxQty)
+
+    if (newQty > maxAllowed) {
       toast.warning(
-        `متاسفانه موجودی انبار برای این کالا حداکثر ${target.maxStock} عدد است.`,
+        target.maxStock < settingMaxQty
+          ? `متاسفانه موجودی انبار برای این کالا حداکثر ${target.maxStock} عدد است.`
+          : `حداکثر تعداد مجاز برای خرید این کالا در هر سفارش ${settingMaxQty} عدد است.`,
       )
       return
     }
@@ -397,11 +402,13 @@ export const useCartStore = defineStore('cart', () => {
     return null
   }
 
-  function clearCart() {
+  function clearCart(options?: { silent?: boolean }) {
     cancelPendingCouponRevalidation()
     items.value = []
     appliedCoupon.value = null
-    toast.info('سبد خرید شما خالی شد.')
+    if (!options?.silent) {
+      toast.info('سبد خرید شما خالی شد.')
+    }
   }
 
   return {
