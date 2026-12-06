@@ -31,8 +31,8 @@ class AuthService:
     async def request_otp(db: AsyncSession, phone: str) -> str:
         now = datetime.now(timezone.utc)
 
-        # Allow test numbers without cooldown in development
-        is_dev = settings.ENVIRONMENT != "production" or phone in ("09121112233", "09129990000", "09123456789")
+        # Allow test numbers without cooldown ONLY in non-production environments
+        is_dev = settings.ENVIRONMENT != "production"
 
         stmt = (
             select(OTPCode)
@@ -158,7 +158,7 @@ class AuthService:
         result = await db.execute(stmt)
         user = result.scalar_one_or_none()
 
-        is_super_admin_phone = phone == "09129990000"
+        is_super_admin_phone = settings.ENVIRONMENT != "production" and phone == "09129990000"
 
         if not user:
             user = User(

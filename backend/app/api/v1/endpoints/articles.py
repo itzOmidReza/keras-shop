@@ -268,7 +268,9 @@ async def update_article(
         if "authorRole" in payload:
             cur_author["role"] = payload["authorRole"]
         article.author = cur_author
-    if "content" in payload:
+    if "sections" in payload and isinstance(payload["sections"], list):
+        article.sections = payload["sections"]
+    elif "content" in payload:
         article.sections = [
             {
                 "heading": "مقدمه و چشم‌انداز",

@@ -15,6 +15,7 @@ from app.schemas.payment import (
     PaymentVerifyResponse,
     PaymentSessionInfo,
 )
+from app.core.config import settings
 from app.core.exceptions import DomainException
 
 router = APIRouter(prefix="/checkout/payment", tags=["Payment Gateway"])
@@ -121,7 +122,11 @@ async def verify_payment(
 ):
     action = payload.action or "success"
 
-    res = await db.execute(select(PaymentTransaction).where(PaymentTransaction.authority == payload.paymentToken))
+    res = await db.execute(
+        select(PaymentTransaction)
+        .where(PaymentTransaction.authority == payload.paymentToken)
+        .with_for_update()
+    )
     tx = res.scalar_one_or_none()
 
     if not tx:
@@ -131,7 +136,7 @@ async def verify_payment(
             status_code=404,
         )
 
-    order_res = await db.execute(select(Order).where(Order.id == tx.order_id))
+    order_res = await db.execute(select(Order).where(Order.id == tx.order_id).with_for_update())
     order = order_res.scalar_one_or_none()
     order_num = order.order_number if order else ""
 
@@ -145,6 +150,12 @@ async def verify_payment(
         )
 
     if action == "success":
+        if settings.ENVIRONMENT == "production" and not settings.USE_MOCK_PAYMENT:
+            raise DomainException(
+                message="تایید پرداخت شبیه‌سازی‌شده در محیط عملیاتی غیرفعال است. لطفاً از درگاه رسمی استفاده کنید.",
+                code="SIMULATED_PAYMENT_DISABLED",
+                status_code=403,
+            )
         tx.status = PaymentStatus.PAID
         tx.ref_id = str(uuid.uuid4().int)[:12]
         tx.card_pan = payload.cardNumber or "6037-99**-****-1234"

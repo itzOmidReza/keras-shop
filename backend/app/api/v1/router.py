@@ -4,6 +4,7 @@ from app.api.v1.endpoints import (
     admin_analytics,
     admin_orders,
     admin_products,
+    admin_promotions,
     auth,
     cart,
     categories,
@@ -37,6 +38,7 @@ api_v1_router.include_router(cart.router)
 api_v1_router.include_router(admin_orders.router)
 api_v1_router.include_router(admin_analytics.router)
 api_v1_router.include_router(admin_products.router)
+api_v1_router.include_router(admin_promotions.router)
 api_v1_router.include_router(settings.router)
 api_v1_router.include_router(taxonomy.router)
 api_v1_router.include_router(checkout_payment.router)
@@ -61,6 +63,7 @@ api_direct_router.include_router(cart.router)
 api_direct_router.include_router(admin_orders.router)
 api_direct_router.include_router(admin_analytics.router)
 api_direct_router.include_router(admin_products.router)
+api_direct_router.include_router(admin_promotions.router)
 api_direct_router.include_router(settings.router)
 api_direct_router.include_router(taxonomy.router)
 api_direct_router.include_router(checkout_payment.router)

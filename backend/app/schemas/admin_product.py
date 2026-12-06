@@ -30,6 +30,11 @@ class AdminProductCreate(BaseModel):
 class AdminVariantStockUpdate(BaseModel):
     variant_id: str
     stock_qty: int = Field(..., ge=0)
+    color: Optional[str] = None
+    color_hex: Optional[str] = None
+    size: Optional[str] = None
+    price_override_toman: Optional[int] = Field(None, ge=0)
+    cost_price_rial: Optional[int] = Field(None, ge=0)
 
 
 class AdminProductUpdate(BaseModel):
@@ -51,6 +56,11 @@ class AdminVariantResponse(BaseModel):
     price_override_toman: Optional[int] = None
     fulfillment_type: str
     stock_qty: int
+    reserved: int = 0
+    color: Optional[str] = None
+    color_hex: Optional[str] = None
+    size: Optional[str] = None
+    cost_price_rial: Optional[int] = None
     supplier_id: Optional[str] = None
 
 

@@ -48,6 +48,7 @@ async def list_all_reviews(
     search: Optional[str] = Query(None),
     rating: Optional[float] = Query(None),
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = select(ProductReview)
 
@@ -104,7 +105,7 @@ async def reply_to_review(
         raise DomainException(message="Review not found", code="NOT_FOUND", status_code=404)
 
     rev.reply = {
-        "text": payload.get("reply") or payload.get("text") or "",
+        "text": payload.get("replyText") or payload.get("reply") or payload.get("text") or "",
         "date": "۱۴۰۵/۰۷/۱۵",
         "author": "آتلیه کراس",
     }

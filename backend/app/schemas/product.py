@@ -79,6 +79,17 @@ class ProductFabricSchema(BaseModel):
     care: str
 
 
+class ProductImageEntrySchema(BaseModel):
+    id: str
+    url: str
+    color_slug: Optional[str] = None
+    variant_id: Optional[str] = None
+    is_primary: bool = False
+    sort_order: int = 0
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ProductVariantResponse(BaseModel):
     id: Union[int, str]
     sku: str
@@ -131,6 +142,7 @@ class ProductListResponse(BaseModel):
     base_price: int  # in Toman
     compare_at_price: Optional[int] = None  # in Toman
     images: List[Union[ProductImageSchema, Dict[str, Any], str]] = []
+    product_images: List[ProductImageEntrySchema] = []
     sizes: List[str] = []
     available_sizes: List[str] = []
     colors: List[Dict[str, str]] = []
