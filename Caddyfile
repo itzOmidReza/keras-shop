@@ -1,0 +1,15 @@
+kerass.ir, www.kerass.ir {
+    encode gzip zstd
+
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    handle {
+        reverse_proxy frontend:3000
+    }
+}
+
+dl.kerass.ir {
+    reverse_proxy minio:9000
+}
