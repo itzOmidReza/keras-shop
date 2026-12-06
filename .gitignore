@@ -18,10 +18,7 @@ logs
 .fleet
 .idea
 
-# Local env files
-.env
-.env.*
-!.env.example
+
 
 # Playwright test artifacts
 test-results/
