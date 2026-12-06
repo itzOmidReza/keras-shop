@@ -136,6 +136,9 @@ const handleInlineStatusChange = (orderNumber: string, e: Event) => {
             <ExternalLink class="w-3 h-3" />
           </a>
         </div>
+        <div v-else-if="order.salesChannel === 'offline_pos'" class="text-[11px] text-amber-800 font-medium">
+          تحویل حضوری در فروشگاه
+        </div>
         <div v-else class="text-[11px] text-slate-400 flex items-center gap-1">
           <span>فاقد بارکد</span>
           <button

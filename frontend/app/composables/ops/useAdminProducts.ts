@@ -74,6 +74,7 @@ export interface AdminProductForm {
 }
 
 const pendingProductsFetchMap = new WeakMap<object, Promise<void>>()
+const productsFetchSeqMap = new WeakMap<object, number>()
 
 export function useAdminProducts() {
   const nuxtApp = useNuxtApp()
@@ -160,6 +161,9 @@ export function useAdminProducts() {
     const existingFetch = pendingProductsFetchMap.get(nuxtApp)
     if (existingFetch && !force) return existingFetch
 
+    const fetchSeq = (productsFetchSeqMap.get(nuxtApp) ?? 0) + 1
+    productsFetchSeqMap.set(nuxtApp, fetchSeq)
+
     const fetchPromise = (async () => {
       try {
         const headers = authStore.getAuthHeaders()
@@ -207,6 +211,7 @@ export function useAdminProducts() {
             })
           }
 
+          if (fetchSeq !== productsFetchSeqMap.get(nuxtApp)) return
           productsList.value = data
         }
       } catch (err) {
@@ -421,14 +426,15 @@ export function useAdminProducts() {
       : f.mainImage ? [f.mainImage] : ['/placeholder.jpg']
 
     const mappedVariants = f.variants.map((v, i) => {
-      const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice ?? 0)))
+      const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice) || 0))
+      const safeStock = Math.max(0, Math.round(Number(v.stock) || 0))
       return {
         id: 9000 + i,
         sku: v.sku,
         color: v.color,
         color_hex: v.colorHex,
         size: v.size,
-        stock: Number(v.stock ?? 0),
+        stock: safeStock,
         reserved: 0,
         price_override: Number(f.salePrice) || Number(f.basePrice),
         compare_at_price: Number(f.basePrice) > Number(f.salePrice) ? Number(f.basePrice) : undefined,
@@ -484,11 +490,12 @@ export function useAdminProducts() {
               v.adminVariantId ||
               refreshedMeta?.variantIdsBySku[v.sku] ||
               refreshedMeta?.variantIdsByColorSize[`${v.color || ''}__${v.size}`]
-            const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice ?? 0)))
+            const safeCostPrice = Math.max(0, Math.round(Number(v.costPrice) || 0))
+            const safeStock = Math.max(0, Math.round(Number(v.stock) || 0))
             return vid
               ? {
                   variant_id: vid,
-                  stock_qty: Math.max(0, Number(v.stock ?? 0)),
+                  stock_qty: safeStock,
                   cost_price_rial: Math.round(safeCostPrice * 10),
                 }
               : null

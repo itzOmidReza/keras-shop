@@ -17,7 +17,7 @@ import {
 const props = defineProps<{
   rows: InventoryVariantRow[]
   isLoading: boolean
-  updatingVariantId: string | null
+  updatingVariantIds: Record<string, boolean>
 }>()
 
 const emit = defineEmits<{
@@ -41,11 +41,18 @@ const openAdjustModal = (row: InventoryVariantRow) => {
   adjustNote.value = ''
 }
 
+const isRowUpdating = (variantId: string) => Boolean(props.updatingVariantIds[variantId])
+
+const clampTargetStock = () => {
+  targetStock.value = Math.max(0, Math.round(Number(targetStock.value) || 0))
+}
+
 const submitModalAdjust = () => {
-  if (!editingRow.value) return
+  if (!editingRow.value || isRowUpdating(editingRow.value.variantId)) return
+  clampTargetStock()
   emit('adjust', {
     row: editingRow.value,
-    newStock: Math.max(0, Number(targetStock.value) || 0),
+    newStock: targetStock.value,
     reason: adjustReason.value,
     note: adjustNote.value.trim() || undefined,
   })
@@ -188,12 +195,13 @@ const getStockStatusBadge = (available: number) => {
             </td>
 
             <td class="p-3.5">
-              <div class="flex items-center justify-end gap-1.5">
+              <div v-if="row.hasAdminUuid" class="flex items-center justify-end gap-1.5">
                 <button
                   type="button"
-                  :disabled="row.stock <= 0 || props.updatingVariantId === row.variantId"
+                  :disabled="row.stock <= 0 || isRowUpdating(row.variantId)"
                   class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
                   title="کاهش ۱ عدد"
+                  aria-label="کاهش ۱ عدد"
                   @click="quickDelta(row, -1)"
                 >
                   <Minus class="w-3.5 h-3.5" />
@@ -201,9 +209,10 @@ const getStockStatusBadge = (available: number) => {
 
                 <button
                   type="button"
-                  :disabled="props.updatingVariantId === row.variantId"
+                  :disabled="isRowUpdating(row.variantId)"
                   class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
                   title="افزایش ۱ عدد"
+                  aria-label="افزایش ۱ عدد"
                   @click="quickDelta(row, 1)"
                 >
                   <Plus class="w-3.5 h-3.5" />
@@ -211,13 +220,21 @@ const getStockStatusBadge = (available: number) => {
 
                 <button
                   type="button"
-                  :disabled="props.updatingVariantId === row.variantId"
+                  :disabled="isRowUpdating(row.variantId)"
                   class="h-7 px-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 text-slate-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                   @click="openAdjustModal(row)"
                 >
                   <SlidersHorizontal class="w-3 h-3" />
                   <span>اصلاح</span>
                 </button>
+              </div>
+              <div v-else class="flex justify-end">
+                <NuxtLink
+                  :to="`/internal-ops-nexus/products/${row.productId}/edit`"
+                  class="text-[11px] font-bold text-amber-700 hover:underline"
+                >
+                  تعریف تنوع در ویرایش
+                </NuxtLink>
               </div>
             </td>
           </tr>
@@ -246,6 +263,7 @@ const getStockStatusBadge = (available: number) => {
             <button
               type="button"
               class="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              aria-label="بستن پنجره"
               @click="editingRow = null"
             >
               <X class="w-4 h-4" />
@@ -262,6 +280,7 @@ const getStockStatusBadge = (available: number) => {
                 type="number"
                 min="0"
                 class="w-full h-9.5 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-mono font-bold text-slate-900 outline-hidden focus:border-ink"
+                @blur="clampTargetStock"
               >
             </div>
 

@@ -50,11 +50,19 @@ const variantSellingPrice = computed(() =>
 )
 
 const getVariantMargin = (costPrice?: number) => {
-  const safeCost = Math.max(0, Number(costPrice) || 0)
+  const safeCost = Math.max(0, Math.round(Number(costPrice) || 0))
   return {
     hasCost: safeCost > 0,
     margin: variantSellingPrice.value - safeCost,
   }
+}
+
+const sanitizeVariantCost = (variant: { costPrice: number }) => {
+  variant.costPrice = Math.max(0, Math.round(Number(variant.costPrice) || 0))
+}
+
+const sanitizeVariantStock = (variant: { stock: number }) => {
+  variant.stock = Math.max(0, Math.round(Number(variant.stock) || 0))
 }
 const dynamicSizes = computed(() => taxonomyStore.sizes)
 const dynamicCategories = computed(() => taxonomyStore.categories)
@@ -528,6 +536,7 @@ const autoGenerateSlug = () => {
                       step="1000"
                       placeholder="0"
                       class="w-28 h-8 px-2 text-center rounded-lg border border-slate-200 text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden focus:border-ink"
+                      @blur="sanitizeVariantCost(variant)"
                     >
                   </td>
                   <td class="p-2.5 text-center font-mono tabular-nums whitespace-nowrap">
@@ -546,6 +555,7 @@ const autoGenerateSlug = () => {
                       type="number"
                       min="0"
                       class="w-20 h-8 px-2 text-center rounded-lg border border-slate-200 text-xs font-mono tabular-nums font-bold text-slate-900 bg-white outline-hidden focus:border-ink"
+                      @blur="sanitizeVariantStock(variant)"
                     >
                   </td>
                 </tr>

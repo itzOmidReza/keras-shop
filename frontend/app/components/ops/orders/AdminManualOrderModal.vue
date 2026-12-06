@@ -11,7 +11,7 @@ import {
   X,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { toFa, formatToman } from '~/utils/format'
+import { toFa, toEn, formatToman } from '~/utils/format'
 import type { ManualOrderSalesChannel } from '~/composables/admin/useAdminOrders'
 import type { InventoryVariantRow } from '~/composables/ops/useAdminInventory'
 
@@ -63,6 +63,7 @@ watch(isManualOrderModalOpen, (isOpen) => {
     manualDiscount.value = 0
     pickerSearch.value = ''
     selectedItems.value = []
+    isSubmitting.value = false
     if (variantRows.value.length === 0) {
       void loadInventory()
     }
@@ -72,6 +73,10 @@ watch(isManualOrderModalOpen, (isOpen) => {
 watch(salesChannel, (next) => {
   paymentMethod.value =
     next === 'offline_pos' ? 'دستگاه کارت‌خوان (POS)' : 'کارت به کارت'
+  if (next === 'offline_pos') {
+    shippingAddress.value = ''
+    postalCode.value = ''
+  }
 })
 
 const filteredPickerRows = computed(() => {
@@ -143,13 +148,25 @@ const itemsSubtotal = computed(() =>
   selectedItems.value.reduce((sum, item) => sum + item.price * item.quantity, 0),
 )
 
+const clampDiscount = () => {
+  manualDiscount.value = Math.min(
+    itemsSubtotal.value,
+    Math.max(0, Math.round(Number(manualDiscount.value) || 0)),
+  )
+}
+
+watch(itemsSubtotal, () => {
+  clampDiscount()
+})
+
 const safeDiscount = computed(() =>
-  Math.min(itemsSubtotal.value, Math.max(0, Number(manualDiscount.value) || 0)),
+  Math.min(itemsSubtotal.value, Math.max(0, Math.round(Number(manualDiscount.value) || 0))),
 )
 
 const finalTotal = computed(() => Math.max(0, itemsSubtotal.value - safeDiscount.value))
 
 const handleSubmit = async () => {
+  if (isSubmitting.value) return
   if (selectedItems.value.length === 0) {
     toast.error('لطفاً حداقل یک تنوع کالا به سفارش اضافه کنید.')
     return
@@ -158,8 +175,9 @@ const handleSubmit = async () => {
     toast.error('لطفاً نام خریدار را وارد فرمایید.')
     return
   }
-  if (!customerPhone.value.trim()) {
-    toast.error('لطفاً شماره موبایل خریدار را وارد فرمایید.')
+  const normalizedPhone = toEn(customerPhone.value).replace(/\s+/g, '')
+  if (!/^09\d{9}$/.test(normalizedPhone)) {
+    toast.error('لطفاً شماره موبایل معتبر ۱۱ رقمی (با شروع ۰۹) وارد کنید.')
     return
   }
   if (salesChannel.value === 'manual_online' && !shippingAddress.value.trim()) {
@@ -171,9 +189,9 @@ const handleSubmit = async () => {
   try {
     await createManualOrder({
       recipientName: customerName.value.trim(),
-      recipientPhone: customerPhone.value.trim(),
+      recipientPhone: normalizedPhone,
       shippingAddress: shippingAddress.value.trim(),
-      postalCode: postalCode.value.trim() || null,
+      postalCode: postalCode.value ? toEn(postalCode.value).replace(/\s+/g, '') || null : null,
       totalAmount: finalTotal.value,
       salesChannel: salesChannel.value,
       paymentMethod: paymentMethod.value,
@@ -215,6 +233,7 @@ const handleSubmit = async () => {
           </div>
           <button
             type="button"
+            aria-label="بستن پنجره"
             class="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
             @click="isManualOrderModalOpen = false"
           >
@@ -358,6 +377,7 @@ const handleSubmit = async () => {
                 <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
                   <button
                     type="button"
+                    aria-label="کاهش تعداد"
                     class="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-200/70 cursor-pointer"
                     @click="updateItemQuantity(item.row.variantId, -1)"
                   >
@@ -368,6 +388,7 @@ const handleSubmit = async () => {
                   </span>
                   <button
                     type="button"
+                    aria-label="افزایش تعداد"
                     :disabled="item.quantity >= item.row.availableStock"
                     class="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-200/70 disabled:opacity-40 cursor-pointer"
                     @click="updateItemQuantity(item.row.variantId, 1)"
@@ -382,6 +403,7 @@ const handleSubmit = async () => {
 
                 <button
                   type="button"
+                  aria-label="حذف کالا"
                   class="p-1.5 rounded-lg text-slate-400 hover:text-rose hover:bg-rose-50 cursor-pointer"
                   @click="removeItem(item.row.variantId)"
                 >
@@ -475,6 +497,7 @@ const handleSubmit = async () => {
               min="0"
               :max="itemsSubtotal"
               class="w-36 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-end font-mono font-bold text-slate-900 outline-hidden focus:border-ink"
+              @blur="clampDiscount"
             >
           </div>
 

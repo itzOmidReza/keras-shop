@@ -18,7 +18,7 @@ const {
   searchQuery,
   statusFilter,
   isLoading,
-  updatingVariantId,
+  updatingVariantIds,
   filteredRows,
   totalSkus,
   totalPhysicalUnits,
@@ -146,7 +146,7 @@ const filterTabs = computed<{ id: InventoryStatusFilter; label: string; count: n
       <AdminInventoryTable
         :rows="filteredRows"
         :is-loading="isLoading"
-        :updating-variant-id="updatingVariantId"
+        :updating-variant-ids="updatingVariantIds"
         @adjust="adjustVariantStock"
       />
     </template>

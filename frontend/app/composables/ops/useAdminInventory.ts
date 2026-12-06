@@ -70,12 +70,16 @@ export function useAdminInventory() {
   const searchQuery = useState<string>('admin_inventory_search', () => '')
   const statusFilter = useState<InventoryStatusFilter>('admin_inventory_status', () => 'all')
   const isLoading = useState<boolean>('admin_inventory_loading', () => false)
-  const updatingVariantId = useState<string | null>('admin_inventory_updating_id', () => null)
+  const updatingVariantIds = useState<Record<string, boolean>>(
+    'admin_inventory_updating_ids',
+    () => ({}),
+  )
   const movementsList = useState<InventoryMovementEntry[]>('admin_inventory_movements', () => [])
   const movementsSupported = useState<boolean | null>('admin_inventory_movements_supported', () => null)
   const isLoadingMovements = useState<boolean>('admin_inventory_movements_loading', () => false)
 
   const loadInventory = async (force = false) => {
+    if (isLoading.value && !force) return
     isLoading.value = true
     try {
       await fetchProducts(force)
@@ -96,7 +100,40 @@ export function useAdminInventory() {
           ? firstImage
           : firstImage?.url || ''
 
-      for (const v of p.variants || []) {
+      const variants = p.variants || []
+      if (variants.length === 0) {
+        const legacyRaw = p as unknown as {
+          total_stock?: number | null
+          stock_quantity?: number | null
+          stock?: number | null
+        }
+        const legacyStock = Math.max(
+          0,
+          Number(legacyRaw.total_stock ?? legacyRaw.stock_quantity ?? legacyRaw.stock ?? 0) || 0,
+        )
+        rows.push({
+          productId: p.id,
+          adminProductId,
+          productTitle: p.title,
+          productSlug: p.slug,
+          thumbnail,
+          isActive: p.is_active !== false,
+          variantId: `legacy-${p.id}`,
+          hasAdminUuid: false,
+          sku: p.slug,
+          color: 'پیش‌فرض',
+          colorHex: '#1C1917',
+          size: 'استاندارد',
+          stock: legacyStock,
+          reserved: 0,
+          availableStock: legacyStock,
+          price: Number(p.price ?? 0) || 0,
+          costPrice: null,
+        })
+        continue
+      }
+
+      for (const v of variants) {
         const resolvedVariantUuid =
           meta?.variantIdsBySku[v.sku] ||
           meta?.variantIdsByColorSize[`${v.color || ''}__${v.size || ''}`] ||
@@ -108,13 +145,13 @@ export function useAdminInventory() {
         }
         const costPrice =
           rawVariant.cost_price != null
-            ? rawVariant.cost_price
+            ? Math.max(0, Number(rawVariant.cost_price) || 0)
             : rawVariant.cost_price_rial != null
-              ? Math.round(rawVariant.cost_price_rial / 10)
+              ? Math.max(0, Math.round((Number(rawVariant.cost_price_rial) || 0) / 10))
               : null
 
-        const stock = Math.max(0, Number(v.stock ?? 0))
-        const reserved = Math.max(0, Number(v.reserved ?? 0))
+        const stock = Math.max(0, Math.round(Number(v.stock) || 0))
+        const reserved = Math.max(0, Math.round(Number(v.reserved) || 0))
 
         rows.push({
           productId: p.id,
@@ -133,7 +170,7 @@ export function useAdminInventory() {
           stock,
           reserved,
           availableStock: Math.max(0, stock - reserved),
-          price: Number(v.price_override ?? p.price ?? 0),
+          price: Number(v.price_override ?? p.price ?? 0) || 0,
           costPrice,
         })
       }
@@ -202,12 +239,16 @@ export function useAdminInventory() {
     note?: string
   }): Promise<boolean> => {
     const { row, newStock, reason, note } = params
-    const clampedStock = Math.max(0, Math.round(newStock))
+    const clampedStock = Math.max(0, Math.round(Number(newStock) || 0))
     const delta = clampedStock - row.stock
 
     if (delta === 0) return true
+    if (updatingVariantIds.value[row.variantId]) return false
 
-    updatingVariantId.value = row.variantId
+    updatingVariantIds.value = {
+      ...updatingVariantIds.value,
+      [row.variantId]: true,
+    }
     try {
       let adminProductId = row.adminProductId
       let adminVariantId = row.adminVariantId
@@ -273,7 +314,9 @@ export function useAdminInventory() {
       toast.error(extractApiErrorMessage(err, 'خطا در به‌روزرسانی موجودی انبار.'))
       return false
     } finally {
-      updatingVariantId.value = null
+      updatingVariantIds.value = Object.fromEntries(
+        Object.entries(updatingVariantIds.value).filter(([key]) => key !== row.variantId),
+      )
     }
   }
 
@@ -323,7 +366,7 @@ export function useAdminInventory() {
     searchQuery,
     statusFilter,
     isLoading,
-    updatingVariantId,
+    updatingVariantIds,
     variantRows,
     filteredRows,
     totalSkus,
