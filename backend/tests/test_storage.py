@@ -5,7 +5,7 @@ from app.services.storage import StorageService
 def test_generate_safe_filename():
     service = StorageService()
     name = service.generate_safe_filename("پیراهن ابریشم زنانه_v1.PNG", default_stem="product")
-    assert name.endswith(".webp")
+    assert name.endswith(".png")
     assert "v1" in name or "product" in name
 
 

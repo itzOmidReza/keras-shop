@@ -8,6 +8,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     CheckConstraint,
+    UniqueConstraint,
     Enum as SQLEnum,
     JSON,
 )
@@ -71,12 +72,27 @@ class Product(Base):
 
     category: Mapped[Optional["Category"]] = relationship("Category", back_populates="products")
     variants: Mapped[List["ProductVariant"]] = relationship("ProductVariant", back_populates="product", cascade="all, delete-orphan")
+    product_images: Mapped[List["ProductImage"]] = relationship("ProductImage", back_populates="product", cascade="all, delete-orphan")
+
+
+class ProductImage(Base):
+    __tablename__ = "product_images"
+
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[Optional[str]] = mapped_column(ForeignKey("product_variants.id", ondelete="SET NULL"), nullable=True, index=True)
+    color_slug: Mapped[Optional[str]] = mapped_column(String(80), nullable=True, index=True)
+    url: Mapped[str] = mapped_column(String(500), nullable=False)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    product: Mapped["Product"] = relationship("Product", back_populates="product_images")
 
 
 class ProductVariant(Base):
     __tablename__ = "product_variants"
     __table_args__ = (
         CheckConstraint("stock >= 0", name="check_stock_non_negative"),
+        UniqueConstraint("product_id", "color", "size", name="uq_product_variant_color_size"),
     )
 
     product_id: Mapped[str] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -84,6 +100,7 @@ class ProductVariant(Base):
     sku: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     price_rial: Mapped[int] = mapped_column(BigInteger, nullable=False)
     compare_at_price_rial: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    cost_price_rial: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     stock: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     reserved: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

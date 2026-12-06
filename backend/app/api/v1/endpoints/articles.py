@@ -5,6 +5,8 @@ from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.api.deps import require_admin
+from app.models.user import User
 from app.models.article import JournalArticle
 from app.models.product import Product
 from app.schemas.product import parse_images
@@ -108,7 +110,9 @@ async def list_articles(
 ):
     stmt = select(JournalArticle)
 
-    if status_filter and status_filter != "all":
+    if status_filter is None:
+        stmt = stmt.where(JournalArticle.status == "published")
+    elif status_filter != "all":
         stmt = stmt.where(JournalArticle.status == status_filter)
 
     if category and category != "all":
@@ -140,6 +144,7 @@ async def list_articles(
 async def create_article(
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     title = payload.get("title", "").strip()
     if not title:
@@ -228,6 +233,7 @@ async def update_article(
     id_or_slug: str,
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = select(JournalArticle).where(_article_lookup_filter(id_or_slug))
     res = await db.execute(stmt)
@@ -294,6 +300,7 @@ async def update_article(
 async def delete_article(
     id_or_slug: str,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = select(JournalArticle).where(_article_lookup_filter(id_or_slug))
     res = await db.execute(stmt)

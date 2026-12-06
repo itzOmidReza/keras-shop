@@ -10,6 +10,8 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import DomainException
 from app.db.session import get_db
+from app.api.deps import require_admin
+from app.models.user import User
 from app.models.product import Category, Product, ProductVariant
 from app.models.review import ProductReview
 from app.schemas.product import (
@@ -203,6 +205,9 @@ async def list_products(
     season: Optional[str] = Query(None, description="Season slug"),
     brand: Optional[str] = Query(None, description="Brand slug"),
     line: Optional[str] = Query(None, description="Line: move | calm"),
+    size: Optional[str] = Query(None, description="Size filter (comma-separated)"),
+    color: Optional[str] = Query(None, description="Color filter (comma-separated)"),
+    badge: Optional[str] = Query(None, description="Badge filter e.g. sale"),
     sort: Optional[str] = Query("newest", description="Sorting criteria"),
     page: Optional[int] = Query(None, ge=1),
     limit: Optional[int] = Query(None, ge=1, le=100),
@@ -232,12 +237,45 @@ async def list_products(
         count_stmt = count_stmt.where(Product.division == division)
 
     if category and category != "all":
-        if _is_valid_uuid(category):
-            cat_filter = or_(Category.slug == category, Product.category_id == uuid.UUID(str(category)))
-        else:
-            cat_filter = Category.slug == category
-        stmt = stmt.join(Product.category, isouter=True).where(cat_filter)
-        count_stmt = count_stmt.join(Product.category, isouter=True).where(cat_filter)
+        cat_values = [c.strip() for c in category.split(",") if c.strip()]
+        cat_conditions = []
+        for cv in cat_values:
+            if _is_valid_uuid(cv):
+                cat_conditions.append(Product.category_id == uuid.UUID(cv))
+            else:
+                cat_conditions.append(Category.slug == cv)
+        if cat_conditions:
+            cat_filter = or_(*cat_conditions)
+            stmt = stmt.join(Product.category, isouter=True).where(cat_filter)
+            count_stmt = count_stmt.join(Product.category, isouter=True).where(cat_filter)
+
+    if size:
+        size_values = [s.strip() for s in size.split(",") if s.strip()]
+        if size_values:
+            size_exists = select(ProductVariant.id).where(
+                ProductVariant.product_id == Product.id,
+                ProductVariant.size.in_(size_values),
+            ).exists()
+            stmt = stmt.where(size_exists)
+            count_stmt = count_stmt.where(size_exists)
+
+    if color:
+        color_values = [c.strip() for c in color.split(",") if c.strip()]
+        if color_values:
+            color_exists = select(ProductVariant.id).where(
+                ProductVariant.product_id == Product.id,
+                ProductVariant.color.in_(color_values),
+            ).exists()
+            stmt = stmt.where(color_exists)
+            count_stmt = count_stmt.where(color_exists)
+
+    if badge == "sale":
+        sale_cond = and_(
+            Product.compare_at_price_rial.isnot(None),
+            Product.compare_at_price_rial > Product.base_price_rial,
+        )
+        stmt = stmt.where(sale_cond)
+        count_stmt = count_stmt.where(sale_cond)
 
     if season and season != "all":
         stmt = stmt.where(Product.season == season)
@@ -267,6 +305,8 @@ async def list_products(
         stmt = stmt.order_by(Product.base_price_rial.asc())
     elif sort == "price_desc":
         stmt = stmt.order_by(Product.base_price_rial.desc())
+    elif sort == "bestseller":
+        stmt = stmt.order_by(Product.is_featured.desc(), Product.created_at.desc())
     else:
         stmt = stmt.order_by(Product.created_at.desc())
 
@@ -468,6 +508,7 @@ async def get_product_by_slug(
 async def create_product(
     payload: dict,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     title = (payload.get("title") or "").strip() or "محصول جدید کراس"
     slug = (payload.get("slug") or "").strip()
@@ -596,6 +637,7 @@ async def update_product(
     product_id: str,
     payload: dict,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = (
         select(Product)
@@ -652,6 +694,7 @@ async def update_product(
 async def delete_product(
     product_id: str,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = (
         select(Product)

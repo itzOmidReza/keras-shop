@@ -37,12 +37,16 @@ class StorageService:
         self._bucket_ready = False
 
     def generate_safe_filename(self, original_filename: str, default_stem: str = "media") -> str:
-        """Sanitizes filename and appends timestamp + unique hash with .webp extension."""
-        original_stem = Path(original_filename).stem.lower()
+        """Sanitizes filename and appends timestamp + unique hash, preserving original extension."""
+        p = Path(original_filename)
+        original_stem = p.stem.lower()
+        ext = p.suffix.lower() if p.suffix else ".webp"
+        if ext not in (".webp", ".jpg", ".jpeg", ".png", ".gif", ".avif"):
+            ext = ".webp"
         safe_stem = re.sub(r"[^a-z0-9_-]", "-", original_stem)
         safe_stem = re.sub(r"-+", "-", safe_stem).strip("-") or default_stem
         unique_suffix = f"{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}"
-        return f"{safe_stem}-{unique_suffix}.webp"
+        return f"{safe_stem}-{unique_suffix}{ext}"
 
     def _sync_ftp_upload(self, file_content: bytes, filename: str, subfolder: str = "products") -> str:
         """Synchronous worker that connects to FTP and writes file."""

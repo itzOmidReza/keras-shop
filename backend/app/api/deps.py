@@ -72,18 +72,20 @@ async def get_current_user(
 
 
 async def get_optional_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_bearer),
     db: AsyncSession = Depends(get_db),
 ) -> Optional[User]:
     """
-    Resolves the current user when a valid Bearer token is supplied; returns
-    None for anonymous/guest requests instead of rejecting them (401).
-    Used by guest-capable endpoints (e.g., cart).
+    Resolves the current user when a valid Bearer token or auth cookie is supplied;
+    returns None for anonymous/guest requests instead of rejecting them (401).
+    Used by guest-capable endpoints (e.g., cart, checkout).
     """
-    if credentials is None:
+    token = credentials.credentials if credentials else (request.cookies.get("auth_token") or request.cookies.get("keras_auth_token"))
+    if not token:
         return None
     try:
-        payload = decode_token(credentials.credentials)
+        payload = decode_token(token)
         if payload.get("type") != "access":
             return None
         user_id: Optional[str] = payload.get("sub")

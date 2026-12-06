@@ -13,6 +13,8 @@ def _is_valid_uuid(val: Any) -> bool:
         return False
 
 from app.db.session import get_db
+from app.api.deps import require_admin
+from app.models.user import User
 from app.models.taxonomy import (
     CustomColor,
     CustomSize,
@@ -110,6 +112,7 @@ async def create_taxonomy_entity(
     domain: str,
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     valid_domains = ["colors", "sizes", "categories", "brands", "seasons"]
     if domain not in valid_domains:
@@ -144,6 +147,7 @@ async def update_taxonomy_entity(
     item_id: str,
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     model_map = {
         "colors": CustomColor,
@@ -189,6 +193,7 @@ async def delete_taxonomy_entity(
     domain: str,
     item_id: str,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     model_map = {
         "colors": CustomColor,

@@ -5,6 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.api.deps import require_admin
+from app.models.user import User
 from app.models.settings import SiteSetting
 from app.schemas.settings import SiteSettingsResponse, SiteBrandingSettings, SiteContactSettings, SiteShippingSettings, SiteCheckoutRules, SiteSocialSettings, SiteIntegrationsSettings, SiteHomeHeroSettings
 from sqlalchemy.orm.attributes import flag_modified
@@ -55,6 +57,7 @@ async def get_site_settings(db: AsyncSession = Depends(get_db)):
 async def update_site_settings(
     payload: dict,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     for key, value in payload.items():
         if isinstance(value, dict):

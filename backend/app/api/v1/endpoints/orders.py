@@ -11,11 +11,13 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.core.config import settings
 from app.core.exceptions import DomainException
 from app.db.session import get_db
-from app.api.deps import get_current_user, get_optional_current_user
+from app.api.deps import get_current_user, get_optional_current_user, require_admin
 from app.models.enums import OrderStatus
-from app.models.order import Order, OrderItem
+from app.models.order import Order, OrderItem, InventoryMovement
 from app.models.user import User
-from app.models.product import Product
+from app.models.product import Product, ProductVariant
+from app.models.settings import SiteSetting
+from app.services.coupon import coupon_service
 from app.schemas.order import (
     OrderCreateRequest,
     OrderResponse,
@@ -219,10 +221,92 @@ async def create_order_frontend(
             await db.refresh(user)
 
     order_num = f"KERAS-{str(uuid.uuid4().int)[:6]}"
-    subtotal_toman = sum(it.price * it.quantity for it in payload.items)
-    discount_toman = payload.couponDiscount or 0
-    shipping_fee_toman = 0 if subtotal_toman >= 1500000 else 65000
-    final_total_toman = max(0, subtotal_toman - discount_toman + shipping_fee_toman)
+
+    # 1. Resolve & lock variants server-side, compute authoritative prices, and deduct stock
+    resolved_items = []
+    subtotal_rial = 0
+
+    for it in payload.items:
+        variant = None
+        if it.variantId and _is_valid_uuid(str(it.variantId)):
+            v_res = await db.execute(
+                select(ProductVariant)
+                .where(ProductVariant.id == uuid.UUID(str(it.variantId)))
+                .with_for_update()
+            )
+            variant = v_res.scalar_one_or_none()
+
+        if not variant and it.slug:
+            p_res = await db.execute(select(Product).where(Product.slug == it.slug))
+            prod = p_res.scalar_one_or_none()
+            if prod:
+                v_stmt = select(ProductVariant).where(ProductVariant.product_id == prod.id)
+                if it.color:
+                    v_stmt = v_stmt.where(ProductVariant.color == it.color)
+                if it.size:
+                    v_stmt = v_stmt.where(ProductVariant.size == it.size)
+                v_res = await db.execute(v_stmt.with_for_update().limit(1))
+                variant = v_res.scalar_one_or_none()
+
+        if not variant:
+            raise DomainException(
+                message=f"تنوع انتخاب‌شده برای محصول «{it.title}» یافت نشد.",
+                code="VARIANT_NOT_FOUND",
+                status_code=400,
+            )
+
+        p_res = await db.execute(select(Product).where(Product.id == variant.product_id))
+        product = p_res.scalar_one_or_none()
+        if not product or not product.is_active:
+            raise DomainException(
+                message=f"محصول «{it.title}» در حال حاضر فعال نیست.",
+                code="PRODUCT_UNAVAILABLE",
+                status_code=400,
+            )
+
+        if variant.stock < it.quantity:
+            raise DomainException(
+                message=f"موجودی انبار برای «{product.title}» ({variant.color} / {variant.size}) کافی نیست.",
+                code="INSUFFICIENT_STOCK",
+                status_code=400,
+            )
+
+        variant.stock -= it.quantity
+        unit_price_rial = (
+            variant.price_override_rial
+            if variant.price_override_rial is not None
+            else product.base_price_rial
+        )
+        line_total_rial = unit_price_rial * it.quantity
+        subtotal_rial += line_total_rial
+        resolved_items.append((it, product, variant, unit_price_rial, line_total_rial))
+
+    # 2. Validate coupon server-side (never trust client-supplied couponDiscount)
+    discount_rial = 0
+    if payload.couponCode:
+        from app.schemas.coupon import CouponValidateRequest
+        c_req = CouponValidateRequest(code=payload.couponCode, cart_subtotal_rial=subtotal_rial)
+        coupon_obj, discount_rial = await coupon_service.validate_and_calculate(db=db, request_data=c_req)
+        coupon_obj.times_used += 1
+
+    # 3. Compute shipping fee server-side from SiteSetting
+    shipping_method = (payload.shippingMethod or "standard").lower()
+    ship_res = await db.execute(select(SiteSetting).where(SiteSetting.key == "shipping"))
+    ship_setting = ship_res.scalar_one_or_none()
+    ship_cfg = ship_setting.value if ship_setting and isinstance(ship_setting.value, dict) else {}
+
+    free_threshold_toman = int(ship_cfg.get("freeShippingThreshold", 1500000))
+    standard_cost_toman = int(ship_cfg.get("standardCost", 65000))
+    express_cost_toman = int(ship_cfg.get("expressCost", 120000))
+
+    if shipping_method == "express":
+        shipping_cost_rial = express_cost_toman * _TOMAN
+    elif subtotal_rial >= (free_threshold_toman * _TOMAN):
+        shipping_cost_rial = 0
+    else:
+        shipping_cost_rial = standard_cost_toman * _TOMAN
+
+    final_total_rial = max(0, subtotal_rial - discount_rial + shipping_cost_rial)
 
     order = Order(
         order_number=order_num,
@@ -236,34 +320,45 @@ async def create_order_frontend(
         building_number=addr.buildingNumber,
         unit=addr.unit,
         notes=addr.notes,
-        subtotal_amount_rial=subtotal_toman * _TOMAN,
-        discount_amount_rial=discount_toman * _TOMAN,
-        shipping_cost_rial=shipping_fee_toman * _TOMAN,
-        total_amount_rial=final_total_toman * _TOMAN,
+        subtotal_amount_rial=subtotal_rial,
+        discount_amount_rial=discount_rial,
+        shipping_cost_rial=shipping_cost_rial,
+        total_amount_rial=final_total_rial,
         status=OrderStatus.PENDING,
         status_label="در انتظار پرداخت",
-        shipping_method=payload.shippingMethod or "standard",
+        shipping_method=shipping_method,
         payment_method=payload.paymentMethod or "online_gateway",
         tracking_code=f"TRK-{str(uuid.uuid4().int)[:12]}",
     )
     db.add(order)
     await db.flush()
 
-    for it in payload.items:
+    for it, product, variant, unit_price_rial, line_total_rial in resolved_items:
         order_item = OrderItem(
             order_id=order.id,
-            product_id=it.productId if isinstance(it.productId, int) else None,
-            product_slug=it.slug,
-            product_title=it.title,
-            variant_title=f"{it.color or ''} / {it.size or ''}".strip(" /"),
-            size=it.size,
-            color=it.color,
+            product_id=product.numeric_id,
+            variant_id=variant.id,
+            product_slug=product.slug,
+            product_title=product.title,
+            variant_title=f"{variant.color or ''} / {variant.size or ''}".strip(" /"),
+            size=variant.size,
+            color=variant.color,
             image=it.image,
             quantity=it.quantity,
-            unit_price_rial=it.price * _TOMAN,
-            total_price_rial=it.price * it.quantity * _TOMAN,
+            unit_price_rial=unit_price_rial,
+            total_price_rial=line_total_rial,
+            cost_price_rial=variant.cost_price_rial,
         )
         db.add(order_item)
+        db.add(
+            InventoryMovement(
+                variant_id=variant.id,
+                delta=-it.quantity,
+                reason="online_sale",
+                order_id=order.id,
+                actor_user_id=user.id,
+            )
+        )
 
     await db.commit()
     res = await db.execute(select(Order).where(Order.id == order.id).options(selectinload(Order.items)))
@@ -313,7 +408,15 @@ async def track_order(
             status_code=404,
         )
 
-    return _build_tracking_response(order)
+    resp = _build_tracking_response(order)
+    # Mask sensitive PII on unauthenticated public tracking endpoint
+    if resp.shippingAddress:
+        resp.shippingAddress.exactAddress = "محرمانه (جهت امنیت مشتری مخفی شده است)"
+        resp.shippingAddress.postalCode = "**********"
+        if resp.shippingAddress.phoneNumber and len(resp.shippingAddress.phoneNumber) >= 7:
+            p = resp.shippingAddress.phoneNumber
+            resp.shippingAddress.phoneNumber = f"{p[:4]}***{p[-4:]}"
+    return resp
 
 
 @router.get("", response_model=PaginatedOrdersResponse, summary="List orders with server pagination, filters, and tab counts")
@@ -325,6 +428,7 @@ async def list_orders_desk(
     carrier: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     # 1. Compute aggregate tab counts across ALL orders
     all_res = await db.execute(select(func.count(Order.id)))
@@ -444,6 +548,7 @@ async def update_order_status_desk(
     order_number: str,
     payload: OrderDeskStatusUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = (
         select(Order)
@@ -469,8 +574,31 @@ async def update_order_status_desk(
         "cancelled": OrderStatus.CANCELLED,
         "returned": OrderStatus.CANCELLED,
     }
+    old_status = order.status
     new_enum = st_map.get(payload.status.lower(), OrderStatus.PENDING)
     order.status = new_enum
+
+    # Restore variant stock when transitioning into CANCELLED/RETURNED
+    if old_status != OrderStatus.CANCELLED and new_enum == OrderStatus.CANCELLED:
+        for item in order.items:
+            if item.variant_id:
+                v_res = await db.execute(
+                    select(ProductVariant)
+                    .where(ProductVariant.id == item.variant_id)
+                    .with_for_update()
+                )
+                variant = v_res.scalar_one_or_none()
+                if variant:
+                    variant.stock += item.quantity
+                    db.add(
+                        InventoryMovement(
+                            variant_id=variant.id,
+                            delta=item.quantity,
+                            reason="return",
+                            order_id=order.id,
+                            actor_user_id=admin_user.id,
+                        )
+                    )
 
     label_map = {
         OrderStatus.PENDING: "در انتظار بررسی",
@@ -505,6 +633,7 @@ async def update_order_tracking_desk(
     order_number: str,
     payload: OrderDeskTrackingUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = (
         select(Order)
@@ -550,6 +679,7 @@ async def update_order_tracking_desk(
 async def create_manual_order_desk(
     payload: ManualOrderCreateRequest,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     res_user = await db.execute(select(User).where(User.phone == payload.recipientPhone))
     user = res_user.scalar_one_or_none()
@@ -641,6 +771,7 @@ async def create_manual_order_desk(
 async def get_order_by_identifier(
     order_identifier: str,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = (
         select(Order)

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_
 
 from app.db.session import get_db
-from app.api.deps import get_optional_user
+from app.api.deps import get_optional_user, require_admin
 from app.models.user import User
 from app.models.coupon import Coupon
 from app.models.enums import DiscountType
@@ -30,10 +30,10 @@ def _map_coupon_to_dict(c: Coupon) -> dict:
         "id": str(c.id),
         "code": c.code,
         "type": "percent" if c.discount_type == DiscountType.PERCENTAGE else "fixed",
-        "value": c.discount_value if c.discount_type == DiscountType.PERCENTAGE else (c.discount_value // _TOMAN),
+        "value": c.discount_value,
         "minOrder": c.min_purchase_amount_rial // _TOMAN if c.min_purchase_amount_rial else 0,
         "maxDiscount": c.max_discount_amount_rial // _TOMAN if c.max_discount_amount_rial else 0,
-        "expiresAt": "۱۴۰۵/۱۲/۲۹",
+        "expiresAt": c.valid_until.isoformat() if c.valid_until else None,
         "usedCount": c.times_used,
         "limit": c.usage_limit or 100,
         "isActive": c.is_active,
@@ -61,84 +61,18 @@ async def validate_coupon(
             status_code=400,
         )
 
-    # First check database for dynamic coupon
-    stmt = select(Coupon).where(Coupon.code == code, Coupon.is_active == True)
-    res = await db.execute(stmt)
-    db_coupon = res.scalar_one_or_none()
+    from app.services.coupon import coupon_service
 
-    if db_coupon:
-        if db_coupon.min_purchase_amount_rial and (subtotal_toman * _TOMAN) < db_coupon.min_purchase_amount_rial:
-            min_toman = int(db_coupon.min_purchase_amount_rial // _TOMAN)
-            raise DomainException(
-                message=f"حداقل مبلغ خرید برای این کد تخفیف {min_toman:,} تومان است.",
-                code="MIN_PURCHASE_NOT_MET",
-                status_code=400,
-            )
+    req = CouponValidateRequest(code=code, cart_subtotal_rial=subtotal_toman * _TOMAN)
+    db_coupon, discount_rial = await coupon_service.validate_and_calculate(db, req)
+    discount_toman = int(discount_rial // _TOMAN)
 
-        if db_coupon.discount_type == DiscountType.PERCENTAGE:
-            discount_toman = int(round(subtotal_toman * (db_coupon.discount_value / 100.0)))
-            if db_coupon.max_discount_amount_rial:
-                max_t = int(db_coupon.max_discount_amount_rial // _TOMAN)
-                discount_toman = min(discount_toman, max_t)
-            return CouponValidateResponse(
-                valid=True,
-                code=db_coupon.code,
-                discountAmount=discount_toman,
-                discountPercent=db_coupon.discount_value,
-                message=f"کد تخفیف {db_coupon.discount_value} درصدی با موفقیت اعمال شد.",
-            )
-        else:
-            discount_toman = int(db_coupon.discount_value // _TOMAN)
-            return CouponValidateResponse(
-                valid=True,
-                code=db_coupon.code,
-                discountAmount=discount_toman,
-                message="کد تخفیف با موفقیت اعمال شد.",
-            )
-
-    # Built-in standard mock/campaign coupons
-    if code == "KERAS10":
-        discount_amount = int(round(subtotal_toman * 0.1))
-        return CouponValidateResponse(
-            valid=True,
-            code="KERAS10",
-            discountAmount=discount_amount,
-            discountPercent=10,
-            message="کد تخفیف ۱۰ درصدی باشگاه کراس با موفقیت اعمال شد.",
-        )
-    elif code == "WELCOME":
-        if subtotal_toman < 500000:
-            raise DomainException(
-                message="حداقل مبلغ خرید برای کد تخفیف خوش‌آمدگویی ۵۰۰,۰۰۰ تومان است.",
-                code="MIN_PURCHASE_NOT_MET",
-                status_code=400,
-            )
-        return CouponValidateResponse(
-            valid=True,
-            code="WELCOME",
-            discountAmount=100000,
-            message="تخفیف ۱۰۰,۰۰۰ تومانی خوش‌آمدگویی اعمال شد.",
-        )
-    elif code == "KERAS20":
-        if subtotal_toman < 2000000:
-            raise DomainException(
-                message="حداقل مبلغ خرید برای کد تخفیف ۲۰ درصدی ۲,۰۰۰,۰۰۰ تومان است.",
-                code="MIN_PURCHASE_NOT_MET",
-                status_code=400,
-            )
-        discount_amount = int(round(subtotal_toman * 0.2))
-        return CouponValidateResponse(
-            valid=True,
-            code="KERAS20",
-            discountAmount=discount_amount,
-            discountPercent=20,
-            message="کد تخفیف ۲۰ درصدی خریدهای ویژه اعمال شد.",
-        )
-
-    raise DomainException(
-        message="کد تخفیف وارد شده معتبر نمی‌باشد یا منقضی شده است.",
-        code="INVALID_COUPON",
-        status_code=400,
+    return CouponValidateResponse(
+        valid=True,
+        code=db_coupon.code,
+        discountAmount=discount_toman,
+        discountPercent=db_coupon.discount_value if db_coupon.discount_type == DiscountType.PERCENTAGE else None,
+        message="کد تخفیف با موفقیت اعمال شد.",
     )
 
 
@@ -150,62 +84,11 @@ async def validate_coupon(
 )
 async def list_coupons(
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     stmt = select(Coupon).order_by(Coupon.created_at.desc())
     res = await db.execute(stmt)
     coupons = res.scalars().all()
-
-    if not coupons:
-        # Seed standard boutique coupons if table is empty
-        seed_data = [
-            Coupon(
-                code="KERAS-PRO",
-                discount_type=DiscountType.PERCENTAGE,
-                discount_value=20,
-                min_purchase_amount_rial=2000000 * _TOMAN,
-                max_discount_amount_rial=800000 * _TOMAN,
-                usage_limit=100,
-                times_used=42,
-                is_active=True,
-            ),
-            Coupon(
-                code="SUMMER1405",
-                discount_type=DiscountType.PERCENTAGE,
-                discount_value=15,
-                min_purchase_amount_rial=1500000 * _TOMAN,
-                max_discount_amount_rial=600000 * _TOMAN,
-                usage_limit=150,
-                times_used=88,
-                is_active=True,
-            ),
-            Coupon(
-                code="VIP-ATELIER",
-                discount_type=DiscountType.FIXED_TOMAN,
-                discount_value=500000 * _TOMAN,
-                min_purchase_amount_rial=4000000 * _TOMAN,
-                max_discount_amount_rial=500000 * _TOMAN,
-                usage_limit=50,
-                times_used=15,
-                is_active=True,
-            ),
-            Coupon(
-                code="WELCOME-KERAS",
-                discount_type=DiscountType.PERCENTAGE,
-                discount_value=10,
-                min_purchase_amount_rial=1000000 * _TOMAN,
-                max_discount_amount_rial=300000 * _TOMAN,
-                usage_limit=500,
-                times_used=230,
-                is_active=True,
-            ),
-        ]
-        for sc in seed_data:
-            db.add(sc)
-        await db.commit()
-        stmt = select(Coupon).order_by(Coupon.created_at.desc())
-        res = await db.execute(stmt)
-        coupons = res.scalars().all()
-
     return [_map_coupon_to_dict(c) for c in coupons]
 
 
@@ -217,6 +100,7 @@ async def list_coupons(
 async def create_coupon(
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     code = (payload.get("code") or "").strip().upper()
     if not code:
@@ -232,14 +116,24 @@ async def create_coupon(
     max_disc = int(payload.get("maxDiscount") or 0)
     limit = int(payload.get("limit") or 100)
 
+    from datetime import datetime, timezone
+    valid_until = None
+    raw_exp = payload.get("expiresAt") or payload.get("valid_until")
+    if raw_exp and isinstance(raw_exp, str):
+        try:
+            valid_until = datetime.fromisoformat(raw_exp.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+
     coupon = Coupon(
         code=code,
         discount_type=DiscountType.PERCENTAGE if is_percent else DiscountType.FIXED_TOMAN,
-        discount_value=val if is_percent else (val * _TOMAN),
+        discount_value=val,
         min_purchase_amount_rial=min_order * _TOMAN,
         max_discount_amount_rial=max_disc * _TOMAN if max_disc else None,
         usage_limit=limit,
         times_used=0,
+        valid_until=valid_until,
         is_active=True,
     )
     db.add(coupon)
@@ -256,6 +150,7 @@ async def create_coupon(
 async def toggle_coupon(
     coupon_id: str,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     conditions = [Coupon.code == coupon_id]
     if _is_valid_uuid(coupon_id):
@@ -279,6 +174,7 @@ async def toggle_coupon(
 async def delete_coupon(
     coupon_id: str,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     conditions = [Coupon.code == coupon_id]
     if _is_valid_uuid(coupon_id):

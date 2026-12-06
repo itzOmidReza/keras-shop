@@ -15,10 +15,10 @@ class Order(Base):
     # Snapshot customer details at time of purchase
     customer_name: Mapped[str] = mapped_column(String(100), nullable=False)
     phone_number: Mapped[str] = mapped_column(String(15), nullable=False)
-    province: Mapped[str] = mapped_column(String(50), nullable=False)
-    city: Mapped[str] = mapped_column(String(50), nullable=False)
-    postal_address: Mapped[str] = mapped_column(String(500), nullable=False)
-    postal_code: Mapped[str] = mapped_column(String(10), nullable=False)
+    province: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    city: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    postal_address: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    postal_code: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     building_number: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     unit: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     notes: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -35,9 +35,16 @@ class Order(Base):
         nullable=False,
         index=True,
     )
+    payment_status: Mapped[PaymentStatus] = mapped_column(
+        SQLEnum(PaymentStatus, name="payment_status_enum"),
+        default=PaymentStatus.PENDING,
+        nullable=False,
+        index=True,
+    )
     status_label: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     shipping_method: Mapped[str] = mapped_column(String(50), default="standard", nullable=False)
     payment_method: Mapped[str] = mapped_column(String(50), default="online_gateway", nullable=False)
+    sales_channel: Mapped[str] = mapped_column(String(30), default="online", nullable=False, index=True)
     
     # Payment gateway reference
     zarinpal_authority: Mapped[Optional[str]] = mapped_column(String(100), unique=True, index=True, nullable=True)
@@ -70,8 +77,20 @@ class OrderItem(Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price_rial: Mapped[int] = mapped_column(BigInteger, nullable=False)
     total_price_rial: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    cost_price_rial: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
 
     order: Mapped["Order"] = relationship("Order", back_populates="items")
+
+
+class InventoryMovement(Base):
+    __tablename__ = "inventory_movements"
+
+    variant_id: Mapped[str] = mapped_column(ForeignKey("product_variants.id", ondelete="CASCADE"), nullable=False, index=True)
+    delta: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(String(30), nullable=False, index=True)  # online_sale | offline_sale | restock | return | adjustment
+    order_id: Mapped[Optional[str]] = mapped_column(ForeignKey("orders.id", ondelete="SET NULL"), nullable=True, index=True)
+    actor_user_id: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    note: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
 
 class PaymentTransaction(Base):

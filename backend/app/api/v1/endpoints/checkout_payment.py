@@ -38,16 +38,29 @@ async def initiate_payment(
     res = await db.execute(select(Order).where(Order.order_number == payload.orderNumber))
     order = res.scalar_one_or_none()
 
-    if order:
-        tx = PaymentTransaction(
-            order_id=order.id,
-            authority=token,
-            amount_rial=payload.amount * _TOMAN,
-            status=PaymentStatus.PENDING,
-            callback_url=payload.callbackUrl or "/checkout/callback",
+    if not order:
+        raise DomainException(
+            message="سفارش مورد نظر یافت نشد.",
+            code="ORDER_NOT_FOUND",
+            status_code=404,
         )
-        db.add(tx)
-        await db.commit()
+
+    if order.payment_status == PaymentStatus.PAID:
+        raise DomainException(
+            message="این سفارش قبلاً پرداخت شده است.",
+            code="ORDER_ALREADY_PAID",
+            status_code=400,
+        )
+
+    tx = PaymentTransaction(
+        order_id=order.id,
+        authority=token,
+        amount_rial=order.total_amount_rial,
+        status=PaymentStatus.PENDING,
+        callback_url=payload.callbackUrl or "/checkout/callback",
+    )
+    db.add(tx)
+    await db.commit()
 
     return PaymentInitiateResponse(
         paymentToken=token,
@@ -89,13 +102,10 @@ async def get_payment_session(
             status=st,
         )
 
-    return PaymentSessionInfo(
-        token=token,
-        orderNumber="KERAS-208314",
-        amount=1450000,
-        createdAt=now.isoformat(),
-        expiresAt=now.isoformat(),
-        status="pending",
+    raise DomainException(
+        message="تراکنش پرداخت یافت نشد.",
+        code="TRANSACTION_NOT_FOUND",
+        status_code=404,
     )
 
 
@@ -114,49 +124,50 @@ async def verify_payment(
     res = await db.execute(select(PaymentTransaction).where(PaymentTransaction.authority == payload.paymentToken))
     tx = res.scalar_one_or_none()
 
-    order_num = "KERAS-208314"
-    if tx:
-        order_res = await db.execute(select(Order).where(Order.id == tx.order_id))
-        order = order_res.scalar_one_or_none()
-        if order:
-            order_num = order.order_number
+    if not tx:
+        raise DomainException(
+            message="تراکنش پرداخت یافت نشد.",
+            code="TRANSACTION_NOT_FOUND",
+            status_code=404,
+        )
 
-        if action == "success":
-            tx.status = PaymentStatus.PAID
-            tx.ref_id = str(uuid.uuid4().int)[:12]
-            tx.card_pan = payload.cardNumber or "6037-99**-****-1234"
-            if order:
-                order.status = OrderStatus.PROCESSING
-                order.status_label = "پرداخت موفق، در حال آماده‌سازی و بسته‌بندی"
-            await db.commit()
-            return PaymentVerifyResponse(
-                success=True,
-                orderNumber=order_num,
-                transactionId=tx.authority,
-                referenceId=tx.ref_id,
-                paidAt=datetime.now(timezone.utc).isoformat(),
-            )
-        else:
-            tx.status = PaymentStatus.FAILED
-            await db.commit()
-            return PaymentVerifyResponse(
-                success=False,
-                orderNumber=order_num,
-                errorMessage="پرداخت ناموفق بود یا توسط کاربر لغو شد.",
-            )
+    order_res = await db.execute(select(Order).where(Order.id == tx.order_id))
+    order = order_res.scalar_one_or_none()
+    order_num = order.order_number if order else ""
 
-    if action == "success":
+    if tx.status == PaymentStatus.PAID:
         return PaymentVerifyResponse(
             success=True,
             orderNumber=order_num,
-            transactionId=f"TX-{uuid.uuid4().hex[:8]}",
-            referenceId=str(uuid.uuid4().int)[:12],
+            transactionId=tx.authority,
+            referenceId=tx.ref_id or "",
             paidAt=datetime.now(timezone.utc).isoformat(),
         )
 
-    return PaymentVerifyResponse(
-        success=False,
-        orderNumber=order_num,
-        errorMessage="تراکنش ناموفق بود.",
-    )
+    if action == "success":
+        tx.status = PaymentStatus.PAID
+        tx.ref_id = str(uuid.uuid4().int)[:12]
+        tx.card_pan = payload.cardNumber or "6037-99**-****-1234"
+        if order:
+            order.payment_status = PaymentStatus.PAID
+            order.status = OrderStatus.PROCESSING
+            order.status_label = "پرداخت موفق، در حال آماده‌سازی و بسته‌بندی"
+        await db.commit()
+        return PaymentVerifyResponse(
+            success=True,
+            orderNumber=order_num,
+            transactionId=tx.authority,
+            referenceId=tx.ref_id,
+            paidAt=datetime.now(timezone.utc).isoformat(),
+        )
+    else:
+        tx.status = PaymentStatus.FAILED
+        if order and order.payment_status != PaymentStatus.PAID:
+            order.payment_status = PaymentStatus.FAILED
+        await db.commit()
+        return PaymentVerifyResponse(
+            success=False,
+            orderNumber=order_num,
+            errorMessage="پرداخت ناموفق بود یا توسط کاربر لغو شد.",
+        )
 

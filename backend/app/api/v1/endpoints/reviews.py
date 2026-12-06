@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.db.session import get_db
+from app.api.deps import require_admin
+from app.models.user import User
 from app.models.review import ProductReview
 from app.schemas.review import ProductReviewSchema
 from app.core.exceptions import DomainException
@@ -73,6 +75,7 @@ async def update_review_status(
     review_id: str,
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     if not _is_valid_uuid(review_id):
         raise DomainException(message="Review not found", code="NOT_FOUND", status_code=404)
@@ -91,6 +94,7 @@ async def reply_to_review(
     review_id: str,
     payload: Dict[str, Any],
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     if not _is_valid_uuid(review_id):
         raise DomainException(message="Review not found", code="NOT_FOUND", status_code=404)
@@ -113,6 +117,7 @@ async def reply_to_review(
 async def delete_review(
     review_id: str,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ):
     if not _is_valid_uuid(review_id):
         return {"success": True}

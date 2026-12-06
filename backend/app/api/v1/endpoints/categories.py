@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import DomainException
 from app.db.session import get_db
+from app.api.deps import require_admin
+from app.models.user import User
 from app.models.product import Category, Product
 from app.schemas.product import CategoryResponse
 
@@ -74,6 +76,7 @@ async def list_categories(
 async def create_category(
     payload: CategoryCreateInput,
     db: AsyncSession = Depends(get_db),
+    admin_user: User = Depends(require_admin),
 ) -> Dict[str, Any]:
     raw_slug = payload.slug.strip() if payload.slug and payload.slug.strip() else _slugify(payload.title)
 
