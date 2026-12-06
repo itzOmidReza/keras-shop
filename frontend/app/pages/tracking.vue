@@ -1,22 +1,24 @@
 <!-- frontend/app/pages/tracking.vue -->
 <script setup lang="ts">
 import { Clock } from '@lucide/vue'
+import { checkoutContent, siteConfig } from '~/data'
+
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/tracking',
+      href: `${siteConfig.url}/tracking`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'پیگیری سفارش و رهگیری مرسولات | کراس',
-  description: 'سامانه پیگیری وضعیت سفارش، مشاهده بارکد پستی ۲۴ رقمی و مراحل آماده‌سازی پوشاک ورزشی کراس',
-  ogTitle: 'پیگیری سفارش و رهگیری مرسولات | کراس',
-  ogDescription: 'سامانه پیگیری وضعیت سفارش، مشاهده بارکد پستی ۲۴ رقمی و مراحل آماده‌سازی پوشاک ورزشی کراس',
+  title: checkoutContent.tracking.seoTitle,
+  description: checkoutContent.tracking.seoDescription,
+  ogTitle: checkoutContent.tracking.seoTitle,
+  ogDescription: checkoutContent.tracking.seoDescription,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const {
@@ -62,9 +64,9 @@ const {
           <div class="flex items-center justify-between border-b border-sand/60 pb-4">
             <h3 class="text-sm sm:text-base font-bold text-ink flex items-center gap-2">
               <Clock class="w-4 h-4 text-rose" />
-              <span>مراحل آماده‌سازی و ارسال مرسوله</span>
+              <span>{{ checkoutContent.tracking.timelineHeading }}</span>
             </h3>
-            <span class="text-2xs text-muted-foreground">به‌روزرسانی خودکار</span>
+            <span class="text-2xs text-muted-foreground">{{ checkoutContent.tracking.autoUpdateBadge }}</span>
           </div>
 
           <TrackingTimeline

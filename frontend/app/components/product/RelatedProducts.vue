@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import type { ProductListItem } from '~/types/domain'
 import { Sparkles, ArrowLeft } from '@lucide/vue'
+import { productContent } from '~/data'
 
 interface Props {
   products: ProductListItem[]
@@ -10,8 +11,8 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
-  title: 'تکمیل استایل با محصولات مکمل',
-  subtitle: 'آیتم‌های هماهنگ با این کالکشن برای ساخت یک استایل ورزشی یکپارچه',
+  title: productContent.related.title,
+  subtitle: productContent.related.subtitle,
 })
 </script>
 
@@ -23,7 +24,7 @@ withDefaults(defineProps<Props>(), {
         <div class="flex items-center gap-1.5 text-rose mb-1">
           <Sparkles class="w-3.5 h-3.5" />
           <span class="text-xs font-bold uppercase tracking-wider">
-            پیشنهاد استودیو کراس
+            {{ productContent.related.eyebrow }}
           </span>
         </div>
         <h2 class="text-xl sm:text-2xl font-bold text-ink tracking-tight">

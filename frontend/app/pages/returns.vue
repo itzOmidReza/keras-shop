@@ -13,92 +13,41 @@ import {
   ArrowLeft,
   Sparkles,
 } from '@lucide/vue'
+import { returnsPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/returns',
+      href: `${siteConfig.url}/returns`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'شرایط تعویض و بازگشت کالا | کراس',
-  description: 'رویه بازگشت و تعویض ۷ روزه پوشاک ورزشی کراس، شرایط بهداشتی، مراحل گام‌به‌گام و استرداد وجه',
-  ogTitle: 'شرایط تعویض و بازگشت کالا | کراس',
-  ogDescription: 'رویه بازگشت و تعویض ۷ روزه پوشاک ورزشی کراس، شرایط بهداشتی، مراحل گام‌به‌گام و استرداد وجه',
+  title: returnsPageContent.seo.title,
+  description: returnsPageContent.seo.description,
+  ogTitle: returnsPageContent.seo.title,
+  ogDescription: returnsPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
-const guaranteeFeatures = [
-  {
-    icon: Clock,
-    title: '۷ روز مهلت بررسی',
-    desc: 'از لحظه تحویل مرسوله، ۷ روز کاری فرصت دارید محصول را در منزل پرو کرده و از فیت ایده‌آل آن اطمینان حاصل کنید.',
-  },
-  {
-    icon: RotateCcw,
-    title: 'اولین تعویض سایز رایگان',
-    desc: 'هزینه دریافت و ارسال مجدد برای اولین نوبت تعویض سایز در سراسر کشور به طور کامل بر عهده کراس است.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'استرداد وجه ظرف ۴۸ ساعت',
-    desc: 'در صورت انصراف از خرید، وجه پرداختی حداکثر ظرف ۴۸ ساعت کاری پس از تایید واحد فنی کنترل کیفیت به شبا واریز می‌گردد.',
-  },
-]
+const guaranteeIcons = [Clock, RotateCcw, ShieldCheck] as const
+const guaranteeFeatures = returnsPageContent.guarantees.map((item, idx) => ({
+  ...item,
+  icon: guaranteeIcons[idx] ?? ShieldCheck,
+}))
 
-const steps = [
-  {
-    step: '۰۱',
-    title: 'ثبت درخواست در کانسیرژ',
-    desc: 'از طریق فرم تماس با ما، پنل کاربری یا پیام به پشتیبانی، شناسه سفارش و علت درخواست تعویض یا مرجوعی خود را ثبت فرمایید.',
-    icon: Headphones,
-  },
-  {
-    step: '۰۲',
-    title: 'بسته‌بندی کالا در جعبه اولیه',
-    desc: 'محصول را به همراه کاور محافظ و کارتن اختصاصی کراس بسته‌بندی کنید. اتیکت‌های کالا و بارکد الصاقی نباید جدا شوند.',
-    icon: PackageCheck,
-  },
-  {
-    step: '۰۳',
-    title: 'تحویل به پیک یا پست',
-    desc: 'در تهران هماهنگی تحویل با پیک اختصاصی و در سایر شهرها از طریق باجه‌های پستی یا تیپاکس انجام می‌شود.',
-    icon: Truck,
-  },
-]
+const stepIcons = [Headphones, PackageCheck, Truck] as const
+const steps = returnsPageContent.steps.map((item, idx) => ({
+  ...item,
+  icon: stepIcons[idx] ?? PackageCheck,
+}))
 
-const permittedRules = [
-  'پرو لباس ورزشی روی لباس زیر پاکیزه',
-  'سالم بودن تمامی اتیکت‌های مقوایی، پارچه‌ای و بارکدها',
-  'قرار داشتن محصول در جعبه اختصاصی و کاور محافظ اولیه',
-  'عدم وجود هرگونه کشیدگی، دررفتگی نخ یا آسیب به بافت',
-]
-
-const forbiddenRules = [
-  'استفاده از پوشاک در تمرینات ورزشی یا خارج از منزل',
-  'استشمام بوی عطر، دئودورانت، لکه تعریق یا مواد شوینده',
-  'کنده شدن یا مخدوش شدن اتیکت‌ها و برچسب‌های کنترل کیفی',
-  'شستشوی کالا به هر روش دستی یا ماشینی پیش از مرجوعی',
-]
-
-const returnFaqs = [
-  {
-    q: 'آیا برای تعویض سایز هزینه‌ای پرداخت می‌کنم؟',
-    a: 'خیر. کراس بر این باور است که تجربه برازندگی لباس ورزشی نباید هزینه اضافی داشته باشد. نخستین تعویض سایز در تمامی سفارش‌ها کاملاً رایگان است.',
-  },
-  {
-    q: 'مبلغ مرجوعی چگونه و چه زمانی واریز می‌شود؟',
-    a: 'پس از رسیدن بسته به مرکز لجستیک و بررسی اصالت و موازین بهداشتی توسط کارشناسان، مبلغ کالا ظرف حداکثر ۴۸ ساعت کاری به شماره شبای ثبت‌شده به نام خریدار واریز می‌گردد.',
-  },
-  {
-    q: 'اگر سایز مورد نظر من ناموجود باشد چه اتفاقی می‌افتد؟',
-    a: 'کانسیرژ کراس دو گزینه به شما پیشنهاد می‌دهد: تعویض با محصول دیگر هم‌ارزش یا استرداد کامل وجه پرداختی به حساب بانکی شما.',
-  },
-]
+const permittedRules = returnsPageContent.permittedRules
+const forbiddenRules = returnsPageContent.forbiddenRules
+const returnFaqs = returnsPageContent.faqs
 </script>
 
 <template>
@@ -108,15 +57,15 @@ const returnFaqs = [
       <div class="container mx-auto px-4 max-w-4xl text-center space-y-6">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
           <Sparkles class="w-3.5 h-3.5" />
-          <span>تعهد اصالت و همراهی</span>
+          <span>{{ returnsPageContent.hero.badge }}</span>
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-tight sm:leading-tight">
-          رویه شفاف تعویض و بازگشت کالا
+          {{ returnsPageContent.hero.title }}
         </h1>
 
         <p class="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-          ما می‌دانیم انتخاب سایز دقیق پوشاک ورزشی نیازمند تست روی اندام است. به همین دلیل تا ۷ روز پس از دریافت سفارش، با آرامش خاطر کامل می‌توانید سایز خود را تغییر داده یا کالا را مرجوع کنید.
+          {{ returnsPageContent.hero.description }}
         </p>
       </div>
     </section>
@@ -278,7 +227,7 @@ const returnFaqs = [
           آماده ثبت درخواست تعویض یا مرجوعی هستید؟
         </h2>
         <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-lg mx-auto">
-          تیم کانسیرژ کراس در تمامی روزهای هفته آماده ثبت، پیگیری و هماهنگی ارسال کالای شماست.
+          تیم پشتیبانی کراس در تمامی روزهای کاری آماده ثبت، پیگیری و هماهنگی ارسال کالای شماست.
         </p>
       </div>
 
@@ -287,7 +236,7 @@ const returnFaqs = [
           to="/contact?subject=return"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-ink text-sand hover:bg-ink/90 font-medium text-sm transition-colors shadow-sm"
         >
-          <span>ارتباط با کانسیرژ و ثبت درخواست</span>
+          <span>ارتباط با پشتیبانی و ثبت درخواست</span>
           <ArrowLeft class="w-4 h-4" />
         </NuxtLink>
 

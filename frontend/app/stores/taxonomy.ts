@@ -46,7 +46,7 @@ export const defaultStoreTaxonomy: StoreTaxonomy = {
     { id: 'cat-8', name: 'دستمال سر', slug: 'bandanas', division: 'accessories', iconName: 'Sparkles', isActive: true },
   ],
   brands: [
-    { id: 'br-1', name: 'Keras Atelier', slug: 'keras-atelier', isFeatured: true },
+    { id: 'br-1', name: 'Keras Collection', slug: 'keras-atelier', isFeatured: true },
     { id: 'br-2', name: 'Totême', slug: 'toteme', isFeatured: true },
     { id: 'br-3', name: 'Massimo Dutti', slug: 'massimo-dutti', isFeatured: true },
     { id: 'br-4', name: 'COS', slug: 'cos', isFeatured: true },

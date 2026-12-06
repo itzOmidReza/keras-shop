@@ -17,23 +17,24 @@ import {
   calculateRecommendedSize,
 } from '~/utils/fit-calculator'
 import type { FitPreference } from '~/types/domain'
+import { sizeGuidePageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/size-guide',
+      href: `${siteConfig.url}/size-guide`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'راهنمای جامع سایزبندی و ابعاد متریک | کراس',
-  description: 'راهنمای تخصصی تعیین سایز بر حسب سانتی‌متر و کیلوگرم برای پوشاک ورزشی لاین حرکت و آرامش کراس',
-  ogTitle: 'راهنمای جامع سایزبندی و ابعاد متریک | کراس',
-  ogDescription: 'راهنمای تخصصی تعیین سایز بر حسب سانتی‌متر و کیلوگرم برای پوشاک ورزشی لاین حرکت و آرامش کراس',
+  title: sizeGuidePageContent.seo.title,
+  description: sizeGuidePageContent.seo.description,
+  ogTitle: sizeGuidePageContent.seo.title,
+  ogDescription: sizeGuidePageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 // تب جدول‌های فعال: زنانه یا مردانه
@@ -119,15 +120,15 @@ const measurementSteps = [
       <div class="container mx-auto max-w-5xl text-center space-y-4">
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sand/60 border border-sand text-xs font-bold text-ink">
           <Ruler class="w-4 h-4 text-rose" />
-          <span>راهنمای جامع اندازه‌گیری و تطابق متریک (CM / KG)</span>
+          <span>{{ sizeGuidePageContent.hero.badge }}</span>
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink">
-          تنخور بی‌نقص؛ بدون تردید در انتخاب سایز
+          {{ sizeGuidePageContent.hero.title }}
         </h1>
 
         <p class="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-          پوشاک ورزشی کراس بر اساس آناتومی دقیق بدن و رفتار کشسانی ۴ جهته الیاف الگوبرداری شده است. با وارد کردن قد و وزن، سایز استاندارد خود را در چند ثانیه محاسبه کنید.
+          {{ sizeGuidePageContent.hero.description }}
         </p>
 
         <!-- مقایسه فلسفه فیت لاین‌ها -->

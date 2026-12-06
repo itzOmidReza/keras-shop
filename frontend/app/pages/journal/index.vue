@@ -1,23 +1,24 @@
 <!-- frontend/app/pages/journal/index.vue -->
 <script setup lang="ts">
 import { Sparkles, RefreshCw, BookOpen } from '@lucide/vue'
+import { journalPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/journal',
+      href: `${siteConfig.url}/journal`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'ژورنال و روایات ادیتوریال | کراس',
-  description: 'مجله تخصصی مد، هنر استایلینگ، دانش الیاف طبیعی و داستان دراپ‌های آتلیه کراس',
-  ogTitle: 'ژورنال و روایات ادیتوریال | کراس',
-  ogDescription: 'مجله تخصصی مد، هنر استایلینگ، دانش الیاف طبیعی و داستان دراپ‌های آتلیه کراس',
+  title: journalPageContent.seo.title,
+  description: journalPageContent.seo.description,
+  ogTitle: journalPageContent.seo.title,
+  ogDescription: journalPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const {
@@ -54,13 +55,13 @@ const resetFilters = () => {
       <header class="text-center max-w-2xl mx-auto space-y-3 mb-8 sm:mb-12">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sand/70 text-ink border border-sand">
           <Sparkles class="w-3.5 h-3.5 text-rose" />
-          گاهنامه ادیتوریال آتلیه کراس
+          {{ journalPageContent.hero.badge }}
         </div>
         <h1 class="text-3xl sm:text-5xl font-black font-sans tracking-tight text-ink">
-          روایت‌های استایل، فرم و الیاف
+          {{ journalPageContent.hero.title }}
         </h1>
         <p class="text-xs sm:text-sm text-ink/70 leading-relaxed font-sans">
-          پیوند هنر عکاسی، فلسفه طراحی پایدار و راهنماهای دقیق استایلینگ برای آن‌هایی که به اصالت پوشش باور دارند.
+          {{ journalPageContent.hero.subtitle }}
         </p>
       </header>
 
@@ -120,9 +121,9 @@ const resetFilters = () => {
         <div class="w-12 h-12 rounded-full bg-sand/50 text-ink/60 mx-auto flex items-center justify-center">
           <BookOpen class="w-6 h-6" />
         </div>
-        <h3 class="text-base font-bold text-ink">هنوز مقاله‌ای منتشر نشده است</h3>
+        <h3 class="text-base font-bold text-ink">{{ journalPageContent.emptyTitle }}</h3>
         <p class="text-xs text-ink/60">
-          به‌زودی یادداشت‌ها، راهنماهای استایل و داستان‌های کالکشن آتلیه کراس در این بخش منتشر می‌شوند.
+          {{ journalPageContent.emptyDescription }}
         </p>
       </div>
 

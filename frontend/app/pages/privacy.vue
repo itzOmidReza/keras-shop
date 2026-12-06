@@ -10,23 +10,24 @@ import {
   Mail,
   CheckCircle2,
 } from '@lucide/vue'
+import { privacyPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/privacy',
+      href: `${siteConfig.url}/privacy`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'سیاست حفظ حریم خصوصی | کراس',
-  description: 'تعهدات کراس در زمینه حفاظت از داده‌های شخصی، ورود امن پیامکی OTP، امنیت پرداخت و حقوق کاربران',
-  ogTitle: 'سیاست حفظ حریم خصوصی | کراس',
-  ogDescription: 'تعهدات کراس در زمینه حفاظت از داده‌های شخصی، ورود امن پیامکی OTP، امنیت پرداخت و حقوق کاربران',
+  title: privacyPageContent.seo.title,
+  description: privacyPageContent.seo.description,
+  ogTitle: privacyPageContent.seo.title,
+  ogDescription: privacyPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const privacyPillars = [
@@ -81,7 +82,7 @@ const articles = [
     title: 'حقوق و دسترسی شما به داده‌های شخصی',
     items: [
       'مشاهده و ویرایش: در هر زمان می‌توانید با ورود به حساب کاربری، نشانی‌ها و مشخصات خود را اصلاح کنید.',
-      'عدم دریافت پیامک‌های اطلاع‌رسانی: می‌توانید با یک پیام ساده به کانسیرژ، ارسال پیامک‌های معرفی محصولات جدید را لغو کنید (پیامک‌های وضعیت سفارش کماکان ارسال خواهند شد).',
+      'عدم دریافت پیامک‌های اطلاع‌رسانی: می‌توانید با یک پیام ساده به پشتیبانی، ارسال پیامک‌های معرفی محصولات جدید را لغو کنید (پیامک‌های وضعیت سفارش کماکان ارسال خواهند شد).',
       'درخواست پاکسازی داده‌ها: برای حذف کامل حساب و پیشینه داده‌ای خود، کافی است درخواستی به ایمیل حریم خصوصی ارسال فرمایید.',
     ],
   },
@@ -180,7 +181,7 @@ const articles = [
             to="/contact"
             class="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-ink text-sand hover:bg-ink/90 font-medium text-sm transition-colors shadow-sm"
           >
-            <span>ارسال پیام به کانسیرژ</span>
+            <span>{{ privacyPageContent.ctaButtonLabel }}</span>
             <ArrowLeft class="w-4 h-4" />
           </NuxtLink>
         </div>

@@ -15,7 +15,7 @@ export const SEASON_LABELS: Record<ProductSeason, string> = {
 }
 
 export const BRAND_LABELS: Record<string, string> = {
-  'keras-atelier': 'کراس آتلیه (Keras Atelier)',
+  'keras-atelier': 'کراس کالکشن (Keras Collection)',
   'toteme': 'توتِم (Totême)',
   'massimo-dutti': 'ماسیمو دوتی (Massimo Dutti)',
   'cos': 'کاس (COS)',

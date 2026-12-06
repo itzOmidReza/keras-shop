@@ -7,9 +7,11 @@ import {
   Trash2,
   Sparkles,
 } from '@lucide/vue'
+import { checkoutContent } from '~/data'
+
 useSeoMeta({
-  title: 'سبد خرید | کراس',
-  description: 'مدیریت و تسویه اقلام افزوده شده به سبد خرید پوشاک ورزشی کراس',
+  title: checkoutContent.cart.seoTitle,
+  description: checkoutContent.cart.seoDescription,
 })
 
 const cartStore = useCartStore()
@@ -21,10 +23,10 @@ const cartStore = useCartStore()
     <div class="mb-8 border-b border-sand pb-4 flex items-center justify-between">
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-          سبد خرید شما
+          {{ checkoutContent.cart.title }}
         </h1>
         <p class="text-xs sm:text-sm text-muted-foreground mt-1">
-          بررسی نهایی، تغییر تعداد و اعمال کدهای تخفیف اختصاصی کراس
+          {{ checkoutContent.cart.subtitle }}
         </p>
       </div>
 
@@ -32,7 +34,7 @@ const cartStore = useCartStore()
         to="/shop"
         class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-rose transition-colors"
       >
-        <span>ادامه خرید از کاتالوگ</span>
+        <span>{{ checkoutContent.cart.continueShoppingLabel }}</span>
         <ArrowLeft class="w-4 h-4" />
       </NuxtLink>
     </div>
@@ -59,7 +61,7 @@ const cartStore = useCartStore()
                 :class="cartStore.isFreeShipping ? 'text-sage' : 'text-rose'"
               />
               <span v-if="cartStore.isFreeShipping">
-                تبریک! سفارش شما مشمول ارسال رایگان سراسری شد 🎉
+                {{ checkoutContent.cart.freeShippingAchieved }}
               </span>
               <span v-else>
                 تنها {{ formatToman(cartStore.amountNeededForFreeShipping) }} دیگر تا ارسال رایگان کشوری
@@ -104,7 +106,7 @@ const cartStore = useCartStore()
             @click="cartStore.clearCart()"
           >
             <Trash2 class="w-3.5 h-3.5" />
-            <span>خالی کردن کل سبد</span>
+            <span>{{ checkoutContent.cart.clearFullLabel }}</span>
           </button>
         </div>
       </div>
@@ -126,10 +128,10 @@ const cartStore = useCartStore()
 
       <div class="space-y-2">
         <h2 class="text-xl font-bold text-ink">
-          سبد خرید شما در حال حاضر خالی است
+          {{ checkoutContent.cart.emptyTitle }}
         </h2>
         <p class="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-          محصولات تمرینی و کالکشن‌های اختصاصی آرامش و حرکت کراس را مشاهده کنید و استایل ورزشی خود را بسازید.
+          {{ checkoutContent.cart.emptyPageSubtitle }}
         </p>
       </div>
 

@@ -1,6 +1,7 @@
 <!-- frontend/app/components/catalog/CatalogEmptyState.vue -->
 <script setup lang="ts">
 import { FilterX, RotateCcw } from '@lucide/vue'
+import { shopContent } from '~/data'
 
 defineEmits<{
   reset: []
@@ -15,10 +16,10 @@ defineEmits<{
 
     <div class="space-y-1.5">
       <h3 class="text-base sm:text-lg font-bold text-ink">
-        محصولی با فیلترهای انتخابی یافت نشد
+        {{ shopContent.emptyState.title }}
       </h3>
       <p class="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-        ترکیب فیلترهای اعمال شده نتیجه‌ای در بر نداشت. می‌توانید فیلترها را حذف کرده یا محدوده قیمت را تغییر دهید.
+        {{ shopContent.emptyState.description }}
       </p>
     </div>
 
@@ -29,7 +30,7 @@ defineEmits<{
       @click="$emit('reset')"
     >
       <RotateCcw class="w-3.5 h-3.5" />
-      <span>پاک کردن همه فیلترها</span>
+      <span>{{ shopContent.emptyState.resetLabel }}</span>
     </Button>
   </div>
 </template>

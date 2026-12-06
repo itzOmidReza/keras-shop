@@ -12,6 +12,7 @@ import {
   Calendar,
 } from '@lucide/vue'
 import type { ProductDetail } from '~/types/domain'
+import { productContent, siteConfig } from '~/data'
 
 interface Props {
   product?: ProductDetail
@@ -53,62 +54,34 @@ const garmentFabric = computed(() => {
 const garmentFit = computed(() => {
   return (
     props.product?.fit_note ||
-    'قواره آزاد و ادیتوریال (Oversized) با آزادی کامل در حرکت و حفظ فرم متوازن'
+    productContent.tabs.fallbackFitNote
   )
 })
 
-const seasonMap: Record<string, string> = {
-  'fall-1405': 'پاییزه و خنک / روزمره و کژوال آتلیه',
-  'winter-1405': 'زمستانه و معتدل / استایل چندلایه و ادیتوریال',
-  'spring-1406': 'بهاره و معتدل / روزمره، کاری و میهمانی',
-  'summer-1405': 'تابستانه و خنک / گردش و پیاده‌روی',
-}
+const seasonMap: Record<string, string> = productContent.tabs.seasonMap
 
 const garmentSeason = computed(() => {
   if (props.product?.season && seasonMap[props.product.season]) {
     return seasonMap[props.product.season]
   }
-  return 'چهارفصل / روزمره لوکس و محیط‌های نیمه‌رسمی'
+  return productContent.tabs.fallbackSeason
 })
 
 const garmentCare = computed(() => {
   return (
     props.product?.fabric?.care ||
     props.fabric?.care ||
-    'شست‌وشوی دستی با آب سرد ۳۰ درجه با شوینده ملایم، عدم استفاده از سفیدکننده، اتوکشی در دمای پایین با پارچه محافظ.'
+    productContent.tabs.fallbackCare
   )
 })
 
-const highlights = [
-  'الیاف تنفس‌پذیر با انتقال حرارت و رطوبت بالا',
-  'طراحی بدون درز (Seamless) ضد سایش و اصطکاک',
-  'کمر بلند گنی ضد لغزش و لول‌شدن حین تمرین',
-  'تست‌شده در ۱۰۰٪ کشش بدون عبور نور (Squat-Proof)',
-  'مقاومت در برابر پرزدهی و تغییر رنگ پس از شست‌وشو',
-]
+const highlights = productContent.tabs.highlights
 
-const careInstructions = [
-  {
-    icon: Droplets,
-    title: 'دمای شست‌وشو',
-    desc: 'حداکثر ۳۰ درجه سانتی‌گراد با دور ملایم ماشین لباس‌شویی.',
-  },
-  {
-    icon: Flame,
-    title: 'عدم استفاده از نرم‌کننده',
-    desc: 'مواد نرم‌کننده خاصیت تنفس‌پذیری الیاف را کاهش می‌دهند.',
-  },
-  {
-    icon: Wind,
-    title: 'خشک‌کردن طبیعی',
-    desc: 'پهن کردن در سایه؛ از خشک‌کن حرارتی استفاده نکنید.',
-  },
-  {
-    icon: Sun,
-    title: 'اتو کشی',
-    desc: 'پارچه چروک‌ناپذیر است؛ نیاز به اتوکشی مستقیم ندارد.',
-  },
-]
+const careIcons = [Droplets, Flame, Wind, Sun] as const
+const careInstructions = productContent.tabs.careInstructions.map((item, idx) => ({
+  ...item,
+  icon: careIcons[idx] ?? Droplets,
+}))
 </script>
 
 <template>
@@ -145,10 +118,10 @@ value="care"
           <article class="lg:col-span-8 space-y-6 text-ink leading-relaxed">
             <header class="space-y-2">
               <h3 class="text-lg font-bold text-ink">
-                آزادی کامل در حرکت؛ متولد شده برای تمرینات پیوسته
+                {{ productContent.tabs.articleTitle }}
               </h3>
               <p class="text-xs text-muted-foreground font-medium">
-                بررسی جزئیات مهندسی دوخت و متریال در استودیو طراحی کراس
+                {{ productContent.tabs.articleSubtitle }}
               </p>
             </header>
 
@@ -157,9 +130,7 @@ value="care"
                 {{ displayDescription }}
               </p>
               <p>
-                ساختار الیاف الاستومری مات به کار رفته در این محصول به گونه‌ای فرآوری شده که حتی در بیشترین زاویه کشش
-                حین حرکات اسکات، یوگا و پیلاتس، پوشش کاملاً ضد دید (Squat-Proof) را تضمین می‌نماید. تراکم سطحی
-                محاسبه‌شده مانع از تعریق موضعی شده و گردش هوای آزاد را روی پوست فراهم می‌کند.
+                {{ productContent.tabs.articleSecondParagraph }}
               </p>
             </div>
 
@@ -184,17 +155,15 @@ v-for="point in highlights" :key="point"
             <div class="flex items-center gap-2 text-rose">
               <Shirt class="w-4 h-4" />
               <h4 class="text-xs font-bold uppercase tracking-wider text-ink">
-                پیشنهاد استایلینگ کراس
+                {{ productContent.tabs.stylingAsideTitle }}
               </h4>
             </div>
             <p class="text-xs leading-relaxed text-muted-foreground">
-              برای ایجاد بهترین هارمونی بصری و عملکرد ورزشی، ترکیب این لگ را با نیم‌‌‌‌تنه‌های تخصصی <strong
-                class="text-ink font-bold">لاین Move</strong> یا تاپ‌های ابریشمی <strong class="text-ink font-bold">لاین
-                Calm</strong> پیشنهاد می‌کنیم.
+              {{ productContent.tabs.stylingAsideBody }}
             </p>
             <div class="pt-2 border-t border-sand/80">
               <NuxtLink to="/shop" class="inline-flex items-center gap-1 text-xs font-bold text-rose hover:underline">
-                <span>مشاهده محصولات مکمل</span>
+                <span>{{ productContent.tabs.stylingAsideCta }}</span>
                 <span>←</span>
               </NuxtLink>
             </div>
@@ -213,7 +182,7 @@ v-for="point in highlights" :key="point"
                 جدول مشخصات مهندسی و دوخت
               </h3>
               <span class="text-[11px] font-medium text-muted-foreground">
-                استاندارد استودیو کراس
+                استاندارد کیفی {{ siteConfig.fullName }}
               </span>
             </div>
 
@@ -293,7 +262,7 @@ v-for="point in highlights" :key="point"
               </h3>
             </div>
             <span class="text-xs text-muted-foreground font-medium">
-              استاندارد کیفی استودیو کراس
+              استاندارد کیفی {{ siteConfig.fullName }}
             </span>
           </div>
 

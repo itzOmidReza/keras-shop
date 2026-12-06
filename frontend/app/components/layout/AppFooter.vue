@@ -8,7 +8,8 @@ import {
   Sparkles,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { footerSections, siteConfig } from '~/data'
+import { brandPerks, footerSections, siteConfig } from '~/data'
+import { toFa, formatToman } from '~/utils/format'
 
 const email = ref('')
 const { settings, brandNameFa, freeShippingThreshold, returnPolicyDays } = useSiteSettings()
@@ -19,29 +20,17 @@ const handleNewsletter = () => {
   email.value = ''
 }
 
-// سنجه‌ها و ارزش‌های ۴ گانه پویا هماهنگ با متغیرهای ادمین
-const dynamicBrandPerks = computed(() => [
-  {
-    icon: 'Truck',
-    title: 'ارسال سریع کشوری',
-    description: `سفارش‌های بالای ${formatToman(freeShippingThreshold.value)} رایگان`,
-  },
-  {
-    icon: 'RotateCcw',
-    title: 'تعویض آسان سایز',
-    description: `تا ${toFa(returnPolicyDays.value)} روز کاری بدون دغدغه`,
-  },
-  {
-    icon: 'ShieldCheck',
-    title: 'تست عدم عبور نور',
-    description: 'پارچه‌های کاملاً ضد دید',
-  },
-  {
-    icon: 'Sparkles',
-    title: 'طراحی ارگونومیک',
-    description: 'حس پوست دوم در تمرین',
-  },
-])
+const dynamicBrandPerks = computed(() =>
+  brandPerks.map((perk) => {
+    if (perk.icon === 'Truck') {
+      return { ...perk, description: `سفارش‌های بالای ${formatToman(freeShippingThreshold.value)} رایگان` }
+    }
+    if (perk.icon === 'RotateCcw') {
+      return { ...perk, description: `تا ${toFa(returnPolicyDays.value)} روز کاری بدون دغدغه` }
+    }
+    return { ...perk }
+  }),
+)
 
 // مپ کردن آیکون‌های پویا
 const iconMap = {
@@ -81,7 +70,7 @@ const iconMap = {
               {{ brandNameFa || siteConfig.name }}
             </span>
             <p class="text-xs leading-relaxed text-muted-foreground max-w-sm">
-              {{ settings.branding.tagline || siteConfig.slogan }}. {{ settings.branding.subTagline || siteConfig.subSlogan }} با تمرکز بر بافت‌های بدون درز، آزادی حرکت و راحتی ماندگار.
+              {{ settings.branding.tagline || siteConfig.slogan }}. {{ settings.branding.subTagline || siteConfig.subSlogan }}؛ {{ siteConfig.footerSummary }}
             </p>
           </div>
 
@@ -155,7 +144,7 @@ const iconMap = {
       <div
         class="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-muted-foreground"
       >
-        <span>© تمامی حقوق متعلق به {{ brandNameFa || siteConfig.name }} است.</span>
+        <span>{{ brandNameFa ? `© تمامی حقوق متعلق به فروشگاه آنلاین ${brandNameFa} است.` : siteConfig.copyright }}</span>
         <div class="flex items-center gap-6">
           <NuxtLink to="/privacy" class="hover:text-ink transition-colors">
             حریم خصوصی

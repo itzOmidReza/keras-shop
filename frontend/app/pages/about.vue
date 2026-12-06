@@ -10,49 +10,33 @@ import {
   ArrowLeft,
   CheckCircle2,
 } from '@lucide/vue'
+import { aboutPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/about',
+      href: `${siteConfig.url}/about`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'داستان و فلسفه برند | کراس',
-  description: 'داستان تولد برند کراس، پیوند مهندسی پیشرفته منسوجات ورزشی و زیبایی‌شناسی مینیمال برای سبک زندگی پویا و آرام',
-  ogTitle: 'داستان و فلسفه برند | کراس',
-  ogDescription: 'داستان تولد برند کراس، پیوند مهندسی پیشرفته منسوجات ورزشی و زیبایی‌شناسی مینیمال برای سبک زندگی پویا و آرام',
+  title: aboutPageContent.seo.title,
+  description: aboutPageContent.seo.description,
+  ogTitle: aboutPageContent.seo.title,
+  ogDescription: aboutPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
-const coreValues = [
-  {
-    icon: Zap,
-    title: 'نوآوری در متریال',
-    description: 'توسعه پارچه‌های اختصاصی با گرماژ مهندسی‌شده، کشسانی ۴ جهته و بافت بدون درز برای حذف هرگونه محدودیت حرکتی.',
-  },
-  {
-    icon: Compass,
-    title: 'تناسب دقیق آناتومیک',
-    description: 'الگوسازی دقیق بر پایه آناتومی بدن ورزشکاران بدون نقاط فشار موضعی یا ساییدگی پوست در طول تمرینات مستمر.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'تولید اخلاقی و مسئولانه',
-    description: 'انتخاب الیاف با طول عمر بالا، کنترل دقیق زنجیره تامین و بسته‌بندی‌های کاملاً زیست‌تخریب‌پذیر در احترام به طبیعت.',
-  },
-]
+const coreValueIcons = [Zap, Compass, ShieldCheck] as const
+const coreValues = aboutPageContent.coreValues.map((item, idx) => ({
+  ...item,
+  icon: coreValueIcons[idx] ?? Sparkles,
+}))
 
-const milestones = [
-  { value: '۲ خط تخصصی', label: 'طراحی متمایز بر اساس نیاز فیزیولوژیک (Move & Calm)' },
-  { value: '۱۰۰٪ آزمون اسکات', label: 'تست عدم شفافیت و پوشش کامل در حداکثر کشش' },
-  { value: '۷ روز مهلت بررسی', label: 'ضمانت تعویض و بازگشت بی قید و شرط برای آسودگی خیال' },
-  { value: 'الیاف ضد حساسیت', label: 'بافت تنفس‌پذیر با گواهی سلامت و استانداردهای بهداشتی' },
-]
+const milestones = aboutPageContent.milestones
 </script>
 
 <template>
@@ -62,15 +46,15 @@ const milestones = [
       <div class="container mx-auto px-4 max-w-4xl text-center space-y-6">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
           <Sparkles class="w-3.5 h-3.5" />
-          <span>هویت و فلسفه کراس</span>
+          <span>{{ aboutPageContent.hero.badge }}</span>
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-tight sm:leading-tight">
-          تلاقی مهندسی پیشرفته پارچه و ظرافت مینیمال
+          {{ aboutPageContent.hero.title }}
         </h1>
 
         <p class="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-          برند پوشاک ورزشی کراس (Keras)، زاده‌ی باوری عمیق است: لباس ورزشی نباید بین عملکرد پرفشار و زیبایی مینیمال مرزی قائل شود. ما منسوجاتی خلق می‌کنیم که از سنگین‌ترین تمرینات تا آرام‌ترین لحظات ریکاوری، پوست دوم شما باشند.
+          {{ aboutPageContent.hero.description }}
         </p>
       </div>
     </section>
@@ -185,10 +169,10 @@ const milestones = [
       <div class="container mx-auto px-4 max-w-3xl text-center space-y-4">
         <HeartHandshake class="w-8 h-8 text-rose mx-auto" />
         <blockquote class="text-lg sm:text-xl font-bold text-ink leading-relaxed tracking-tight">
-          «ما بر این باوریم که پوشاک ورزشی نباید ابزاری موقت باشد؛ بلکه همراهی وفادار در مسیر مراقبت از تن و روان است. به همین دلیل در هر سانتی‌متر از پارچه و دوخت، کمال‌گرایی را دیکته می‌کنیم.»
+          {{ aboutPageContent.manifestoQuote }}
         </blockquote>
         <p class="text-xs text-muted-foreground font-medium pt-2">
-          تیم طراحی و مهندسی منسوجات کراس
+          {{ aboutPageContent.manifestoAuthor }}
         </p>
       </div>
     </section>
@@ -232,14 +216,14 @@ const milestones = [
     <!-- دعوت به عمل پایانی -->
     <section class="container mx-auto px-4 max-w-4xl pt-8 text-center space-y-5">
       <h2 class="text-xl sm:text-2xl font-bold text-ink">
-        حس متفاوت پوشاک ورزشی کراس را تجربه کنید
+        {{ aboutPageContent.cta.heading }}
       </h2>
       <div>
         <NuxtLink
           to="/shop"
           class="inline-flex items-center gap-2 rounded-xl bg-rose px-8 py-3.5 text-xs font-bold text-white hover:bg-rose/90 shadow-xs transition-colors cursor-pointer"
         >
-          <span>مشاهده تمامی کالکشن‌ها</span>
+          <span>{{ aboutPageContent.cta.buttonLabel }}</span>
           <ArrowLeft class="w-4 h-4" />
         </NuxtLink>
       </div>

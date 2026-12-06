@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { productContent } from '~/data'
 
 interface Props {
   reviews: Review[]
@@ -433,7 +434,7 @@ const handleSubmitReview = async () => {
           {{ rev.comment }}
         </p>
 
-        <!-- پاسخ رسمی آتلیه کراس (در صورت وجود) -->
+        <!-- پاسخ پشتیبانی فروشگاه کراس (در صورت وجود) -->
         <div
           v-if="rev.reply?.text"
           class="ms-4 mt-3 rounded-xl border-s-2 border-rose bg-sand/30 p-3.5 space-y-1.5"
@@ -441,7 +442,7 @@ const handleSubmitReview = async () => {
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-rose flex items-center gap-1.5">
               <MessageSquareQuote class="w-3.5 h-3.5" />
-              {{ rev.reply.author || 'پاسخ آتلیه کراس' }}
+              {{ rev.reply.author || productContent.reviews.defaultReplyAuthor }}
             </span>
             <span v-if="rev.reply.date" class="text-[10px] text-muted-foreground font-mono">
               {{ rev.reply.date }}

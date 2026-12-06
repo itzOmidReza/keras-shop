@@ -34,13 +34,13 @@ export const productDivisions: Record<ProductDivision, DivisionMeta> = {
     id: 'apparel',
     label: 'پوشاک',
     enLabel: 'Apparel',
-    description: 'کالکشن تخصصی پوشاک ادیتوریال چهارفصل کراس',
+    description: 'مجموعه کامل پوشاک روزمره و چهارفصل فروشگاه کراس',
   },
   accessories: {
     id: 'accessories',
     label: 'اکسسوری',
     enLabel: 'Accessories',
-    description: 'اکسسوری‌های دست‌ساز و استایل مکمل استودیو و روزمره',
+    description: 'اکسسوری‌های ظریف و مکمل برای استایل روزمره و مهمانی',
   },
 } as const
 

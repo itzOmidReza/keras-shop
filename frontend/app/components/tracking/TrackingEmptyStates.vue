@@ -40,7 +40,7 @@ defineProps<{
           to="/contact?subject=order"
           class="inline-flex items-center gap-2 text-xs font-bold text-rose hover:underline"
         >
-          <span>ارتباط با کانسیرژ برای بررسی سفارش</span>
+          <span>ارتباط با پشتیبانی برای بررسی سفارش</span>
           <ArrowLeft class="w-3.5 h-3.5" />
         </NuxtLink>
       </div>

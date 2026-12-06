@@ -1,6 +1,7 @@
 <!-- frontend/app/components/catalog/SortSelect.vue -->
 <script setup lang="ts">
 import { ArrowUpDown } from '@lucide/vue'
+import { shopContent } from '~/data'
 
 const props = withDefaults(
   defineProps<{
@@ -15,12 +16,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
-const sortOptions = [
-  { value: 'bestseller', label: 'محبوب‌ترین' },
-  { value: 'newest', label: 'جدیدترین‌ها' },
-  { value: 'price_asc', label: 'ارزان‌ترین' },
-  { value: 'price_desc', label: 'گران‌ترین' },
-]
+const sortOptions = shopContent.sortOptions
 </script>
 
 <template>

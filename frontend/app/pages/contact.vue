@@ -15,23 +15,24 @@ import { z } from 'zod'
 import { toEn, toFa } from '~/utils/format'
 import { iranianMobileRegex } from '~/utils/validation'
 import { toast } from 'vue-sonner'
+import { contactPageContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/contact',
+      href: `${siteConfig.url}/contact`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'تماس با کانسیرژ | کراس',
-  description: 'ارتباط مستقیم با تیم پشتیبانی و کانسیرژ اختصاصی پوشاک ورزشی کراس جهت مشاوره سایز، سفارش‌ها و خدمات پس از فروش',
-  ogTitle: 'تماس با کانسیرژ | کراس',
-  ogDescription: 'ارتباط مستقیم با تیم پشتیبانی و کانسیرژ اختصاصی پوشاک ورزشی کراس جهت مشاوره سایز، سفارش‌ها و خدمات پس از فروش',
+  title: contactPageContent.seo.title,
+  description: contactPageContent.seo.description,
+  ogTitle: contactPageContent.seo.title,
+  ogDescription: contactPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const route = useRoute()
@@ -40,34 +41,28 @@ const { settings } = useSiteSettings()
 const contactInfo = computed(() => [
   {
     icon: Phone,
-    title: 'پشتیبانی و کانسیرژ تلفنی',
-    value: settings.value.contact.supportPhone || '۰۲۱-۸۸۸۸۴۴۲۲',
-    link: `tel:${settings.value.contact.supportPhoneRaw || '02188884422'}`,
-    description: settings.value.contact.workingHours || 'شنبه تا پنج‌شنبه: ۹ الی ۱۸',
+    title: 'پشتیبانی تلفنی مشتریان',
+    value: settings.value.contact.supportPhone || siteConfig.contact.phone,
+    link: `tel:${settings.value.contact.supportPhoneRaw || siteConfig.contact.phoneRaw}`,
+    description: settings.value.contact.workingHours || siteConfig.contact.supportHours,
   },
   {
     icon: Mail,
-    title: 'مکاتبه الکترونیک',
-    value: settings.value.contact.officialEmail || 'care@kerass.ir',
-    link: `mailto:${settings.value.contact.officialEmail || 'care@kerass.ir'}`,
-    description: 'پاسخگویی تضمینی ظرف حداکثر ۴ ساعت کاری',
+    title: 'ایمیل پشتیبانی',
+    value: settings.value.contact.officialEmail || siteConfig.contact.email,
+    link: `mailto:${settings.value.contact.officialEmail || siteConfig.contact.email}`,
+    description: siteConfig.contact.replySla,
   },
   {
     icon: MapPin,
-    title: 'شوروم مرکزی و آتلیه طراحی',
-    value: settings.value.contact.atelierAddress || 'تهران، جردن، خیابان سعیدی، ساختمان کراس، طبقه ۴',
+    title: 'دفتر مرکزی فروشگاه',
+    value: settings.value.contact.atelierAddress || siteConfig.contact.address,
     link: 'https://maps.google.com',
-    description: 'بازدید حضوری صرفاً با هماهنگی و وقت قبلی',
+    description: 'مراجعه حضوری با هماهنگی قبلی',
   },
 ])
 
-const subjectOptions = [
-  { value: 'order', label: 'پیگیری سفارش و زمان ارسال' },
-  { value: 'sizing', label: 'مشاوره سایزبندی و تناسب اندام' },
-  { value: 'return', label: 'درخواست بازگشت یا تعویض کالا' },
-  { value: 'collab', label: 'پیشنهاد همکاری تجاری و نمایندگی' },
-  { value: 'other', label: 'سایر پرسش‌ها و نظرات' },
-]
+const subjectOptions = contactPageContent.subjectOptions
 
 const contactSchema = z.object({
   fullName: z.string().min(3, 'نام و نام خانوادگی باید حداقل ۳ حرف باشد.'),
@@ -105,10 +100,10 @@ const handleSubmit = async () => {
 
   isSubmitting.value = true
   try {
-    // شبیه‌سازی ارسال پیام به سیستم کانسیرژ
+    // شبیه‌سازی ارسال پیام به پشتیبانی
     await new Promise((resolve) => setTimeout(resolve, 800))
     isSubmittedSuccessfully.value = true
-    toast.success('پیام شما با موفقیت ثبت شد. کانسیرژ کراس به زودی با شما تماس خواهد گرفت.')
+    toast.success(contactPageContent.form.successToast)
     form.fullName = ''
     form.phoneNumber = ''
     form.message = ''
@@ -127,15 +122,15 @@ const handleSubmit = async () => {
       <div class="container mx-auto px-4 max-w-4xl text-center space-y-4">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose/10 text-rose text-xs font-bold">
           <Sparkles class="w-3.5 h-3.5" />
-          <span>کانسیرژ و امور مشتریان</span>
+          <span>{{ contactPageContent.hero.badge }}</span>
         </div>
 
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
-          همواره در کنار شما هستیم
+          {{ contactPageContent.hero.title }}
         </h1>
 
         <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl mx-auto">
-          برای راهنمایی دقیق در انتخاب سایز، پیگیری سفارش‌ها یا هماهنگی بازگشت کالا، تیم کانسیرژ کراس با کمال میل پاسخگوی شماست.
+          {{ contactPageContent.hero.description }}
         </p>
       </div>
     </section>
@@ -174,8 +169,8 @@ const handleSubmit = async () => {
         <!-- ستون فرم پیام -->
         <div class="lg:col-span-7 rounded-3xl border border-sand bg-white p-6 sm:p-10 shadow-2xs space-y-6">
           <div class="space-y-1">
-            <h2 class="text-lg font-bold text-ink">ارسال پیام به کانسیرژ کراس</h2>
-            <p class="text-xs text-muted-foreground">فرم زیر را تکمیل فرمایید تا کارشناسان ما در سریع‌ترین زمان پاسخ دهند.</p>
+            <h2 class="text-lg font-bold text-ink">{{ contactPageContent.form.heading }}</h2>
+            <p class="text-xs text-muted-foreground">{{ contactPageContent.form.subheading }}</p>
           </div>
 
           <div
@@ -185,7 +180,7 @@ const handleSubmit = async () => {
             <CheckCircle2 class="w-10 h-10 text-sage mx-auto" />
             <h3 class="text-sm font-bold text-ink">پیام شما با موفقیت دریافت شد</h3>
             <p class="text-xs text-muted-foreground leading-relaxed">
-              کارشناسان کانسیرژ حداکثر ظرف ۴ ساعت کاری با شماره همراه شما تماس خواهند گرفت.
+              کارشناسان پشتیبانی حداکثر ظرف ۴ ساعت کاری با شماره همراه شما تماس خواهند گرفت.
             </p>
             <button
               type="button"
@@ -298,7 +293,7 @@ const handleSubmit = async () => {
           <div class="rounded-3xl border border-sand bg-white p-6 sm:p-8 space-y-3 shadow-2xs">
             <div class="flex items-center gap-2 text-ink">
               <Clock class="w-4 h-4 text-sage" />
-              <h4 class="text-xs font-bold">ساعات پاسخگویی کانسیرژ</h4>
+              <h4 class="text-xs font-bold">ساعات پاسخگویی پشتیبانی</h4>
             </div>
             <div class="text-xs text-muted-foreground space-y-1.5 pt-1">
               <div class="flex justify-between">

@@ -1,21 +1,23 @@
 <!-- frontend/app/pages/careers.vue -->
 <script setup lang="ts">
+import { careersPageContent, siteConfig } from '~/data'
+
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/careers',
+      href: `${siteConfig.url}/careers`,
     },
   ],
 })
 
 useSeoMeta({
-  title: 'فرصت‌های شغلی و فرهنگ سازمانی | کراس',
-  description: 'همکاری با تیم طراحی، مهندسی و نوآوری پوشاک ورزشی لوکس کراس؛ محیطی پویا، مینیمال و رشد‌محور',
-  ogTitle: 'فرصت‌های شغلی و فرهنگ سازمانی | کراس',
-  ogDescription: 'همکاری با تیم طراحی، مهندسی و نوآوری پوشاک ورزشی لوکس کراس؛ محیطی پویا، مینیمال و رشد‌محور',
+  title: careersPageContent.seo.title,
+  description: careersPageContent.seo.description,
+  ogTitle: careersPageContent.seo.title,
+  ogDescription: careersPageContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const {

@@ -7,6 +7,7 @@ import {
   Sparkles,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { checkoutContent } from '~/data'
 
 const cartStore = useCartStore()
 const router = useRouter()
@@ -35,7 +36,7 @@ const handleCheckout = () => {
           <div class="flex items-center gap-2">
             <ShoppingBag class="w-5 h-5 text-rose" />
             <SheetTitle class="text-base font-bold text-ink">
-              سبد خرید
+              {{ checkoutContent.cart.drawerTitle }}
             </SheetTitle>
             <span
               v-if="cartStore.itemCount > 0"
@@ -51,7 +52,7 @@ const handleCheckout = () => {
             class="text-[11px] text-muted-foreground hover:text-rose transition-colors cursor-pointer"
             @click="cartStore.clearCart()"
           >
-            خالی کردن سبد
+            {{ checkoutContent.cart.clearLabel }}
           </button>
         </div>
         <SheetDescription class="sr-only">
@@ -71,7 +72,7 @@ const handleCheckout = () => {
               :class="cartStore.isFreeShipping ? 'text-sage' : 'text-rose'"
             />
             <span v-if="cartStore.isFreeShipping">
-              تبریک! سفارش شما مشمول ارسال رایگان شد 🎉
+              {{ checkoutContent.cart.freeShippingAchieved }}
             </span>
             <span v-else>
               {{ formatToman(cartStore.amountNeededForFreeShipping) }} تا ارسال رایگان کشوری
@@ -113,17 +114,17 @@ const handleCheckout = () => {
         </div>
         <div class="space-y-1">
           <h3 class="text-sm font-bold text-ink">
-            سبد خرید شما در حال حاضر خالی است
+            {{ checkoutContent.cart.emptyTitle }}
           </h3>
           <p class="text-xs text-muted-foreground max-w-xs leading-relaxed">
-            محصولات ورزشی و پوشاک تمرین کراس را متناسب با سایز خود انتخاب کنید.
+            {{ checkoutContent.cart.emptyDrawerSubtitle }}
           </p>
         </div>
         <Button
           class="bg-rose text-white hover:bg-rose/90 rounded-xl font-bold text-xs h-10 px-5 cursor-pointer"
           @click="goToShop"
         >
-          مشاهده کاتالوگ فروشگاه
+          {{ checkoutContent.cart.emptyCtaLabel }}
         </Button>
       </div>
 
@@ -179,13 +180,13 @@ const handleCheckout = () => {
           class="w-full h-12 rounded-xl bg-rose text-white hover:bg-rose/90 font-bold text-sm shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
           @click="handleCheckout"
         >
-          <span>نهایی‌سازی و ثبت سفارش</span>
+          <span>{{ checkoutContent.cart.checkoutBtnLabel }}</span>
           <ArrowLeft class="w-4 h-4 ms-1" />
         </Button>
 
         <div class="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
           <Sparkles class="w-3 h-3 text-rose" />
-          <span>ضمانت اصالت و تعویض ۷ روزه پوشاک کراس</span>
+          <span>{{ checkoutContent.cart.drawerTrustNote }}</span>
         </div>
       </div>
     </SheetContent>

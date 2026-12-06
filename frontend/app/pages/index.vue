@@ -1,23 +1,23 @@
 <!-- frontend/app/pages/index.vue -->
 <script setup lang="ts">
-import { siteConfig } from '~/data'
+import { homeContent, siteConfig } from '~/data'
 
 useHead({
   link: [
     {
       rel: 'canonical',
-      href: 'https://kerass.ir/',
+      href: `${siteConfig.url}/`,
     },
   ],
 })
 
 useSeoMeta({
-  title: `${siteConfig.name} | خانه مد و اکسسوری لایف‌استایل پاییز ۱۴۰۵`,
-  description: 'فروشگاه تخصصی پوشاک چهارفصل و اکسسوری‌های دست‌ساز کراس؛ تلفیق وقار، سادگی و لطافت منسوجات طبیعی لینن، کشمیر و پشم مرینوس.',
-  ogTitle: `${siteConfig.name} | خانه مد و اکسسوری لایف‌استایل پاییز ۱۴۰۵`,
-  ogDescription: 'فروشگاه تخصصی پوشاک چهارفصل و اکسسوری‌های دست‌ساز کراس؛ تلفیق وقار، سادگی و لطافت منسوجات طبیعی لینن، کشمیر و پشم مرینوس.',
+  title: homeContent.seo.title,
+  description: homeContent.seo.description,
+  ogTitle: homeContent.seo.title,
+  ogDescription: homeContent.seo.description,
   ogLocale: 'fa_IR',
-  ogSiteName: 'کراس | Keras',
+  ogSiteName: siteConfig.seo.siteName,
 })
 
 const { getProducts } = useProducts()
