@@ -2,6 +2,8 @@
 import { siteConfig } from './site'
 import { toFa, formatToman } from '~/utils/format'
 
+export const DEFAULT_SWATCH_HEX = '#1C1917'
+
 export interface ProductTrustBadgeItem {
   key: 'shipping' | 'returns' | 'quality'
   title: string
@@ -43,6 +45,16 @@ export const productContent = {
     selectSizePrompt: 'انتخاب سایز الزامی است',
     wishlistAdd: 'افزودن به علاقه‌مندی‌ها',
     wishlistRemove: 'حذف از علاقه‌مندی‌ها',
+  },
+  variants: {
+    colorLabel: 'رنگ',
+    sizeLabel: 'سایز',
+    sizeGuideLabel: 'راهنمای سایز',
+    outOfStockColorSuffix: '(ناموجود)',
+    selectColorPrompt: 'انتخاب رنگ',
+    sizeOutOfStockToast: 'متأسفانه موجودی این رنگ و سایز به اتمام رسیده است.',
+    quickAddSizeLabel: 'انتخاب سریع سایز:',
+    moreColorsPrefix: '+',
   },
   tabs: {
     seasonMap: {

@@ -16,18 +16,40 @@ const props = withDefaults(
   defineProps<{
     galleryImages?: string[]
     mainImage?: string
+    selectedColors?: { name: string; hex: string }[]
+    imageColors?: Record<string, string>
   }>(),
   {
     galleryImages: () => [],
     mainImage: '',
+    selectedColors: () => [],
+    imageColors: () => ({}),
   },
 )
 
 const emit = defineEmits<{
   (e: 'update:galleryImages', images: string[]): void
   (e: 'update:mainImage', image: string): void
+  (e: 'update:imageColors', colors: Record<string, string>): void
   (e: 'filesSelected', files: File[]): void
 }>()
+
+const assignImageColor = (imageUrl: string, colorName: string) => {
+  if (!colorName) {
+    const rest = Object.fromEntries(
+      Object.entries(props.imageColors).filter(([key]) => key !== imageUrl),
+    )
+    emit('update:imageColors', rest)
+    return
+  }
+  emit('update:imageColors', { ...props.imageColors, [imageUrl]: colorName })
+}
+
+const getAssignedColorHex = (imageUrl: string): string | null => {
+  const assignedName = props.imageColors[imageUrl]
+  if (!assignedName) return null
+  return props.selectedColors.find((c) => c.name === assignedName)?.hex || null
+}
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const isDragging = ref(false)
@@ -339,10 +361,32 @@ const handleClearAll = () => {
             </button>
           </div>
 
-          <!-- شمارنده فریم -->
-          <span class="absolute bottom-2.5 start-2.5 px-2 py-0.5 rounded-md bg-black/60 text-white text-[10px] font-mono font-bold">
-            {{ toFa(idx + 1) }}
-          </span>
+          <!-- انتخاب رنگ مرتبط با این فریم + شمارنده -->
+          <div class="absolute inset-x-2 bottom-2 z-10 flex items-center gap-1.5 rounded-xl bg-white/95 backdrop-blur-xs border border-slate-200/90 px-2 py-1 shadow-xs">
+            <span class="px-1.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-mono font-bold shrink-0">
+              {{ toFa(idx + 1) }}
+            </span>
+            <span
+              v-if="getAssignedColorHex(img)"
+              class="w-3 h-3 rounded-full border border-slate-300 shrink-0"
+              :style="{ backgroundColor: getAssignedColorHex(img) || undefined }"
+            />
+            <select
+              :value="imageColors[img] || ''"
+              aria-label="رنگ مرتبط با تصویر"
+              class="flex-1 min-w-0 bg-transparent text-[10px] font-bold text-slate-800 outline-hidden cursor-pointer truncate"
+              @change="assignImageColor(img, ($event.target as HTMLSelectElement).value)"
+            >
+              <option value="">همه رنگ‌ها</option>
+              <option
+                v-for="color in selectedColors"
+                :key="color.name"
+                :value="color.name"
+              >
+                {{ color.name }}
+              </option>
+            </select>
+          </div>
 
           <!-- دکمه حذف فریم -->
           <button

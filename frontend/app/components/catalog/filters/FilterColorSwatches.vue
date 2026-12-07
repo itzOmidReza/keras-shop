@@ -3,10 +3,17 @@
 import { Check } from '@lucide/vue'
 import { AVAILABLE_COLORS } from '~/composables/catalog/useCatalogFilters'
 import { useTaxonomyStore } from '~/stores/taxonomy'
+import { shopContent } from '~/data'
 
-const props = defineProps<{
-  modelValue: string[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    modelValue: string[]
+    availableColors?: { name: string; hex: string }[]
+  }>(),
+  {
+    availableColors: () => [],
+  },
+)
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: string[]): void
@@ -16,8 +23,19 @@ const taxonomyStore = useTaxonomyStore()
 const hoveredColor = ref<string | null>(null)
 
 const colorsList = computed(() => {
-  if (taxonomyStore.colors && taxonomyStore.colors.length > 0) {
-    return taxonomyStore.colors
+  const merged = new Map<string, { id: number | string; name: string; hex: string }>()
+  for (const c of props.availableColors || []) {
+    if (c.name && !merged.has(c.name)) {
+      merged.set(c.name, { id: c.name, name: c.name, hex: c.hex })
+    }
+  }
+  for (const c of taxonomyStore.colors || []) {
+    if (c.name && !merged.has(c.name)) {
+      merged.set(c.name, { id: c.id || c.name, name: c.name, hex: c.hex })
+    }
+  }
+  if (merged.size > 0) {
+    return Array.from(merged.values())
   }
   return AVAILABLE_COLORS.map((c, i) => ({
     id: i,
@@ -58,7 +76,7 @@ function toggleColor(colorName: string) {
   <div class="space-y-3.5 border-t border-neutral-100 pt-6">
     <div class="flex items-center justify-between">
       <h3 class="text-xs font-bold text-neutral-900 uppercase tracking-wider">
-        رنگ‌بندی
+        {{ shopContent.filters.colorTitle }}
       </h3>
       <span class="text-[11px] text-neutral-500 font-medium transition-colors">
         {{ hoveredColor || selectedColorNames }}

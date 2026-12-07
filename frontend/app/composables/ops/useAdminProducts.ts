@@ -158,6 +158,7 @@ export interface AdminProductForm {
   salePrice: number | null
   mainImage: string
   galleryImages: string[]
+  galleryImageColors: Record<string, string>
   selectedColors: { name: string; hex: string }[]
   selectedSizes: string[]
   variants: AdminProductVariant[]
@@ -379,6 +380,7 @@ export function useAdminProducts() {
     salePrice: null,
     mainImage: '',
     galleryImages: [],
+    galleryImageColors: {},
     selectedColors: [],
     selectedSizes: [],
     variants: [],
@@ -429,12 +431,13 @@ export function useAdminProducts() {
     const defaultDisc = parseOptionalPrice(productForm.value.salePrice)
 
     const newVariants: AdminProductVariant[] = []
-    for (const color of colors) {
+    colors.forEach((color, colorIdx) => {
       for (const size of sizes) {
         // جستجوی موجودی و قیمت قبلی در صورت وجود
         const existing = productForm.value.variants.find(
           (v) => v.color === color.name && v.size === size,
         )
+        const cleanSlug = (productForm.value.slug || 'ITEM').trim()
         newVariants.push({
           adminVariantId: existing?.adminVariantId,
           color: color.name,
@@ -444,10 +447,10 @@ export function useAdminProducts() {
           costPrice: existing ? existing.costPrice : defaultCost,
           sellingPrice: existing ? existing.sellingPrice : defaultSell,
           discountPrice: existing ? existing.discountPrice : defaultDisc,
-          sku: existing?.sku || `KRS-${productForm.value.slug || 'ITEM'}-${size}-${color.name.slice(0, 3)}`,
+          sku: existing?.sku || `KRS-${cleanSlug}-${size}-C${colorIdx + 1}`,
         })
       }
-    }
+    })
     productForm.value.variants = newVariants
   }
 
@@ -498,12 +501,41 @@ export function useAdminProducts() {
     }
     const adminMeta = product.slug ? adminProductMetaBySlug.value[product.slug] : undefined
 
-    const colors: { name: string; hex: string }[] = product.colors?.map((c) => ({
-      name: c.name,
-      hex: c.hex,
-    })) || [{ name: 'مشکی زغالی', hex: '#1C1917' }]
+    const colorMap = new Map<string, { name: string; hex: string }>()
+    for (const c of product.colors || []) {
+      if (c.name && c.name !== 'پیش‌فرض') {
+        colorMap.set(c.name, { name: c.name, hex: c.hex || '#1C1917' })
+      }
+    }
+    for (const v of product.variants || []) {
+      if (v.color && !colorMap.has(v.color)) {
+        colorMap.set(v.color, { name: v.color, hex: v.color_hex || '#1C1917' })
+      }
+    }
+    const colors = colorMap.size > 0
+      ? Array.from(colorMap.values())
+      : (product.colors?.map((c) => ({ name: c.name, hex: c.hex })) || [{ name: 'مشکی زغالی', hex: '#1C1917' }])
 
     const sizes = product.sizes || ['S', 'M', 'L']
+
+    const rawProductImages = product.product_images && product.product_images.length > 0
+      ? product.product_images
+      : product.images
+    const galleryImages = rawProductImages.map((img) => img.url)
+    const variantColorById: Record<string, string> = {}
+    for (const v of product.variants || []) {
+      variantColorById[String(v.id)] = v.color || ''
+      if (adminMeta?.variantIdsBySku[v.sku]) {
+        variantColorById[adminMeta.variantIdsBySku[v.sku]!] = v.color || ''
+      }
+    }
+    const galleryImageColors: Record<string, string> = {}
+    for (const img of product.product_images || []) {
+      const resolved = img.color_slug || (img.variant_id ? variantColorById[String(img.variant_id)] : '')
+      if (resolved) {
+        galleryImageColors[img.url] = resolved
+      }
+    }
 
     const rawActivePrice = Number(product.price || product.base_price) || 0
     const rawComparePrice = Number(product.compare_at_price) || 0
@@ -555,8 +587,9 @@ export function useAdminProducts() {
       costPrice: resolvedProductCost,
       basePrice: resolvedSellingPrice,
       salePrice: resolvedDiscountPrice,
-      mainImage: product.images[0]?.url || '',
-      galleryImages: product.images.map((img) => img.url),
+      mainImage: galleryImages[0] || product.images[0]?.url || '',
+      galleryImages,
+      galleryImageColors,
       selectedColors: colors,
       selectedSizes: sizes,
       variants: mappedFormVariants,
@@ -607,6 +640,13 @@ export function useAdminProducts() {
       ? f.galleryImages
       : f.mainImage ? [f.mainImage] : ['/placeholder.jpg']
 
+    const productImagesPayload = mappedImages.map((url, idx) => ({
+      url,
+      color_slug: f.galleryImageColors[url] || null,
+      is_primary: idx === 0,
+      sort_order: idx,
+    }))
+
     const mappedVariants = f.variants.map((v, i) => {
       const vCost = parseOptionalPrice(v.costPrice) ?? safeCostPrice
       const vSelling = parseOptionalPrice(v.sellingPrice) ?? safeSellingPrice
@@ -651,6 +691,7 @@ export function useAdminProducts() {
       isPublished: f.isPublished,
       is_active: f.isPublished,
       images: mappedImages,
+      product_images: productImagesPayload,
       sizes: f.selectedSizes,
       available_sizes: f.selectedSizes,
       colors: f.selectedColors,
@@ -842,16 +883,44 @@ export function useAdminProducts() {
     }
   }
 
-  // افزودن / حذف رنگ
+  // افزودن / حذف / ویرایش رنگ
   const addColor = (name: string, hex: string) => {
-    if (!productForm.value.selectedColors.some((c) => c.name === name)) {
-      productForm.value.selectedColors.push({ name, hex })
+    const cleanName = name.trim()
+    if (!cleanName) return
+    if (!productForm.value.selectedColors.some((c) => c.name === cleanName)) {
+      productForm.value.selectedColors.push({ name: cleanName, hex: hex || '#1C1917' })
       regenerateVariants()
+    }
+  }
+
+  const updateColorHex = (name: string, hex: string) => {
+    const target = productForm.value.selectedColors.find((c) => c.name === name)
+    if (!target) return
+    target.hex = hex
+    for (const v of productForm.value.variants) {
+      if (v.color === name) {
+        v.colorHex = hex
+      }
     }
   }
 
   const removeColor = (name: string) => {
     productForm.value.selectedColors = productForm.value.selectedColors.filter((c) => c.name !== name)
+    productForm.value.galleryImageColors = Object.fromEntries(
+      Object.entries(productForm.value.galleryImageColors).filter(([, colorName]) => colorName !== name),
+    )
+    regenerateVariants()
+  }
+
+  const applyStandardSizes = (sizes: string[] = ['S', 'M', 'L', 'XL']) => {
+    for (const size of sizes) {
+      if (!productForm.value.selectedSizes.includes(size)) {
+        productForm.value.selectedSizes.push(size)
+        if (!productForm.value.sizeGuide.some((m) => m.size === size)) {
+          productForm.value.sizeGuide.push({ size, chest: 0, waist: 0, hip: 0, length: 0, sleeve: 0 })
+        }
+      }
+    }
     regenerateVariants()
   }
 
@@ -891,7 +960,9 @@ export function useAdminProducts() {
     toggleProductActive,
     regenerateVariants,
     addColor,
+    updateColorHex,
     removeColor,
     toggleSize,
+    applyStandardSizes,
   }
 }

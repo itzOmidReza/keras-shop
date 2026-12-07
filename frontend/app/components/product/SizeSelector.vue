@@ -2,9 +2,11 @@
 <script setup lang="ts">
 import type { Variant } from '~/types/domain'
 import { Ruler } from '@lucide/vue'
+import { productContent } from '~/data'
 
 export interface VariantItem {
   id?: number | string
+  color?: string
   size: string
   stock?: number
   reserved?: number
@@ -13,6 +15,7 @@ export interface VariantItem {
 
 const props = defineProps<{
   modelValue: string | null
+  selectedColor?: string | null
   variants?: (Variant | VariantItem)[]
   sizes?: string[]
   inStock?: boolean
@@ -23,13 +26,18 @@ const emit = defineEmits<{
   'openSizeGuide': []
 }>()
 
-// استخراج سایزهای یکتا و بررسی موجودی واقعی (stock - reserved)
+// استخراج سایزهای یکتا بر اساس رنگ انتخاب‌شده و بررسی موجودی واقعی (stock - reserved)
 const sizeList = computed(() => {
   // ۱. اگر variants وجود داشته باشد، موجودی واقعی را محاسبه می‌کنیم
   if (props.variants && props.variants.length > 0) {
+    const filteredVariants =
+      props.selectedColor && props.variants.some((v) => v.color === props.selectedColor)
+        ? props.variants.filter((v) => v.color === props.selectedColor)
+        : props.variants
+
     const stockMap = new Map<string, number>()
 
-    for (const v of props.variants) {
+    for (const v of filteredVariants) {
       const availableCount = (v.stock ?? 0) - (v.reserved ?? 0)
       const current = stockMap.get(v.size) ?? 0
       stockMap.set(v.size, current + Math.max(0, availableCount))
@@ -63,7 +71,7 @@ const selectSize = (size: string, inStock: boolean) => {
     <!-- عنوان سایز و دکمه راهنما -->
     <div class="flex items-center justify-between text-sm">
       <div class="flex items-center gap-1.5 font-bold text-ink">
-        <span>سایز:</span>
+        <span>{{ productContent.variants.sizeLabel }}:</span>
         <span v-if="modelValue" class="text-rose font-bold">{{ modelValue }}</span>
       </div>
 
@@ -73,7 +81,7 @@ const selectSize = (size: string, inStock: boolean) => {
         @click="emit('openSizeGuide')"
       >
         <Ruler class="w-3.5 h-3.5 text-rose" />
-        <span>راهنمای سایز</span>
+        <span>{{ productContent.variants.sizeGuideLabel }}</span>
       </button>
     </div>
 

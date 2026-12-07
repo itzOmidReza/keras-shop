@@ -7,10 +7,12 @@ import {
   getCategoryLabel,
 } from '~/composables/catalog/useCatalogFilters'
 import { BRAND_LABELS, SEASON_LABELS } from '~/composables/catalog/useShopCatalog'
+import { shopContent } from '~/data'
 import type { ProductCategory } from '~/types/domain'
 
 const props = defineProps<{
   filters: FilterState
+  availableColors?: { name: string; hex: string }[]
   searchQuery?: string | null
   badgeQuery?: string | null
   brandQuery?: string | null
@@ -37,6 +39,10 @@ const resolvedBrandLabel = computed(() => {
   if (!b) return null
   return BRAND_LABELS[b] || b
 })
+
+const getColorHex = (colorName: string): string | null => {
+  return props.availableColors?.find((c) => c.name === colorName)?.hex || null
+}
 </script>
 
 <template>
@@ -169,7 +175,12 @@ const resolvedBrandLabel = computed(() => {
       :key="color"
       class="inline-flex items-center gap-1.5 rounded-lg bg-sand/70 border border-sand px-2.5 py-1 text-xs text-ink font-medium transition-all"
     >
-      <span>{{ color }}</span>
+      <span
+        v-if="getColorHex(color)"
+        class="w-2.5 h-2.5 rounded-full border border-ink/20 shrink-0"
+        :style="{ backgroundColor: getColorHex(color) || undefined }"
+      />
+      <span>{{ shopContent.filters.colorChipPrefix }} {{ color }}</span>
       <button
         type="button"
         class="text-muted-foreground hover:text-rose cursor-pointer transition-colors p-0.5 rounded-xs"

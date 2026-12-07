@@ -66,8 +66,13 @@ const handleRemove = () => {
           <span class="rounded-md bg-sand/50 px-1.5 py-0.5 font-bold text-ink">
             سایز {{ item.size }}
           </span>
-          <span v-if="item.color" class="text-[10px]">
-            {{ item.color }}
+          <span v-if="item.color" class="inline-flex items-center gap-1 text-[10px] font-medium text-ink/80">
+            <span
+              v-if="item.colorHex"
+              class="w-2.5 h-2.5 rounded-full border border-ink/20 shrink-0"
+              :style="{ backgroundColor: item.colorHex }"
+            />
+            <span>{{ item.color }}</span>
           </span>
         </div>
       </div>

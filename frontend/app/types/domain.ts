@@ -16,11 +16,15 @@ export interface Variant {
 }
 
 export interface ProductImage {
-  id: number;
+  id: number | string;
   url: string;
-  alt: string;
-  kind: 'photo' | 'motion' | 'transparency_test' | 'video';
-  position: number;
+  alt?: string;
+  kind?: 'photo' | 'motion' | 'transparency_test' | 'video';
+  position?: number;
+  color_slug?: string | null;
+  variant_id?: string | null;
+  is_primary?: boolean;
+  sort_order?: number;
 }
 
 export interface SizeChartEntry {
@@ -72,6 +76,8 @@ export interface Product {
   base_price: number;
   compare_at_price?: number;
   images: ProductImage[];
+  product_images?: ProductImage[];
+  variants?: Variant[];
   sizes: string[];
   available_sizes: string[];
   colors: { name: string; hex: string }[];
@@ -178,6 +184,7 @@ export interface CartItem {
   slug: string;
   size: string;
   color?: string;
+  colorHex?: string;
   price: number;
   compareAtPrice?: number;
   quantity: number;

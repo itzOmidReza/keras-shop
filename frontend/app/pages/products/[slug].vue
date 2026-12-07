@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ShoppingBag, Heart, Check } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { productContent, siteConfig } from '~/data'
+import { DEFAULT_SWATCH_HEX, productContent, siteConfig } from '~/data'
 
 const route = useRoute()
 const { getProductBySlug, getProductReviews, getRelatedProducts } = useProducts()
@@ -92,8 +92,120 @@ const [{ data: reviewsData }, { data: relatedProducts }] = await Promise.all([
   ),
 ])
 
+const selectedColor = ref<string | null>(null)
 const selectedSize = ref<string | null>(null)
 const wishlistStore = useWishlistStore()
+
+const colorOptions = computed(() => {
+  const prod = product.value
+  if (!prod) return []
+  const variants = prod.variants ?? []
+  if (variants.length > 0) {
+    const grouped = new Map<string, { name: string; hex: string; stock: number }>()
+    for (const v of variants) {
+      const name = v.color || 'پیش‌فرض'
+      const hex = v.color_hex || DEFAULT_SWATCH_HEX
+      const avail = Math.max(0, (v.stock ?? 0) - (v.reserved ?? 0))
+      const prev = grouped.get(name)
+      if (prev) {
+        prev.stock += avail
+      } else {
+        grouped.set(name, { name, hex, stock: avail })
+      }
+    }
+    return Array.from(grouped.values()).map((c) => ({
+      name: c.name,
+      hex: c.hex,
+      inStock: c.stock > 0,
+    }))
+  }
+
+  return (prod.colors || []).map((c) => ({
+    name: c.name,
+    hex: c.hex || DEFAULT_SWATCH_HEX,
+    inStock: prod.inStock,
+  }))
+})
+
+watch(
+  colorOptions,
+  (opts) => {
+    if (opts.length === 0) {
+      selectedColor.value = null
+      return
+    }
+    if (!selectedColor.value || !opts.some((c) => c.name === selectedColor.value)) {
+      const firstAvailable = opts.find((c) => c.inStock) ?? opts[0]
+      selectedColor.value = firstAvailable?.name ?? null
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  selectedColor,
+  (nextColor) => {
+    const variants = product.value?.variants ?? []
+    if (variants.length === 0 || !nextColor) return
+    const colorVariants = variants.filter((v) => v.color === nextColor)
+    if (colorVariants.length === 0) return
+
+    const currentStillValid =
+      selectedSize.value &&
+      colorVariants.some((v) => v.size === selectedSize.value && v.stock - v.reserved > 0)
+    if (!currentStillValid) {
+      const firstAvailSize = colorVariants.find((v) => v.stock - v.reserved > 0)
+      selectedSize.value = firstAvailSize?.size ?? null
+    }
+  },
+  { immediate: true },
+)
+
+const galleryImages = computed(() => {
+  const prod = product.value
+  if (!prod) return []
+  const tagged = prod.product_images ?? []
+  if (tagged.length > 0) {
+    const colorVariantIds = new Set(
+      (prod.variants ?? [])
+        .filter((v) => v.color === selectedColor.value)
+        .map((v) => String(v.id)),
+    )
+    const colorSpecific = selectedColor.value
+      ? tagged.filter(
+          (img) =>
+            img.color_slug === selectedColor.value ||
+            (img.variant_id && colorVariantIds.has(String(img.variant_id))),
+        )
+      : []
+    const general = tagged.filter((img) => !img.color_slug && !img.variant_id)
+    if (colorSpecific.length > 0) {
+      return [...colorSpecific, ...general]
+    }
+    if (general.length > 0) {
+      return general
+    }
+  }
+  return prod.images || []
+})
+
+const activeVariant = computed(() => {
+  const variants = product.value?.variants ?? []
+  if (variants.length === 0) return null
+  if (selectedColor.value && selectedSize.value) {
+    return (
+      variants.find((v) => v.color === selectedColor.value && v.size === selectedSize.value) ??
+      null
+    )
+  }
+  if (selectedColor.value) {
+    return variants.find((v) => v.color === selectedColor.value) ?? null
+  }
+  if (selectedSize.value) {
+    return variants.find((v) => v.size === selectedSize.value) ?? null
+  }
+  return null
+})
 
 const isWishlisted = computed(() => {
   return product.value ? wishlistStore.isInWishlist(product.value.id) : false
@@ -105,8 +217,8 @@ const handleToggleWishlist = () => {
   }
 }
 
-const displayPrice = computed(() => product.value?.base_price ?? 0)
-const displayCompareAtPrice = computed(() => product.value?.compare_at_price)
+const displayPrice = computed(() => activeVariant.value?.price_override ?? product.value?.base_price ?? 0)
+const displayCompareAtPrice = computed(() => activeVariant.value?.compare_at_price ?? product.value?.compare_at_price)
 
 const fabricData = computed(() => {
   if (!product.value) return undefined
@@ -131,6 +243,11 @@ const handleAddToCart = () => {
   const variants = product.value.variants ?? []
   const hasVariants = variants.length > 0
   const matchingVariant =
+    (selectedColor.value
+      ? variants.find(
+          (v) => v.color === selectedColor.value && v.size === selectedSize.value && v.stock - v.reserved > 0,
+        ) ?? variants.find((v) => v.color === selectedColor.value && v.size === selectedSize.value)
+      : undefined) ??
     variants.find((v) => v.size === selectedSize.value && v.stock - v.reserved > 0) ??
     variants.find((v) => v.size === selectedSize.value)
 
@@ -143,9 +260,11 @@ const handleAddToCart = () => {
       : 0
 
   if (availableStock <= 0) {
-    toast.error('متأسفانه موجودی این سایز به اتمام رسیده است.')
+    toast.error(productContent.variants.sizeOutOfStockToast)
     return
   }
+
+  const chosenColorObj = colorOptions.value.find((c) => c.name === (matchingVariant?.color ?? selectedColor.value))
 
   cartStore.addItem({
     productId: product.value.id,
@@ -153,11 +272,12 @@ const handleAddToCart = () => {
     title: product.value.title,
     slug: product.value.slug,
     size: selectedSize.value,
-    color: matchingVariant?.color,
+    color: matchingVariant?.color ?? selectedColor.value ?? undefined,
+    colorHex: matchingVariant?.color_hex ?? chosenColorObj?.hex,
     price: matchingVariant?.price_override ?? product.value.base_price,
     compareAtPrice: matchingVariant?.compare_at_price ?? product.value.compare_at_price,
     maxStock: availableStock,
-    image: product.value.images?.[0]?.url || '',
+    image: galleryImages.value[0]?.url || product.value.images?.[0]?.url || '',
   })
 }
 
@@ -179,7 +299,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
       <!-- ۱. گالری عمودی ادیتوریال -->
       <div class="lg:col-span-7">
         <ProductGallery
-          :images="product.images || []"
+          :images="galleryImages"
           :title="product.title"
           :line="product.line"
           :season="product.season"
@@ -223,9 +343,17 @@ const handleSizeSelectedFromGuide = (size: string) => {
           <PriceTag :price="displayPrice" :compare-at-price="displayCompareAtPrice" size="lg" />
         </div>
 
+        <!-- کامپوننت انتخاب رنگ -->
+        <ColorSelector
+          v-if="colorOptions.length > 0"
+          v-model="selectedColor"
+          :colors="colorOptions"
+        />
+
         <!-- کامپوننت انتخاب سایز -->
         <SizeSelector
           v-model="selectedSize"
+          :selected-color="selectedColor"
           :variants="product.variants"
           :sizes="product.available_sizes"
           :in-stock="product.inStock"

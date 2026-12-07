@@ -11,15 +11,18 @@ import {
   Award,
   Calendar,
   Loader2,
+  X,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { formatToman, toFa } from '~/utils/format'
 import {
+  PRESET_COLORS,
   calculateUnitProfit,
   parseOptionalPrice,
   validateProductPricing,
   type AdminProductVariant,
 } from '~/composables/ops/useAdminProducts'
+import { DEFAULT_SWATCH_HEX } from '~/data'
 import {
   Dialog,
   DialogContent,
@@ -42,14 +45,34 @@ const {
   loadProductForEdit,
   saveProduct,
   addColor,
+  updateColorHex,
   removeColor,
   toggleSize,
+  applyStandardSizes,
 } = useAdminProducts()
 
 const taxonomyStore = useTaxonomyStore()
 const isSidebarCollapsed = useState('ops_sidebar_collapsed', () => false)
 
-const dynamicColors = computed(() => taxonomyStore.colors)
+const dynamicColors = computed(() => {
+  if (taxonomyStore.colors && taxonomyStore.colors.length > 0) {
+    return taxonomyStore.colors
+  }
+  return PRESET_COLORS.map((c, idx) => ({ id: idx + 1, name: c.name, hex: c.hex }))
+})
+
+const inlineColorName = ref('')
+const inlineColorHex = ref(DEFAULT_SWATCH_HEX)
+
+const handleInlineAddColor = () => {
+  const name = inlineColorName.value.trim()
+  if (!name) {
+    toast.error('لطفاً نام فارسی رنگ را وارد کنید.')
+    return
+  }
+  addColor(name, inlineColorHex.value)
+  inlineColorName.value = ''
+}
 const hasAttemptedSubmit = ref(false)
 
 const pricingValidation = computed(() => validateProductPricing(productForm.value))
@@ -516,6 +539,8 @@ const autoGenerateSlug = () => {
         <ProductStudioMedia
           v-model:gallery-images="productForm.galleryImages"
           v-model:main-image="productForm.mainImage"
+          v-model:image-colors="productForm.galleryImageColors"
+          :selected-colors="productForm.selectedColors"
         />
       </section>
 
@@ -561,22 +586,88 @@ const autoGenerateSlug = () => {
               <span>{{ color.name }}</span>
             </button>
           </div>
+
+          <!-- افزودن سریع رنگ دلخواه به همراه انتخابگر کد هگز -->
+          <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              v-model="inlineColorName"
+              type="text"
+              placeholder="نام رنگ جدید (مثال: سبز زیتونی یا کرم)..."
+              class="flex-1 h-9 px-3 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs font-medium text-slate-900 outline-hidden focus:border-slate-800"
+              @keydown.enter.prevent="handleInlineAddColor"
+            >
+            <div class="flex items-center gap-2">
+              <label class="h-9 px-2.5 rounded-xl border border-slate-200 bg-white flex items-center gap-2 cursor-pointer">
+                <input
+                  v-model="inlineColorHex"
+                  type="color"
+                  aria-label="انتخاب کد رنگ"
+                  class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
+                >
+                <span class="text-[11px] font-mono text-slate-600 dir-ltr uppercase">{{ inlineColorHex }}</span>
+              </label>
+              <button
+                type="button"
+                class="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                @click="handleInlineAddColor"
+              >
+                <Plus class="w-3.5 h-3.5" />
+                <span>افزودن رنگ</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- رنگ‌های فعال انتخاب‌شده با قابلیت تنظیم هگز و حذف -->
+          <div v-if="productForm.selectedColors.length > 0" class="flex flex-wrap gap-2 pt-1">
+            <div
+              v-for="selColor in productForm.selectedColors"
+              :key="selColor.name"
+              class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs"
+            >
+              <input
+                :value="selColor.hex"
+                type="color"
+                :aria-label="`تغییر کد رنگ ${selColor.name}`"
+                class="w-4 h-4 rounded-full border border-slate-300 cursor-pointer p-0 bg-transparent shrink-0"
+                @input="updateColorHex(selColor.name, ($event.target as HTMLInputElement).value)"
+              >
+              <span class="font-bold text-slate-800">{{ selColor.name }}</span>
+              <span class="text-[10px] font-mono text-slate-400 dir-ltr">{{ selColor.hex }}</span>
+              <button
+                type="button"
+                class="text-slate-400 hover:text-rose cursor-pointer p-0.5"
+                :aria-label="`حذف رنگ ${selColor.name}`"
+                @click="removeColor(selColor.name)"
+              >
+                <X class="w-3 h-3" />
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- تیک زدن سایزها -->
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <label class="block text-xs font-bold text-slate-800">
               سایزهای فعال:
             </label>
-            <button
-              type="button"
-              class="text-[11px] text-indigo-600 hover:text-indigo-800 flex items-center gap-1 font-bold cursor-pointer"
-              @click="openQuickModal('size')"
-            >
-              <Plus class="w-3 h-3" />
-              <span>سایز جدید</span>
-            </button>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="text-[11px] text-slate-600 hover:text-slate-900 font-bold cursor-pointer"
+                @click="applyStandardSizes()"
+              >
+                اعمال سایزهای استاندارد (S–XL)
+              </button>
+              <button
+                type="button"
+                class="text-[11px] text-indigo-600 hover:text-indigo-800 flex items-center gap-1 font-bold cursor-pointer"
+                @click="openQuickModal('size')"
+              >
+                <Plus class="w-3 h-3" />
+                <span>سایز جدید</span>
+              </button>
+            </div>
           </div>
           <div class="flex flex-wrap gap-2">
             <button

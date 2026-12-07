@@ -41,9 +41,17 @@ const cartStore = useCartStore()
           <h4 class="text-xs font-bold text-ink truncate">
             {{ item.title }}
           </h4>
-          <p class="text-[11px] text-muted-foreground mt-0.5">
-            سایز: {{ item.size }}
-            <span v-if="item.color"> | {{ item.color }}</span>
+          <p class="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <span>سایز: {{ item.size }}</span>
+            <span v-if="item.color" class="inline-flex items-center gap-1">
+              <span>|</span>
+              <span
+                v-if="item.colorHex"
+                class="w-2.5 h-2.5 rounded-full border border-ink/20 shrink-0"
+                :style="{ backgroundColor: item.colorHex }"
+              />
+              <span>{{ item.color }}</span>
+            </span>
           </p>
           <p class="text-xs font-bold text-ink mt-1">
             {{ formatToman(item.price * item.quantity) }}
