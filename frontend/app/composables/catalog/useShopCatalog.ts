@@ -41,7 +41,6 @@ export async function useShopCatalog() {
   const router = useRouter()
   const { getProducts } = useProducts()
   const taxonomyStore = useTaxonomyStore()
-  await taxonomyStore.fetchTaxonomy()
 
   const parseFiltersFromQuery = (): FilterState => {
     const q = route.query
@@ -192,14 +191,17 @@ export async function useShopCatalog() {
     () => `catalog-products:${JSON.stringify(apiFilters.value)}`,
   )
 
-  const { data: rawProducts, pending } = await useAsyncData(
-    catalogCacheKey,
-    () => getProducts(apiFilters.value),
-    {
-      dedupe: 'defer',
-      getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
-    },
-  )
+  const [{ data: rawProducts, pending }] = await Promise.all([
+    useAsyncData(
+      catalogCacheKey,
+      () => getProducts(apiFilters.value),
+      {
+        dedupe: 'defer',
+        getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
+      },
+    ),
+    taxonomyStore.fetchTaxonomy(),
+  ])
 
   const products = computed(() => rawProducts.value || [])
   const totalItems = computed(() => products.value.length)
