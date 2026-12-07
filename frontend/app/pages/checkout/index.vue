@@ -7,6 +7,7 @@ import { siteConfig } from '~/data'
 useSeoMeta({
   title: `تسویه حساب و ثبت سفارش | ${siteConfig.name}`,
   description: `تکمیل اطلاعات آدرس، انتخاب شیوه ارسال و پرداخت سفارش در ${siteConfig.fullName}`,
+  robots: 'noindex, nofollow',
 })
 
 const cartStore = useCartStore()

@@ -49,6 +49,7 @@ const searchQuery = defineModel<string>('searchQuery', { default: '' })
           <button
             v-if="searchQuery"
             type="button"
+            aria-label="پاک کردن جستجو"
             class="p-1.5 text-muted-foreground hover:text-ink me-1 transition-colors rounded-lg hover:bg-sand/30"
             @click="emit('clear')"
           >

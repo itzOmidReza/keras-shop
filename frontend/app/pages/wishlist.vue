@@ -13,6 +13,7 @@ import type { WishlistItem } from '~/types/domain'
 useSeoMeta({
   title: 'علاقه‌مندی‌ها | کراس',
   description: 'لیست محصولات برگزیده و نشان‌شده شما در برند کراس',
+  robots: 'noindex, nofollow',
 })
 
 const wishlistStore = useWishlistStore()
@@ -97,7 +98,7 @@ const quickAddToCart = (item: WishlistItem, size: string) => {
           <!-- بخش بالا: تصویر و بج‌ها -->
           <div>
             <div class="relative aspect-4/5 w-full overflow-hidden rounded-xl bg-sand/30">
-              <NuxtLink :to="`/products/${item.slug}`" class="block w-full h-full">
+              <NuxtLink :to="`/products/${encodeURIComponent(item.slug)}`" class="block w-full h-full">
                 <NuxtImg
                   :src="item.primary_image || '/placeholder.jpg'"
                   :alt="item.title"
@@ -134,7 +135,7 @@ const quickAddToCart = (item: WishlistItem, size: string) => {
             <!-- مشخصات و قیمت -->
             <div class="mt-3 space-y-1">
               <NuxtLink
-                :to="`/products/${item.slug}`"
+                :to="`/products/${encodeURIComponent(item.slug)}`"
                 class="text-xs sm:text-sm font-bold text-ink transition-colors hover:text-rose line-clamp-1"
               >
                 {{ item.title }}
@@ -174,7 +175,7 @@ const quickAddToCart = (item: WishlistItem, size: string) => {
             </div>
 
             <NuxtLink
-              :to="`/products/${item.slug}`"
+              :to="`/products/${encodeURIComponent(item.slug)}`"
               class="block text-center text-[10px] font-bold text-muted-foreground hover:text-ink pt-0.5 transition-colors"
             >
               مشاهده صفحه کامل محصول

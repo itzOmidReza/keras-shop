@@ -4,6 +4,7 @@ import { Sparkles } from '@lucide/vue'
 useSeoMeta({
   title: 'ورود یا عضویت | فروشگاه آنلاین پوشاک کراس',
   description: 'ورود امن و سریع به حساب کاربری فروشگاه پوشاک کراس با شماره تلفن همراه و پیامک یک‌بار مصرف',
+  robots: 'noindex, nofollow',
 })
 
 const route = useRoute()

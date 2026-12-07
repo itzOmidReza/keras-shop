@@ -158,7 +158,7 @@ const handleDelete = (id: string | number) => {
             <td class="py-3.5 px-4 text-end whitespace-nowrap">
               <div class="flex items-center justify-end gap-1.5">
                 <NuxtLink
-                  :to="`/journal/${article.slug}`"
+                  :to="`/journal/${encodeURIComponent(article.slug)}`"
                   target="_blank"
                   class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
                   title="مشاهده زنده در سایت"

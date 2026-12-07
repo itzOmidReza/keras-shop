@@ -95,7 +95,7 @@ const handleInlineStatusChange = (orderNumber: string, e: Event) => {
         <div class="flex items-center gap-1.5 flex-wrap">
           <span
             v-for="(item, i) in order.items"
-            :key="i"
+            :key="`${item.title}-${item.size}-${i}`"
             class="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-700 truncate"
           >
             {{ item.title }} ({{ item.size }})

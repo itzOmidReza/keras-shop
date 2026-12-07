@@ -434,6 +434,7 @@ const breadcrumb = computed(() => {
           <span class="text-xs font-bold text-slate-900">مدیریت آتلیه کراس</span>
           <button
             type="button"
+            aria-label="بستن منو"
             class="p-1 rounded-lg text-slate-500 hover:text-slate-900 cursor-pointer"
             @click="isMobileSidebarOpen = false"
           >

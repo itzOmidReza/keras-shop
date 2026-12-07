@@ -31,7 +31,7 @@ const handleRemove = () => {
   <div class="flex items-center gap-3 py-3.5 border-b border-sand/70 last:border-b-0">
     <!-- تصویر شاخص محصول -->
     <NuxtLink
-      :to="`/products/${item.slug}`"
+      :to="`/products/${encodeURIComponent(item.slug)}`"
       class="relative aspect-4/5 w-16 h-20 rounded-xl overflow-hidden bg-sand/30 shrink-0 border border-sand/50"
       @click="cartStore.closeCart()"
     >
@@ -48,7 +48,7 @@ const handleRemove = () => {
       <div>
         <div class="flex items-start justify-between gap-2">
           <NuxtLink
-            :to="`/products/${item.slug}`"
+            :to="`/products/${encodeURIComponent(item.slug)}`"
             class="text-xs font-bold text-ink hover:text-rose transition-colors line-clamp-1"
             @click="cartStore.closeCart()"
           >

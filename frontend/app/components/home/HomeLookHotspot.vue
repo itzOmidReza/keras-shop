@@ -53,7 +53,7 @@ const emit = defineEmits<{
       </div>
 
       <NuxtLink
-        :to="`/products/${item.slug}`"
+        :to="`/products/${encodeURIComponent(item.slug)}`"
         class="block text-center py-1.5 rounded-xl bg-ink text-paper hover:bg-rose text-[11px] font-bold transition-colors shadow-2xs"
       >
         <span>مشاهده و خرید محصول</span>

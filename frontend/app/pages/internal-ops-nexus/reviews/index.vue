@@ -7,6 +7,11 @@ definePageMeta({
   middleware: ['ops-guard'],
 })
 
+useSeoMeta({
+  title: 'میز بررسی و مدیریت نظرات | مدیریت کراس',
+  robots: 'noindex, nofollow',
+})
+
 const {
   filteredReviews,
   pendingCount,

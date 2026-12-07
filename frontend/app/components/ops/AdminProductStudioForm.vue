@@ -16,6 +16,7 @@ import {
   Copy,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import { formatToman, toFa } from '~/utils/format'
 import {
   PRESET_COLORS,
@@ -289,8 +290,7 @@ const handleQuickCreate = async () => {
 
     quickModal.value.open = false
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'خطا در ثبت ویژگی جدید'
-    toast.error(message)
+    toast.error(extractApiErrorMessage(err, 'خطا در ثبت ویژگی جدید'))
   } finally {
     quickModal.value.isSubmitting = false
   }
@@ -884,7 +884,7 @@ const autoGenerateSlug = (force = false) => {
               <tbody class="divide-y divide-slate-100">
                 <tr
                   v-for="(variant, vIdx) in productForm.variants"
-                  :key="vIdx"
+                  :key="variant.sku || `${variant.color}-${variant.size}`"
                   class="group hover:bg-slate-50/70 align-top"
                 >
                   <td class="p-2.5 sticky start-0 z-10 bg-white group-hover:bg-slate-50/95">
@@ -1141,7 +1141,7 @@ const autoGenerateSlug = (force = false) => {
         <div v-if="productForm.sizeGuide.length === 0" class="p-6 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
           <p class="text-xs text-slate-500 font-medium">با فعال کردن سایزهای محصول در بخش ۴، ردیف‌های اندازه‌گیری این جدول به طور خودکار فعال می‌شوند.</p>
         </div>
-        <div v-else class="border border-slate-200 rounded-xl overflow-hidden">
+        <div v-else class="border border-slate-200 rounded-xl overflow-x-auto">
           <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold text-[11px]">
               <tr>
@@ -1155,8 +1155,8 @@ const autoGenerateSlug = (force = false) => {
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr
-                v-for="(m, mIdx) in productForm.sizeGuide"
-                :key="mIdx"
+                v-for="m in productForm.sizeGuide"
+                :key="m.size"
                 class="hover:bg-slate-50/50"
               >
                 <td class="p-2.5 font-bold font-mono text-slate-900">

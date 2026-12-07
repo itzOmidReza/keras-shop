@@ -362,7 +362,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
 </script>
 
 <template>
-  <div v-if="product" class="container mx-auto px-4 py-8 lg:py-12 max-w-7xl">
+  <div v-if="product" class="container mx-auto px-4 pt-8 pb-24 md:py-12 max-w-7xl">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
       <!-- ۱. گالری عمودی ادیتوریال -->
       <div class="lg:col-span-7">

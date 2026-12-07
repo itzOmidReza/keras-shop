@@ -172,6 +172,7 @@ const handleSubmitReview = async () => {
                   v-for="star in 5"
                   :key="star"
                   type="button"
+                  :aria-label="`امتیاز ${star} از ۵`"
                   class="p-1 cursor-pointer transition-transform hover:scale-110"
                   @click="newRating = star"
                 >

@@ -217,7 +217,7 @@ onUnmounted(() => {
       </div>
 
       <NuxtLink
-        :to="`/checkout/success?order=${verifyData?.orderNumber}&rrn=${verifyData?.referenceId}`"
+        :to="`/checkout/success?order=${encodeURIComponent(verifyData?.orderNumber || '')}&rrn=${encodeURIComponent(verifyData?.referenceId || '')}`"
         class="inline-flex items-center gap-2 text-xs font-bold text-rose hover:underline"
       >
         <span>انتقال فوری به رسید سفارش</span>

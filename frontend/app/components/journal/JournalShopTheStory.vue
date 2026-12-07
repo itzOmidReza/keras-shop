@@ -9,11 +9,19 @@ defineProps<{
 
 const cartStore = useCartStore()
 const addedIds = ref<(number | string)[]>([])
+const activeTimers = new Set<ReturnType<typeof setTimeout>>()
+
+onUnmounted(() => {
+  for (const t of activeTimers) clearTimeout(t)
+  activeTimers.clear()
+})
 
 const handleAddToCart = (product: LinkedGarment) => {
-  const numericId = typeof product.id === 'number' ? product.id : (parseInt(String(product.id), 10) || 1)
+  const parsedId = typeof product.id === 'number'
+    ? product.id
+    : (/^\d+$/.test(String(product.id)) ? Number(product.id) : product.id)
   cartStore.addItem({
-    productId: numericId,
+    productId: parsedId,
     title: product.title,
     price: product.price,
     image: product.image,
@@ -25,9 +33,11 @@ const handleAddToCart = (product: LinkedGarment) => {
 
   if (!addedIds.value.includes(product.id)) {
     addedIds.value.push(product.id)
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      activeTimers.delete(timer)
       addedIds.value = addedIds.value.filter(id => id !== product.id)
     }, 2500)
+    activeTimers.add(timer)
   }
 }
 </script>
@@ -72,7 +82,7 @@ const handleAddToCart = (product: LinkedGarment) => {
         <div>
           <!-- تصویر کالا -->
           <NuxtLink
-            :to="`/products/${product.slug}`"
+            :to="`/products/${encodeURIComponent(product.slug)}`"
             class="block overflow-hidden rounded-xl aspect-4/5 bg-sand/20 mb-3 relative"
           >
             <img
@@ -91,7 +101,7 @@ const handleAddToCart = (product: LinkedGarment) => {
 
           <!-- اطلاعات محصول -->
           <h4 class="text-sm font-bold text-ink group-hover:text-rose transition-colors line-clamp-1 mb-1">
-            <NuxtLink :to="`/products/${product.slug}`">
+            <NuxtLink :to="`/products/${encodeURIComponent(product.slug)}`">
               {{ product.title }}
             </NuxtLink>
           </h4>
@@ -120,7 +130,7 @@ const handleAddToCart = (product: LinkedGarment) => {
           </button>
 
           <NuxtLink
-            :to="`/products/${product.slug}`"
+            :to="`/products/${encodeURIComponent(product.slug)}`"
             class="p-2 rounded-xl border border-sand text-ink/70 hover:text-ink hover:bg-sand/30 transition-colors"
             title="مشاهده جزئیات محصول"
           >
