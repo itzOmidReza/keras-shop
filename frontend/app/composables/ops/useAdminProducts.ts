@@ -156,6 +156,7 @@ export interface AdminProductForm {
   costPrice: number | null
   basePrice: number | null
   salePrice: number | null
+  hasCustomVariantPricing: boolean
   mainImage: string
   galleryImages: string[]
   galleryImageColors: Record<string, string>
@@ -174,6 +175,19 @@ export interface AdminProductForm {
     sleeve: number
   }[]
   isPublished: boolean
+}
+
+export const isVariantPricingOverridden = (
+  v: Pick<AdminProductVariant, 'costPrice' | 'sellingPrice' | 'discountPrice'>,
+  baseCost: number | null | undefined,
+  baseSell: number | null | undefined,
+  baseDisc: number | null | undefined,
+): boolean => {
+  return (
+    parseOptionalPrice(v.costPrice) !== parseOptionalPrice(baseCost) ||
+    parseOptionalPrice(v.sellingPrice) !== parseOptionalPrice(baseSell) ||
+    parseOptionalPrice(v.discountPrice) !== parseOptionalPrice(baseDisc)
+  )
 }
 
 const pendingProductsFetchMap = new WeakMap<object, Promise<void>>()
@@ -388,6 +402,7 @@ export function useAdminProducts() {
     costPrice: null,
     basePrice: null,
     salePrice: null,
+    hasCustomVariantPricing: false,
     mainImage: '',
     galleryImages: [],
     galleryImageColors: {},
@@ -414,12 +429,46 @@ export function useAdminProducts() {
     if (isHydratingForm) return
     const nextNorm = parseOptionalPrice(newVal)
     const prevNorm = parseOptionalPrice(oldVal)
+    const enforceUniform = !productForm.value.hasCustomVariantPricing
     for (const v of productForm.value.variants) {
       const curr = parseOptionalPrice(v[variantKey])
-      if (curr === prevNorm || (curr === null && variantKey !== 'discountPrice')) {
+      if (enforceUniform || curr === prevNorm || (curr === null && variantKey !== 'discountPrice')) {
         v[variantKey] = nextNorm
       }
     }
+  }
+
+  const resetVariantPricingToBase = (vIdx: number) => {
+    const variant = productForm.value.variants[vIdx]
+    if (!variant) return
+    variant.costPrice = parseOptionalPrice(productForm.value.costPrice)
+    variant.sellingPrice = parseOptionalPrice(productForm.value.basePrice)
+    variant.discountPrice = parseOptionalPrice(productForm.value.salePrice)
+  }
+
+  const applyVariantPricingToColor = (colorName: string, sourceVariant: AdminProductVariant) => {
+    const cost = parseOptionalPrice(sourceVariant.costPrice)
+    const selling = parseOptionalPrice(sourceVariant.sellingPrice)
+    const discount = parseOptionalPrice(sourceVariant.discountPrice)
+    for (const v of productForm.value.variants) {
+      if (v.color === colorName) {
+        v.costPrice = cost
+        v.sellingPrice = selling
+        v.discountPrice = discount
+      }
+    }
+  }
+
+  const resetAllVariantsToBase = () => {
+    const baseCost = parseOptionalPrice(productForm.value.costPrice)
+    const baseSell = parseOptionalPrice(productForm.value.basePrice)
+    const baseDisc = parseOptionalPrice(productForm.value.salePrice)
+    for (const v of productForm.value.variants) {
+      v.costPrice = baseCost
+      v.sellingPrice = baseSell
+      v.discountPrice = baseDisc
+    }
+    productForm.value.hasCustomVariantPricing = false
   }
 
   watch(() => productForm.value.costPrice, (n, o) => cascadeProductPriceToVariants('costPrice', n, o))
@@ -584,6 +633,10 @@ export function useAdminProducts() {
     const resolvedProductCost =
       mappedFormVariants.find((v) => v.costPrice !== null && v.costPrice > 0)?.costPrice ?? null
 
+    const hasCustomPricing = mappedFormVariants.some((v) =>
+      isVariantPricingOverridden(v, resolvedProductCost, resolvedSellingPrice, resolvedDiscountPrice),
+    )
+
     isHydratingForm = true
     productForm.value = {
       id: product.id,
@@ -597,6 +650,7 @@ export function useAdminProducts() {
       costPrice: resolvedProductCost,
       basePrice: resolvedSellingPrice,
       salePrice: resolvedDiscountPrice,
+      hasCustomVariantPricing: hasCustomPricing,
       mainImage: galleryImages[0] || product.images[0]?.url || '',
       galleryImages,
       galleryImageColors,
@@ -658,9 +712,15 @@ export function useAdminProducts() {
     }))
 
     const mappedVariants = f.variants.map((v, i) => {
-      const vCost = parseOptionalPrice(v.costPrice) ?? safeCostPrice
-      const vSelling = parseOptionalPrice(v.sellingPrice) ?? safeSellingPrice
-      const vDiscount = parseOptionalPrice(v.discountPrice)
+      const vCost = f.hasCustomVariantPricing
+        ? (parseOptionalPrice(v.costPrice) ?? safeCostPrice)
+        : safeCostPrice
+      const vSelling = f.hasCustomVariantPricing
+        ? (parseOptionalPrice(v.sellingPrice) ?? safeSellingPrice)
+        : safeSellingPrice
+      const vDiscount = f.hasCustomVariantPricing
+        ? parseOptionalPrice(v.discountPrice)
+        : safeDiscountPrice
       const vHasDiscount = vDiscount !== null && vDiscount < vSelling
       const vEffective = vHasDiscount ? vDiscount! : vSelling
       const safeStock = Math.max(0, Math.round(Number(v.stock) || 0))
@@ -975,6 +1035,9 @@ export function useAdminProducts() {
     deleteProduct,
     toggleProductActive,
     regenerateVariants,
+    resetVariantPricingToBase,
+    applyVariantPricingToColor,
+    resetAllVariantsToBase,
     addColor,
     updateColorHex,
     removeColor,
