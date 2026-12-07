@@ -42,7 +42,7 @@ export function useProducts() {
     error.value = null;
 
     try {
-      const data = await $fetch<ProductDetail>(`/api/products/${slug}`);
+      const data = await $fetch<ProductDetail>(`/api/products/${encodeURIComponent(slug)}`);
       return data;
     } catch (err: unknown) {
       const fetchError = err as { statusCode?: number };
@@ -64,7 +64,7 @@ export function useProducts() {
   ): Promise<ProductReviewsResponse | null> {
     try {
       const data = await $fetch<ProductReviewsResponse>(
-        `/api/products/${slug}/reviews`,
+        `/api/products/${encodeURIComponent(slug)}/reviews`,
       );
       return data;
     } catch (err) {
@@ -79,7 +79,7 @@ export function useProducts() {
   async function getRelatedProducts(slug: string): Promise<ProductListItem[]> {
     try {
       const data = await $fetch<ProductListItem[]>(
-        `/api/products/${slug}/related`,
+        `/api/products/${encodeURIComponent(slug)}/related`,
       );
       return data || [];
     } catch (err) {

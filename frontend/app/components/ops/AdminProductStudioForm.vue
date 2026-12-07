@@ -271,12 +271,22 @@ const handleSaveDraft = async () => {
   }
 }
 
-const autoGenerateSlug = () => {
-  if (productForm.value.title) {
-    productForm.value.slug = productForm.value.title
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '-')
+const sanitizeSlugText = (raw: string): string => {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^\p{L}\p{N}-]+/gu, '')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const autoGenerateSlug = (force = false) => {
+  if (!productForm.value.title) return
+  if (!force && productForm.value.slug.trim()) return
+  const nextSlug = sanitizeSlugText(productForm.value.title)
+  if (nextSlug) {
+    productForm.value.slug = nextSlug
   }
 }
 </script>
@@ -324,7 +334,7 @@ const autoGenerateSlug = () => {
               type="text"
               placeholder="مثال: کت پشمی پاییزه یا پالتو کشمیر لیمیتد"
               class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 bg-slate-50 focus:bg-white outline-hidden focus:border-ink font-medium"
-              @blur="autoGenerateSlug"
+              @blur="autoGenerateSlug()"
             >
           </div>
 
@@ -337,7 +347,7 @@ const autoGenerateSlug = () => {
               <button
                 type="button"
                 class="text-[11px] text-indigo-600 hover:underline cursor-pointer flex items-center gap-1 font-bold"
-                @click="autoGenerateSlug"
+                @click="autoGenerateSlug(true)"
               >
                 <Sparkles class="w-3 h-3" />
                 <span>تولید خودکار</span>

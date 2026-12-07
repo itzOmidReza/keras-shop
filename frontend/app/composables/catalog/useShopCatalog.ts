@@ -158,14 +158,13 @@ export async function useShopCatalog() {
     if (filters.value.priceRange[1] < DEFAULT_MAX_PRICE) nextQuery.max_price = String(filters.value.priceRange[1])
     if (sort.value && sort.value !== 'bestseller') nextQuery.sort = sort.value
 
-    currentPage.value = 1
-
     const currentQuery = route.query
     const isSame =
       Object.keys(nextQuery).length === Object.keys(currentQuery).length &&
       Object.entries(nextQuery).every(([k, v]) => currentQuery[k] === v)
 
     if (!isSame) {
+      currentPage.value = 1
       router.replace({ query: nextQuery })
     }
   }
@@ -191,12 +190,17 @@ export async function useShopCatalog() {
     { deep: true },
   )
 
+  const catalogCacheKey = computed(
+    () => `catalog-products:${JSON.stringify(apiFilters.value)}`,
+  )
+
   const { data: rawProducts, pending } = await useAsyncData(
-    'catalog-products',
+    catalogCacheKey,
     () => getProducts(apiFilters.value),
     {
       watch: [apiFilters],
       dedupe: 'defer',
+      getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
     },
   )
 
