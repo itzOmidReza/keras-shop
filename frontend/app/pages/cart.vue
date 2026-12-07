@@ -12,6 +12,7 @@ import { checkoutContent } from '~/data'
 useSeoMeta({
   title: checkoutContent.cart.seoTitle,
   description: checkoutContent.cart.seoDescription,
+  robots: 'noindex, nofollow',
 })
 
 const cartStore = useCartStore()

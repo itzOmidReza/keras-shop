@@ -11,7 +11,7 @@ defineProps<{
 <template>
   <section v-if="article" class="relative my-6 lg:my-10" data-testid="journal-hero-cover">
     <NuxtLink
-      :to="`/journal/${article.slug}`"
+      :to="`/journal/${encodeURIComponent(article.slug)}`"
       class="group block relative overflow-hidden rounded-3xl bg-ink shadow-xl transition-all duration-500 hover:shadow-2xl"
     >
       <!-- تصویر کاور با گرادیانت ادیتوریال -->

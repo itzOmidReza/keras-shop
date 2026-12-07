@@ -77,7 +77,7 @@ const getCategoryColor = (category: string) => {
         >
           <div>
             <!-- تصویر شاخص مقاله با زوم روان هاور -->
-            <NuxtLink :to="`/journal/${article.slug}`" class="block relative overflow-hidden rounded-2xl aspect-[16/10] bg-sand/30 mb-4">
+            <NuxtLink :to="`/journal/${encodeURIComponent(article.slug)}`" class="block relative overflow-hidden rounded-2xl aspect-[16/10] bg-sand/30 mb-4">
               <img
                 :src="article.coverImage"
                 :alt="article.title"
@@ -112,7 +112,7 @@ const getCategoryColor = (category: string) => {
 
             <!-- عنوان مقاله -->
             <h3 class="text-base sm:text-lg font-bold text-ink group-hover:text-rose transition-colors leading-snug mb-2 text-start">
-              <NuxtLink :to="`/journal/${article.slug}`">
+              <NuxtLink :to="`/journal/${encodeURIComponent(article.slug)}`">
                 {{ article.title }}
               </NuxtLink>
             </h3>
@@ -131,7 +131,7 @@ const getCategoryColor = (category: string) => {
             </span>
 
             <NuxtLink
-              :to="`/journal/${article.slug}`"
+              :to="`/journal/${encodeURIComponent(article.slug)}`"
               class="text-xs font-bold text-ink group-hover:text-rose transition-colors inline-flex items-center gap-1"
             >
               <span>ادامه مطالعه</span>

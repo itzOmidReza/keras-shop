@@ -41,6 +41,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function persistSession(newUser: User | null, newToken: string | null) {
+    const compactUser = newUser
+      ? ({ ...newUser, addresses: undefined } as User)
+      : null
+
     if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
       try {
         if (newToken && newUser) {
@@ -55,11 +59,11 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
 
-    if (newToken && newUser) {
+    if (newToken && compactUser) {
       cookieAuthToken.value = newToken
-      cookieAuthUser.value = newUser
+      cookieAuthUser.value = compactUser
       cookieKerasToken.value = newToken
-      cookieKerasUser.value = newUser
+      cookieKerasUser.value = compactUser
     } else {
       cookieAuthToken.value = null
       cookieAuthUser.value = null
@@ -270,6 +274,15 @@ export const useAuthStore = defineStore('auth', () => {
     return token.value ? { Authorization: `Bearer ${token.value}` } : {}
   }
 
+  function handleAuthFailure(err: unknown): boolean {
+    const status = extractHttpStatus(err)
+    if (status === 401 || status === 403) {
+      clearSessionState()
+      return true
+    }
+    return false
+  }
+
   // ۵. اکشن‌های پروفایل و اطلاعات کاربر
   async function fetchProfile(): Promise<void> {
     if (!token.value) return
@@ -279,10 +292,7 @@ export const useAuthStore = defineStore('auth', () => {
         user.value = profile
       }
     } catch (err: unknown) {
-      const status = extractHttpStatus(err)
-      if (status === 401 || status === 403) {
-        clearSessionState()
-      }
+      handleAuthFailure(err)
     }
   }
 
@@ -298,6 +308,7 @@ export const useAuthStore = defineStore('auth', () => {
       toast.success('اطلاعات حساب کاربری شما با موفقیت به‌روزرسانی شد.')
       return true
     } catch (err: unknown) {
+      handleAuthFailure(err)
       toast.error(extractApiErrorMessage(err, 'خطا در ذخیره‌سازی اطلاعات حساب کاربری.'))
       return false
     } finally {
@@ -314,7 +325,8 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const list = await $fetch<UserAddress[]>('/api/user/addresses', { headers: getAuthHeaders() })
       addresses.value = list || []
-    } catch {
+    } catch (err: unknown) {
+      handleAuthFailure(err)
       addresses.value = []
     }
   }
@@ -336,6 +348,7 @@ export const useAuthStore = defineStore('auth', () => {
       toast.success('نشانی جدید به دفترچه آدرس‌های شما افزوده شد.')
       return true
     } catch (err: unknown) {
+      handleAuthFailure(err)
       toast.error(extractApiErrorMessage(err, 'خطا در افزودن نشانی جدید.'))
       return false
     } finally {
@@ -353,6 +366,7 @@ export const useAuthStore = defineStore('auth', () => {
       toast.info('نشانی با موفقیت حذف شد.')
       return true
     } catch (err: unknown) {
+      handleAuthFailure(err)
       toast.error(extractApiErrorMessage(err, 'خطا در حذف نشانی.'))
       return false
     }
@@ -370,6 +384,7 @@ export const useAuthStore = defineStore('auth', () => {
       })
       toast.success('نشانی پیش‌فرض تحویل سفارش تنظیم شد.')
     } catch (err: unknown) {
+      handleAuthFailure(err)
       addresses.value.forEach((a) => {
         a.isDefault = previousDefaultId ? a.id === previousDefaultId : false
       })
@@ -386,7 +401,8 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const list = await $fetch<UserOrderSummary[]>('/api/user/orders', { headers: getAuthHeaders() })
       orders.value = list || []
-    } catch {
+    } catch (err: unknown) {
+      handleAuthFailure(err)
       orders.value = []
     }
   }

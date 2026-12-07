@@ -8,6 +8,11 @@ const props = defineProps<{
 }>()
 
 const cartStore = useCartStore()
+const settingsStore = useSettingsStore()
+
+const effectiveMaxStock = computed(() =>
+  Math.min(props.item.maxStock, settingsStore.settings.checkoutRules.maxItemQuantityPerCart ?? 5),
+)
 
 const handleIncrement = () => {
   cartStore.updateQuantity(props.item.id, 1)
@@ -26,7 +31,7 @@ const handleRemove = () => {
   <div class="flex items-center gap-3 py-3.5 border-b border-sand/70 last:border-b-0">
     <!-- تصویر شاخص محصول -->
     <NuxtLink
-      :to="`/products/${item.slug}`"
+      :to="`/products/${encodeURIComponent(item.slug)}`"
       class="relative aspect-4/5 w-16 h-20 rounded-xl overflow-hidden bg-sand/30 shrink-0 border border-sand/50"
       @click="cartStore.closeCart()"
     >
@@ -43,7 +48,7 @@ const handleRemove = () => {
       <div>
         <div class="flex items-start justify-between gap-2">
           <NuxtLink
-            :to="`/products/${item.slug}`"
+            :to="`/products/${encodeURIComponent(item.slug)}`"
             class="text-xs font-bold text-ink hover:text-rose transition-colors line-clamp-1"
             @click="cartStore.closeCart()"
           >
@@ -104,7 +109,7 @@ const handleRemove = () => {
           <button
             type="button"
             class="w-7 h-7 flex items-center justify-center text-ink hover:bg-sand/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            :disabled="item.quantity >= item.maxStock"
+            :disabled="item.quantity >= effectiveMaxStock"
             aria-label="افزایش تعداد"
             @click="handleIncrement"
           >

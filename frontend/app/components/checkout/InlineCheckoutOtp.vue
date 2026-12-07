@@ -104,7 +104,7 @@ const handleVerifyOtp = async () => {
   const success = await authStore.verifyOtp(cleanPhone, cleanCode)
   if (success) {
     if (props.fullName && (!authStore.user?.fullName || authStore.user.fullName !== props.fullName)) {
-      authStore.updateProfile({ fullName: props.fullName }).catch(() => {})
+      await authStore.updateProfile({ fullName: props.fullName }).catch(() => {})
     }
     toast.success('شماره همراه شما با موفقیت تایید شد.')
     emit('update:open', false)

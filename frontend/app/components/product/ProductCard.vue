@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<Props>(), {
 const wishlistStore = useWishlistStore()
 const cartStore = useCartStore()
 const isFavorite = computed(() => wishlistStore.isInWishlist(props.product.id))
+const productUrl = computed(() => `/products/${encodeURIComponent(props.product.slug)}`)
 
 const availableSizes = computed(() => {
   if (props.product.sizes && props.product.sizes.length > 0) {
@@ -31,6 +32,7 @@ const availableSizes = computed(() => {
 const colorOptions = computed(() => {
   const map = new Map<string, { name: string; hex: string }>()
   for (const v of props.product.variants || []) {
+    if (v.is_active === false) continue
     if (v.color && !map.has(v.color)) {
       map.set(v.color, { name: v.color, hex: v.color_hex || DEFAULT_SWATCH_HEX })
     }
@@ -45,6 +47,12 @@ const colorOptions = computed(() => {
 
 const activeColorName = ref<string | null>(null)
 watch(
+  [() => props.product.id, () => props.product.slug],
+  () => {
+    activeColorName.value = colorOptions.value[0]?.name ?? null
+  },
+)
+watch(
   colorOptions,
   (opts) => {
     if (!activeColorName.value || !opts.some((c) => c.name === activeColorName.value)) {
@@ -58,28 +66,62 @@ const activeColorObj = computed(() =>
   colorOptions.value.find((c) => c.name === activeColorName.value) || colorOptions.value[0],
 )
 
+const activeColorVariant = computed(() => {
+  const variants = (props.product.variants || []).filter((v) => v.is_active !== false)
+  if (variants.length === 0) return undefined
+  const colorName = activeColorObj.value?.name
+  const colorMatches = colorName ? variants.filter((v) => v.color === colorName) : variants
+  return colorMatches.find((v) => v.stock - v.reserved > 0) ?? colorMatches[0]
+})
+
+const cardDisplayPrice = computed(
+  () => activeColorVariant.value?.price_override ?? props.product.price ?? props.product.base_price,
+)
+
+const cardCompareAtPrice = computed(() => {
+  const v = activeColorVariant.value
+  const prodPrice = props.product.price ?? props.product.base_price
+  if (!v) return props.product.compare_at_price
+  if (v.compare_at_price !== undefined) return v.compare_at_price
+  if (v.price_override === undefined || v.price_override === prodPrice) {
+    return props.product.compare_at_price
+  }
+  return undefined
+})
+
 const quickAddSize = (size: string, event: Event) => {
   event.stopPropagation()
   event.preventDefault()
-  const chosenColor = activeColorObj.value?.name || 'پیش‌فرض'
+  const chosenColor = activeColorObj.value?.name
   const chosenColorHex = activeColorObj.value?.hex
-  const matchingVariant = props.product.variants?.find(
-    (v) => v.size === size && (!activeColorObj.value || v.color === chosenColor),
-  )
+  const activeVariants = (props.product.variants || []).filter((v) => v.is_active !== false)
+  const hasVariants = activeVariants.length > 0
+  const matchingVariant = hasVariants
+    ? activeVariants.find((v) => v.size === size && (!chosenColor || v.color === chosenColor))
+    : undefined
+
+  const maxStock = matchingVariant
+    ? Math.max(0, matchingVariant.stock - matchingVariant.reserved)
+    : (hasVariants ? 0 : 10)
   const price = matchingVariant?.price_override ?? props.product.price ?? props.product.base_price
+  const compareAtPrice = matchingVariant?.compare_at_price !== undefined
+    ? matchingVariant.compare_at_price
+    : (!matchingVariant?.price_override || matchingVariant.price_override === (props.product.price ?? props.product.base_price)
+        ? props.product.compare_at_price
+        : undefined)
 
   cartStore.addItem({
     productId: props.product.id,
     variantId: matchingVariant?.id,
     title: props.product.title,
     price,
-    compareAtPrice: matchingVariant?.compare_at_price ?? props.product.compare_at_price,
+    compareAtPrice,
     size,
-    color: chosenColor,
+    color: chosenColor || 'پیش‌فرض',
     colorHex: chosenColorHex,
     image: primaryImage.value,
     slug: props.product.slug,
-    maxStock: matchingVariant ? Math.max(0, matchingVariant.stock - matchingVariant.reserved) : 10,
+    maxStock,
   }, 1)
 }
 
@@ -147,11 +189,12 @@ const handleImageError = (event: Event | string) => {
   <div class="group relative flex flex-col overflow-hidden" data-testid="product-card">
     <!-- ظرف تصویر با نسبت ۴:۵ -->
     <NuxtLink
-      :to="`/products/${product.slug}`"
+      :to="productUrl"
       class="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-sand/30"
     >
       <!-- تصویر اصلی -->
       <NuxtImg
+        :key="`${product.id}-${primaryImage}`"
         :src="primaryImage"
         :alt="product.title"
         width="400"
@@ -166,6 +209,7 @@ const handleImageError = (event: Event | string) => {
       <!-- تصویر ثانویه برای هاور -->
       <NuxtImg
         v-if="hoverImage !== primaryImage"
+        :key="`${product.id}-hover-${hoverImage}`"
         :src="hoverImage"
         :alt="product.title"
         width="400"
@@ -222,13 +266,14 @@ const handleImageError = (event: Event | string) => {
     <!-- اطلاعات متنی محصول -->
     <div class="mt-3 flex flex-col gap-1 px-1">
       <NuxtLink
-:to="`/products/${product.slug}`"
-        class="text-xs sm:text-sm font-bold text-ink transition-colors hover:text-rose line-clamp-1">
+        :to="productUrl"
+        class="text-xs sm:text-sm font-bold text-ink transition-colors hover:text-rose line-clamp-1"
+      >
         {{ product.title }}
       </NuxtLink>
 
       <div class="flex items-center justify-between pt-1">
-        <PriceTag :price="product.base_price" :compare-at-price="product.compare_at_price" size="sm" />
+        <PriceTag :price="cardDisplayPrice" :compare-at-price="cardCompareAtPrice" size="sm" />
 
         <!-- نقاط تنوع رنگی تعاملی (خارج از NuxtLink) -->
         <div

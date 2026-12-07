@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 import { productContent } from '~/data'
 
 interface Props {
@@ -86,7 +87,7 @@ const handleSubmitReview = async () => {
   try {
     isSubmitting.value = true
     if (currentSlug.value) {
-      await $fetch(`/api/products/${currentSlug.value}/reviews`, {
+      await $fetch(`/api/products/${encodeURIComponent(currentSlug.value)}/reviews`, {
         method: 'POST',
         body: {
           authorName: newAuthor.value.trim() || undefined,
@@ -103,8 +104,7 @@ const handleSubmitReview = async () => {
     newAuthor.value = ''
     isModalOpen.value = false
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'خطا در ثبت دیدگاه'
-    toast.error(msg)
+    toast.error(extractApiErrorMessage(err, 'خطا در ثبت دیدگاه'))
   } finally {
     isSubmitting.value = false
   }
@@ -172,6 +172,7 @@ const handleSubmitReview = async () => {
                   v-for="star in 5"
                   :key="star"
                   type="button"
+                  :aria-label="`امتیاز ${star} از ۵`"
                   class="p-1 cursor-pointer transition-transform hover:scale-110"
                   @click="newRating = star"
                 >
@@ -401,10 +402,10 @@ const handleSubmitReview = async () => {
             </span>
 
             <span
-              v-if="rev.size_purchased"
+              v-if="rev.sizePurchased || rev.size_purchased"
               class="rounded-full bg-sand/50 px-2 py-0.5 text-[10px] font-bold text-muted-foreground"
             >
-              سایز {{ rev.size_purchased }}
+              سایز {{ rev.sizePurchased || rev.size_purchased }}
             </span>
           </div>
 

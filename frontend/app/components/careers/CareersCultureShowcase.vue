@@ -38,7 +38,7 @@ const iconMap = {
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div
           v-for="(pillar, idx) in CULTURE_PILLARS"
-          :key="idx"
+          :key="pillar.title"
           class="rounded-3xl border border-sand bg-white p-8 space-y-3 shadow-2xs hover:shadow-xs transition-shadow"
         >
           <div class="w-10 h-10 rounded-xl bg-sand/40 text-rose flex items-center justify-center font-mono font-bold text-sm">
@@ -68,8 +68,8 @@ const iconMap = {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <div
-            v-for="(perk, idx) in CAREER_PERKS"
-            :key="idx"
+            v-for="perk in CAREER_PERKS"
+            :key="perk.title"
             class="rounded-2xl border border-sand/80 bg-white p-6 space-y-3 shadow-2xs"
           >
             <div class="w-11 h-11 rounded-xl bg-sand/40 text-rose flex items-center justify-center">

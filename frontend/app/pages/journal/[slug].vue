@@ -25,7 +25,7 @@ useHead({
   link: [
     {
       rel: 'canonical',
-      href: () => `${siteConfig.url}/journal/${slug.value}`,
+      href: () => `${siteConfig.url}/journal/${encodeURIComponent(slug.value)}`,
     },
   ],
 })

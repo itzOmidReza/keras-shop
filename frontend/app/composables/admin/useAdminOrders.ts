@@ -418,7 +418,7 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     trackingCode: string,
     carrierName?: string,
   ): Promise<boolean> => {
-    const cleanCode = trackingCode.trim()
+    const cleanCode = toEn(trackingCode).trim()
     if (!cleanCode) {
       toast.error('لطفاً کد رهگیری معتبر وارد نمایید.')
       return false

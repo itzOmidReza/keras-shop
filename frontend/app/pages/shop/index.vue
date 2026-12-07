@@ -160,7 +160,7 @@ const resetPrice = () => {
         <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           <ProductCard
             v-for="(product, idx) in paginatedProducts"
-            :key="product.id"
+            :key="`${product.id}-${product.slug}`"
             :product="product"
             :priority="idx < 4"
           />

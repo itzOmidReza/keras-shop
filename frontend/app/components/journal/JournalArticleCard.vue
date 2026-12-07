@@ -13,7 +13,7 @@ defineProps<{
     class="group flex flex-col h-full bg-white rounded-3xl border border-sand/60 overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300"
     data-testid="journal-article-card"
   >
-    <NuxtLink :to="`/journal/${article.slug}`" class="block overflow-hidden relative aspect-4/5 bg-sand/20">
+    <NuxtLink :to="`/journal/${encodeURIComponent(article.slug)}`" class="block overflow-hidden relative aspect-4/5 bg-sand/20">
       <!-- تصویر عمودی با نسبت ۴:۵ و انیمیشن زوم هاور -->
       <img
         :src="article.coverImage"
@@ -55,7 +55,7 @@ defineProps<{
 
         <!-- عنوان مقاله -->
         <h2 class="text-base sm:text-lg font-bold font-sans text-ink group-hover:text-rose transition-colors line-clamp-2 leading-snug mb-2">
-          <NuxtLink :to="`/journal/${article.slug}`">
+          <NuxtLink :to="`/journal/${encodeURIComponent(article.slug)}`">
             {{ article.title }}
           </NuxtLink>
         </h2>
@@ -69,7 +69,7 @@ defineProps<{
       <!-- لینک اقدام به مطالعه -->
       <div class="pt-4 border-t border-sand/40 flex items-center justify-between">
         <NuxtLink
-          :to="`/journal/${article.slug}`"
+          :to="`/journal/${encodeURIComponent(article.slug)}`"
           class="inline-flex items-center gap-1.5 text-xs font-bold text-ink group-hover:text-rose transition-colors"
         >
           <span>مطالعه روایت</span>

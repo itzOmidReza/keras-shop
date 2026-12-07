@@ -48,7 +48,7 @@ withDefaults(defineProps<Props>(), {
     <div class="grid grid-cols-2 md:grid-cols-4 gap-5">
       <ProductCard
         v-for="item in products"
-        :key="item.id"
+        :key="`${item.id}-${item.slug}`"
         :product="item"
       />
     </div>

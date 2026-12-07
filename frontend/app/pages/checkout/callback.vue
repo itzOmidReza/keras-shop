@@ -11,6 +11,7 @@ import {
   ShoppingBag,
 } from '@lucide/vue'
 import type { PaymentVerifyResponse } from '~/types/domain'
+import { extractApiErrorMessage } from '~/utils/apiError'
 
 useSeoMeta({
   title: 'اعتبارسنجی پرداخت شاپرک | کراس',
@@ -103,9 +104,7 @@ const runVerification = async () => {
     }
   } catch (err: unknown) {
     status.value = 'failed'
-    const errorObj = err as { data?: { message?: string }; message?: string }
-    errorMessage.value =
-      errorObj.data?.message || errorObj.message || 'خطا در برقراری ارتباط با سرور شاپرک.'
+    errorMessage.value = extractApiErrorMessage(err, 'خطا در برقراری ارتباط با سرور شاپرک.')
   }
 }
 
@@ -218,7 +217,7 @@ onUnmounted(() => {
       </div>
 
       <NuxtLink
-        :to="`/checkout/success?order=${verifyData?.orderNumber}&rrn=${verifyData?.referenceId}`"
+        :to="`/checkout/success?order=${encodeURIComponent(verifyData?.orderNumber || '')}&rrn=${encodeURIComponent(verifyData?.referenceId || '')}`"
         class="inline-flex items-center gap-2 text-xs font-bold text-rose hover:underline"
       >
         <span>انتقال فوری به رسید سفارش</span>

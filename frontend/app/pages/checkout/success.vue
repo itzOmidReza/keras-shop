@@ -17,6 +17,7 @@ import { checkoutContent } from '~/data'
 useSeoMeta({
   title: checkoutContent.success.seoTitle,
   description: checkoutContent.success.seoDescription,
+  robots: 'noindex, nofollow',
 })
 
 const route = useRoute()
@@ -30,8 +31,11 @@ const handlePrintReceipt = () => {
   }
 }
 
-onMounted(async () => {
-  order.value = cartStore.getLastOrderReceipt()
+const loadSuccessOrder = async () => {
+  const lastReceipt = cartStore.getLastOrderReceipt()
+  const rawOrder = route.query.order
+  const orderNum = Array.isArray(rawOrder) ? rawOrder[0] : rawOrder
+
   const rawRrn = route.query.rrn
   if (rawRrn && typeof rawRrn === 'string') {
     rrn.value = rawRrn
@@ -39,25 +43,39 @@ onMounted(async () => {
     rrn.value = sessionStorage.getItem('keras_last_payment_rrn')
   }
 
-  // اگر آخرین رسید در استور نبود ولی در کوئری ارسال شد، از API استعلام می‌گیریم
-  if (!order.value && route.query.order) {
-    const rawOrder = route.query.order
-    const orderNum = Array.isArray(rawOrder) ? rawOrder[0] : rawOrder
-    if (orderNum) {
-      try {
-        const authStore = useAuthStore()
-        const fetched = await $fetch<OrderReceipt>(`/api/orders/${encodeURIComponent(orderNum)}`, {
-          headers: authStore.getAuthHeaders(),
-        })
-        if (fetched && fetched.orderNumber) {
-          order.value = fetched
-        }
-      } catch {
-        order.value = null
+  if (orderNum) {
+    if (lastReceipt && lastReceipt.orderNumber === orderNum) {
+      order.value = lastReceipt
+      return
+    }
+    try {
+      const authStore = useAuthStore()
+      const fetched = await $fetch<OrderReceipt>(`/api/orders/${encodeURIComponent(orderNum)}`, {
+        headers: authStore.getAuthHeaders(),
+      })
+      if (fetched && fetched.orderNumber) {
+        order.value = fetched
+        return
       }
+    } catch {
+      order.value = null
+      return
     }
   }
+
+  order.value = lastReceipt
+}
+
+onMounted(() => {
+  void loadSuccessOrder()
 })
+
+watch(
+  () => route.query.order,
+  () => {
+    void loadSuccessOrder()
+  },
+)
 </script>
 
 <template>
@@ -243,7 +261,7 @@ onMounted(async () => {
         </NuxtLink>
 
         <NuxtLink
-          :to="`/tracking?order=${order.orderNumber}`"
+          :to="`/tracking?order=${encodeURIComponent(order.orderNumber)}`"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-sand bg-white hover:bg-sand/30 text-ink font-bold text-xs h-11 px-6 rounded-xl transition-all"
         >
           <span>پیگیری سفارش با کد رهگیری</span>
@@ -290,7 +308,7 @@ onMounted(async () => {
       </div>
 
       <!-- جدول اقلام خریداری شده -->
-      <div class="border border-black rounded-lg overflow-hidden">
+      <div class="border border-black rounded-lg overflow-x-auto">
         <table class="w-full text-xs text-start border-collapse">
           <thead>
             <tr class="bg-slate-100 border-b border-black text-slate-900 font-bold">

@@ -130,7 +130,7 @@ watch(activeCategoryTab, () => {
       >
         <SwiperSlide
           v-for="product in filteredProducts"
-          :key="product.id"
+          :key="`${product.id}-${product.slug}`"
           class="!h-auto"
         >
           <ProductCard :product="product" class="h-full" />

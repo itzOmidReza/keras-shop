@@ -143,8 +143,8 @@ const handleCheckout = () => {
             v-if="cartStore.discountTotal > 0"
             class="flex items-center justify-between text-rose font-medium"
           >
-            <span>سود شما از تخفیف‌ها</span>
-            <span>{{ formatToman(cartStore.discountTotal) }}-</span>
+            <span>سود شما از تخفیف کالاها</span>
+            <span>{{ formatToman(cartStore.discountTotal) }}</span>
           </div>
 
           <div

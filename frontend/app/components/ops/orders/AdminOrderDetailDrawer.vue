@@ -166,6 +166,7 @@ const trackingPortalUrl = computed(() => {
 
             <button
               type="button"
+              aria-label="بستن"
               class="p-1.5 rounded-xl hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
               @click="closeOrderDetail"
             >
@@ -371,6 +372,7 @@ const trackingPortalUrl = computed(() => {
                   <span class="font-mono font-bold text-slate-900 dir-ltr">{{ selectedOrderForDetail.recipientPhone }}</span>
                   <button
                     type="button"
+                    aria-label="کپی شماره تماس"
                     class="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
                     @click="copyText(selectedOrderForDetail.recipientPhone || '', 'شماره تماس')"
                   >
@@ -401,6 +403,7 @@ const trackingPortalUrl = computed(() => {
                   <button
                     v-if="selectedOrderForDetail.postalCode"
                     type="button"
+                    aria-label="کپی کد پستی"
                     class="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
                     @click="copyText(selectedOrderForDetail.postalCode, 'کد پستی')"
                   >
@@ -428,7 +431,7 @@ const trackingPortalUrl = computed(() => {
             <div class="space-y-2.5">
               <div
                 v-for="(item, idx) in selectedOrderForDetail.items"
-                :key="idx"
+                :key="`${item.title}-${item.color || ''}-${item.size}-${idx}`"
                 class="p-3 rounded-xl border border-slate-200 bg-white flex items-center gap-3 shadow-2xs"
               >
                 <img
@@ -461,7 +464,7 @@ const trackingPortalUrl = computed(() => {
             <div class="space-y-2 border-s-2 border-slate-200 ps-4 ms-2">
               <div
                 v-for="(ev, index) in selectedOrderForDetail.timeline"
-                :key="index"
+                :key="`${ev.status}-${ev.timestamp}-${index}`"
                 class="relative text-xs space-y-0.5 pb-2"
               >
                 <span class="absolute -start-[21px] top-1 w-2.5 h-2.5 rounded-full bg-slate-400 ring-2 ring-white" />

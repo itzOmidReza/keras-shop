@@ -1,5 +1,6 @@
 // frontend/app/composables/account/useAccountDashboard.ts
 import { z } from 'zod'
+import { toast } from 'vue-sonner'
 import { iranianMobileRegex, iranianPostalCodeRegex } from '~/utils/validation'
 import type { UserOrderSummary } from '~/types/domain'
 
@@ -59,9 +60,15 @@ export function useAccountDashboard() {
   }, { immediate: true })
 
   const handleSaveProfile = async () => {
+    const cleanName = profileForm.fullName.trim()
+    const cleanEmail = profileForm.email.trim()
+    if (cleanEmail && !z.string().email().safeParse(cleanEmail).success) {
+      toast.error('لطفاً یک نشانی ایمیل معتبر وارد کنید.')
+      return
+    }
     await authStore.updateProfile({
-      fullName: profileForm.fullName,
-      email: profileForm.email,
+      fullName: cleanName,
+      email: cleanEmail || undefined,
     })
   }
 
@@ -155,7 +162,13 @@ export function useAccountDashboard() {
 
   // محاسبه آمار پیشخوان
   const activeOrdersCount = computed(() => {
-    return authStore.orders.filter((o: UserOrderSummary) => o.status === 'processing').length
+    return authStore.orders.filter(
+      (o: UserOrderSummary) =>
+        o.status === 'pending' ||
+        o.status === 'processing' ||
+        o.status === 'shipped' ||
+        o.status === 'handed_over',
+    ).length
   })
   const recentOrder = computed(() => authStore.orders[0] || null)
 

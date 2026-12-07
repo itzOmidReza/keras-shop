@@ -136,7 +136,7 @@ const selectProduct = (product: SearchSuggestionItem) => {
   isOpen.value = false
   emit('select', product)
   emit('close')
-  navigateTo(`/products/${product.slug}`)
+  navigateTo(`/products/${encodeURIComponent(product.slug)}`)
 }
 
 // هایلایت کردن زیررشته مطابق در عنوان

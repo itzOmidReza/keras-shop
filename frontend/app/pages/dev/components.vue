@@ -3,6 +3,19 @@
 import { Sparkles, ShoppingBag, ArrowLeft } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 
+if (!import.meta.dev) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: 'صفحه مورد نظر یافت نشد',
+    fatal: true,
+  })
+}
+
+useSeoMeta({
+  title: 'آزمایشگاه کامپوننت‌ها | کراس',
+  robots: 'noindex, nofollow',
+})
+
 const selectedSize = ref<string | null>('M')
 const { getProducts, getProductBySlug } = useProducts()
 

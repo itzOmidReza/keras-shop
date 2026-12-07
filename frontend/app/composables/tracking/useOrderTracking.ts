@@ -88,14 +88,21 @@ export function useOrderTracking() {
     }
   }
 
-  onMounted(() => {
+  const syncFromRouteQuery = () => {
     const rawParam = route.query.order ?? route.query.q
     const queryParam = Array.isArray(rawParam) ? rawParam[0] : rawParam
-    if (queryParam && typeof queryParam === 'string') {
+    if (queryParam && typeof queryParam === 'string' && queryParam !== searchQuery.value) {
       searchQuery.value = queryParam
       handleSearch(queryParam)
     }
-  })
+  }
+
+  onMounted(syncFromRouteQuery)
+
+  watch(
+    () => [route.query.order, route.query.q],
+    syncFromRouteQuery,
+  )
 
   watch(searchQuery, () => {
     if (errorMessage.value) {
