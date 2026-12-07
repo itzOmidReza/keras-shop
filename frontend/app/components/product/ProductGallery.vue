@@ -103,8 +103,9 @@ const displayBadge = computed(() => {
     >
       <button
         v-for="(img, idx) in images"
-        :key="img.id || idx"
+        :key="img.id || getImageUrl(img) || idx"
         type="button"
+        :aria-label="`نمایش تصویر ${idx + 1} از ${title}`"
         class="relative w-16 h-20 md:w-20 md:h-24 rounded-xl overflow-hidden border-2 transition-all cursor-pointer bg-sand/30 shrink-0"
         :class="activeIndex === idx ? 'border-rose ring-2 ring-rose/20' : 'border-transparent opacity-70 hover:opacity-100'"
         @click="activeIndex = idx"

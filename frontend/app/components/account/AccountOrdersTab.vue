@@ -37,7 +37,7 @@ defineProps<{
             </span>
 
             <NuxtLink
-              :to="`/tracking?order=${order.orderNumber}`"
+              :to="`/tracking?order=${encodeURIComponent(order.orderNumber)}`"
               class="rounded-xl border border-sand px-3 py-1.5 text-xs font-bold text-ink hover:border-rose hover:text-rose transition-colors"
             >
               پیگیری مرسوله

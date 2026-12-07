@@ -73,6 +73,7 @@ const clearSearch = () => {
         <button
           v-if="searchQuery"
           type="button"
+          aria-label="پاک کردن جستجو"
           class="absolute end-3 top-3 text-slate-400 hover:text-slate-600"
           @click="clearSearch"
         >

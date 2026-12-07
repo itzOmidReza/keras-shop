@@ -750,6 +750,7 @@ const handleSubmit = async () => {
             >
               <img
                 :src="prod.images?.[0]?.url || '/placeholder.jpg'"
+                :alt="prod.title"
                 class="w-9 h-11 rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200"
               >
               <div class="min-w-0 flex-1">
@@ -836,7 +837,7 @@ const handleSubmit = async () => {
             <!-- پین‌های هات‌اسپات فعال روی تصویر -->
             <div
               v-for="(it, idx) in linkedItems"
-              :key="idx"
+              :key="it.productId || idx"
               class="absolute z-20 cursor-pointer transition-transform"
               :style="{
                 top: `${it.hotspot_y}%`,
@@ -893,6 +894,7 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     class="p-1 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                    aria-label="بستن انتخاب کالا"
                     @click="cancelPendingHotspot"
                   >
                     <X class="w-4 h-4" />
@@ -927,6 +929,7 @@ const handleSubmit = async () => {
                   >
                     <img
                       :src="prod.images?.[0]?.url || '/placeholder.jpg'"
+                      :alt="prod.title"
                       class="w-8 h-10 rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200"
                     >
                     <div class="min-w-0 flex-1">
@@ -969,7 +972,7 @@ const handleSubmit = async () => {
 
             <div
               v-for="(it, idx) in linkedItems"
-              :key="idx"
+              :key="it.productId || idx"
               class="flex items-center justify-between p-2.5 rounded-xl border text-xs transition-colors"
               :class="[
                 activePinIndex === idx
@@ -984,6 +987,7 @@ const handleSubmit = async () => {
                 </span>
                 <img
                   :src="it.image || '/placeholder.jpg'"
+                  :alt="it.title"
                   class="w-7 h-9 rounded-md object-cover bg-slate-200 shrink-0 border border-slate-200"
                 >
                 <div class="min-w-0">

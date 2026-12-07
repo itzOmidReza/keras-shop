@@ -68,6 +68,7 @@ const handleSubmit = async () => {
           </div>
           <button
             type="button"
+            aria-label="بستن"
             class="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
             @click="isBarcodeModalOpen = false"
           >

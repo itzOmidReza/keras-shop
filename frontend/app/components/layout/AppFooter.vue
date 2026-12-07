@@ -9,13 +9,17 @@ import {
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { brandPerks, footerSections, siteConfig } from '~/data'
-import { toFa, formatToman } from '~/utils/format'
+import { toFa, toEn, formatToman } from '~/utils/format'
 
 const email = ref('')
 const { settings, brandNameFa, freeShippingThreshold, returnPolicyDays } = useSiteSettings()
 
 const handleNewsletter = () => {
-  if (!email.value) return
+  const cleanEmail = toEn(email.value.trim())
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    toast.error('لطفاً یک نشانی ایمیل معتبر وارد کنید.')
+    return
+  }
   toast.success(`عضویت شما در باشگاه مشتریان ${brandNameFa.value || siteConfig.name} با موفقیت ثبت شد.`)
   email.value = ''
 }

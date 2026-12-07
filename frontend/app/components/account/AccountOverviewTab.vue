@@ -143,7 +143,7 @@ const emit = defineEmits<{
           <!-- دو اکشن خرد: پیگیری مرسوله و مشاهده فاکتور -->
           <div class="flex items-center gap-2 shrink-0">
             <NuxtLink
-              :to="`/checkout/success?order=${recentOrder.orderNumber}`"
+              :to="`/checkout/success?order=${encodeURIComponent(recentOrder.orderNumber)}`"
               class="h-9 px-3.5 rounded-xl border border-sand bg-white hover:bg-sand/30 text-ink text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
             >
               <FileText class="w-3.5 h-3.5 text-muted-foreground" />
@@ -151,7 +151,7 @@ const emit = defineEmits<{
             </NuxtLink>
 
             <NuxtLink
-              :to="`/tracking?order=${recentOrder.orderNumber}`"
+              :to="`/tracking?order=${encodeURIComponent(recentOrder.orderNumber)}`"
               class="h-9 px-3.5 rounded-xl bg-ink hover:bg-ink/90 text-paper text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
             >
               <span>پیگیری مرسوله</span>

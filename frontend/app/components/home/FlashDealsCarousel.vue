@@ -192,7 +192,7 @@ const getDiscountPercent = (base: number, compare?: number): number => {
           <div class="group relative flex flex-col h-full rounded-2xl bg-white border border-sand/70 p-3 shadow-2xs hover:shadow-md transition-all duration-300">
             <!-- تصویر کالا و لایه هاور انتخاب سایز -->
             <NuxtLink
-              :to="`/products/${product.slug}`"
+              :to="`/products/${encodeURIComponent(product.slug)}`"
               class="relative aspect-[4/5] w-full rounded-xl overflow-hidden bg-sand/30 block"
             >
               <NuxtImg
@@ -240,7 +240,7 @@ const getDiscountPercent = (base: number, compare?: number): number => {
             <!-- مشخصات متنی و قیمت محصول -->
             <div class="mt-3 flex flex-col flex-1 justify-between gap-1 text-start">
               <NuxtLink
-                :to="`/products/${product.slug}`"
+                :to="`/products/${encodeURIComponent(product.slug)}`"
                 class="text-xs sm:text-sm font-bold text-ink hover:text-rose transition-colors line-clamp-1"
               >
                 {{ product.title }}

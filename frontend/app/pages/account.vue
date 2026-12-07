@@ -14,6 +14,7 @@ definePageMeta({
 useSeoMeta({
   title: 'حساب کاربری | کراس',
   description: 'مدیریت حساب کاربری، سفارش‌ها و نشانی‌های شما در فروشگاه آنلاین پوشاک کراس',
+  robots: 'noindex, nofollow',
 })
 
 const {

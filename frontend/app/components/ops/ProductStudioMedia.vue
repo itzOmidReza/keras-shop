@@ -11,6 +11,7 @@ import {
   ImageIcon,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { extractApiErrorMessage } from '~/utils/apiError'
 
 const props = withDefaults(
   defineProps<{
@@ -125,12 +126,13 @@ const processFiles = async (files: FileList | File[]) => {
         }
       } catch (uploadErr) {
         console.error('Storage upload endpoint returned error:', uploadErr)
-        toast.error(`خطا در آپلود تصویر «${file.name}» روی سرور`)
+        toast.error(extractApiErrorMessage(uploadErr, `خطا در آپلود تصویر «${file.name}» روی سرور`))
       }
     }
 
     if (uploadedUrls.length > 0) {
-      const updated = [...props.galleryImages, ...uploadedUrls]
+      const uniqueNew = uploadedUrls.filter((u) => !props.galleryImages.includes(u))
+      const updated = [...props.galleryImages, ...uniqueNew]
       emit('update:galleryImages', updated)
 
       if (!props.mainImage && updated[0]) {
@@ -176,6 +178,11 @@ const handleAddUrl = () => {
 
   if (!url.startsWith('http://') && !url.startsWith('https://') && !url.startsWith('/')) {
     toast.error('نشانی اینترنتی تصویر باید با / یا http:// یا https:// آغاز شود.')
+    return
+  }
+
+  if (props.galleryImages.includes(url)) {
+    toast.info('این تصویر از قبل در گالری موجود است.')
     return
   }
 
@@ -332,7 +339,7 @@ const handleClearAll = () => {
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <div
           v-for="(img, idx) in galleryImages"
-          :key="idx"
+          :key="img"
           class="relative rounded-2xl border border-slate-200 overflow-hidden group aspect-3/4 bg-slate-100 shadow-2xs transition-all hover:shadow-md"
         >
           <img

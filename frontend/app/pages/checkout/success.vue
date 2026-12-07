@@ -17,6 +17,7 @@ import { checkoutContent } from '~/data'
 useSeoMeta({
   title: checkoutContent.success.seoTitle,
   description: checkoutContent.success.seoDescription,
+  robots: 'noindex, nofollow',
 })
 
 const route = useRoute()
@@ -260,7 +261,7 @@ watch(
         </NuxtLink>
 
         <NuxtLink
-          :to="`/tracking?order=${order.orderNumber}`"
+          :to="`/tracking?order=${encodeURIComponent(order.orderNumber)}`"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-sand bg-white hover:bg-sand/30 text-ink font-bold text-xs h-11 px-6 rounded-xl transition-all"
         >
           <span>پیگیری سفارش با کد رهگیری</span>
@@ -307,7 +308,7 @@ watch(
       </div>
 
       <!-- جدول اقلام خریداری شده -->
-      <div class="border border-black rounded-lg overflow-hidden">
+      <div class="border border-black rounded-lg overflow-x-auto">
         <table class="w-full text-xs text-start border-collapse">
           <thead>
             <tr class="bg-slate-100 border-b border-black text-slate-900 font-bold">

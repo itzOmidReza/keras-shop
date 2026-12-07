@@ -45,7 +45,7 @@ const emit = defineEmits<{
           >
           <div class="space-y-0.5 min-w-0">
             <NuxtLink
-              :to="`/products/${item.slug}`"
+              :to="`/products/${encodeURIComponent(item.slug)}`"
               class="text-xs font-bold text-ink hover:text-rose transition-colors truncate block"
             >
               {{ item.title }}

@@ -126,6 +126,7 @@ const handleResetFilters = () => {
         <button
           v-if="searchQuery"
           type="button"
+          aria-label="پاک کردن جستجو"
           class="absolute end-3 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
           @click="searchQuery = ''"
         >
