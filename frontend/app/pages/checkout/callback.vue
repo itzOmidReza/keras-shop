@@ -11,6 +11,7 @@ import {
   ShoppingBag,
 } from '@lucide/vue'
 import type { PaymentVerifyResponse } from '~/types/domain'
+import { extractApiErrorMessage } from '~/utils/apiError'
 
 useSeoMeta({
   title: 'اعتبارسنجی پرداخت شاپرک | کراس',
@@ -103,9 +104,7 @@ const runVerification = async () => {
     }
   } catch (err: unknown) {
     status.value = 'failed'
-    const errorObj = err as { data?: { message?: string }; message?: string }
-    errorMessage.value =
-      errorObj.data?.message || errorObj.message || 'خطا در برقراری ارتباط با سرور شاپرک.'
+    errorMessage.value = extractApiErrorMessage(err, 'خطا در برقراری ارتباط با سرور شاپرک.')
   }
 }
 

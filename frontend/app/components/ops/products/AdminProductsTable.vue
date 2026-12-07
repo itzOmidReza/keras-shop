@@ -12,6 +12,8 @@ import {
 import { toFa, formatToman } from '~/utils/format'
 import type { ProductDetail } from '~/types/domain'
 
+const taxonomyStore = useTaxonomyStore()
+
 const props = withDefaults(
   defineProps<{
     products: ProductDetail[]
@@ -50,16 +52,21 @@ const getTotalStock = (p: ProductDetail): number => {
 }
 
 const getCategoryLabel = (category: string) => {
+  const matched = taxonomyStore.categories.find((c) => c.slug === category)
+  if (matched) return matched.name
   switch (category) {
     case 'coats-jackets': return 'کت و پالتو'
-    case 'dresses': return 'پیراهن و سرهمی'
-    case 'shirts-blouses': return 'شومیز و بلوز'
-    case 'pants-skirts': return 'شلوار و دامن'
+    case 'shirts-blouses': return 'شومیز و پیراهن'
+    case 'pants':
+    case 'pants-skirts': return 'شلوار و لگ'
+    case 'tops': return 'تاپ و تیشرت'
     case 'knitwear': return 'بافت و پلیور'
-    case 'scarves-shawls': return 'شال و روسری'
-    case 'bags': return 'کیف چرم'
+    case 'scarves':
+    case 'scarves-shawls': return 'اسکارف و شال'
+    case 'hair-accessories': return 'اکسسوری مو'
+    case 'bandanas': return 'دستمال سر'
     case 'accessories': return 'اکسسوری'
-    default: return 'پوشاک زنانه'
+    default: return category || 'پوشاک'
   }
 }
 </script>

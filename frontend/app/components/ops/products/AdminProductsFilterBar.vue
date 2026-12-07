@@ -2,6 +2,11 @@
 <script setup lang="ts">
 import { Search } from '@lucide/vue'
 
+const taxonomyStore = useTaxonomyStore()
+const categoryOptions = computed(() =>
+  taxonomyStore.categories.filter((c) => c.isActive !== false),
+)
+
 defineProps<{
   searchQuery: string
   selectedCategory: string
@@ -35,9 +40,13 @@ const emit = defineEmits<{
         <option value="all">همه دسته‌بندی‌ها</option>
         <option value="apparel">پوشاک اصلی</option>
         <option value="accessories">اکسسوری و کیف</option>
-        <option value="coats-jackets">کت و پالتو</option>
-        <option value="dresses">پیراهن</option>
-        <option value="shirts-blouses">شومیز و بلوز</option>
+        <option
+          v-for="cat in categoryOptions"
+          :key="cat.slug"
+          :value="cat.slug"
+        >
+          {{ cat.name }}
+        </option>
       </select>
     </div>
   </div>

@@ -5,8 +5,6 @@ export const DEFAULT_MIN_PRICE = 300000
 export const DEFAULT_MAX_PRICE = 5500000
 export const ITEMS_PER_PAGE = 12
 
-const VALID_SEASONS: ProductSeason[] = ['fall-1405', 'winter-1405', 'spring-1406', 'summer-1405']
-
 export const SEASON_LABELS: Record<ProductSeason, string> = {
   'fall-1405': 'پاییز ۱۴۰۵',
   'winter-1405': 'زمستان ۱۴۰۵',
@@ -42,16 +40,16 @@ export async function useShopCatalog() {
   const route = useRoute()
   const router = useRouter()
   const { getProducts } = useProducts()
+  const taxonomyStore = useTaxonomyStore()
+  await taxonomyStore.fetchTaxonomy()
 
   const parseFiltersFromQuery = (): FilterState => {
     const q = route.query
     const division = q.division && typeof q.division === 'string' ? (q.division as ProductDivision) : null
     const line = q.line === 'move' || q.line === 'calm' ? q.line : null
     const brand = q.brand && typeof q.brand === 'string' ? q.brand : null
-    const rawSeason = typeof q.season === 'string' ? q.season : null
-    const season = rawSeason && VALID_SEASONS.includes(rawSeason as ProductSeason)
-      ? (rawSeason as ProductSeason)
-      : null
+    const rawSeason = typeof q.season === 'string' && q.season.trim() ? q.season.trim() : null
+    const season = rawSeason ? (rawSeason as ProductSeason) : null
     const categories = q.category
       ? (String(q.category).split(',').filter(Boolean) as ProductCategory[])
       : []
@@ -198,7 +196,6 @@ export async function useShopCatalog() {
     catalogCacheKey,
     () => getProducts(apiFilters.value),
     {
-      watch: [apiFilters],
       dedupe: 'defer',
       getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
     },

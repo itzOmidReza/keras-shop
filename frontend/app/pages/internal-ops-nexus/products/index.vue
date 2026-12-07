@@ -21,6 +21,13 @@ const {
   toggleProductActive,
 } = useAdminProducts()
 
+const taxonomyStore = useTaxonomyStore()
+if (import.meta.client) {
+  onMounted(() => {
+    taxonomyStore.fetchTaxonomy()
+  })
+}
+
 const productToDelete = ref<ProductDetail | null>(null)
 const isConfirmDeleteOpen = ref(false)
 
@@ -29,11 +36,13 @@ const openDeleteConfirm = (product: ProductDetail) => {
   isConfirmDeleteOpen.value = true
 }
 
-const confirmDelete = () => {
+const confirmDelete = async () => {
   if (productToDelete.value) {
-    deleteProduct(productToDelete.value.id)
-    isConfirmDeleteOpen.value = false
-    productToDelete.value = null
+    const deleted = await deleteProduct(productToDelete.value.id)
+    if (deleted) {
+      isConfirmDeleteOpen.value = false
+      productToDelete.value = null
+    }
   }
 }
 </script>

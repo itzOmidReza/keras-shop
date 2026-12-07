@@ -10,7 +10,7 @@ const cartStore = useCartStore()
 
 const slug = computed(() => String(route.params.slug))
 
-const { data: product } = await useAsyncData(
+const { data: product, pending: productPending } = await useAsyncData(
   () => `product-${slug.value}`,
   () => getProductBySlug(slug.value),
   {
@@ -27,6 +27,15 @@ if (!product.value) {
     fatal: true,
   })
 }
+
+watch([productPending, product], ([isPend, prod]) => {
+  if (import.meta.client && !isPend && !prod) {
+    showError({
+      statusCode: 404,
+      statusMessage: 'محصول مورد نظر یافت نشد.',
+    })
+  }
+})
 
 useHead({
   link: [
@@ -108,10 +117,14 @@ const selectedColor = ref<string | null>(null)
 const selectedSize = ref<string | null>(null)
 const wishlistStore = useWishlistStore()
 
+const activeVariants = computed(() =>
+  (product.value?.variants ?? []).filter((v) => v.is_active !== false),
+)
+
 const colorOptions = computed(() => {
   const prod = product.value
   if (!prod) return []
-  const variants = prod.variants ?? []
+  const variants = activeVariants.value
   if (variants.length > 0) {
     const grouped = new Map<string, { name: string; hex: string; stock: number }>()
     for (const v of variants) {
@@ -155,12 +168,23 @@ watch(
 )
 
 watch(
-  selectedColor,
-  (nextColor) => {
-    const variants = product.value?.variants ?? []
-    if (variants.length === 0 || !nextColor) return
-    const colorVariants = variants.filter((v) => v.color === nextColor)
-    if (colorVariants.length === 0) return
+  [selectedColor, () => product.value?.id, () => product.value?.variants],
+  ([nextColor]) => {
+    const variants = activeVariants.value
+    if (variants.length === 0) {
+      const availSizes = product.value?.available_sizes ?? product.value?.sizes ?? []
+      if (!selectedSize.value || !availSizes.includes(selectedSize.value)) {
+        selectedSize.value = product.value?.inStock ? (availSizes[0] ?? null) : null
+      }
+      return
+    }
+    const colorVariants = nextColor
+      ? variants.filter((v) => v.color === nextColor)
+      : variants
+    if (colorVariants.length === 0) {
+      selectedSize.value = null
+      return
+    }
 
     const currentStillValid =
       selectedSize.value &&
@@ -179,7 +203,7 @@ const galleryImages = computed(() => {
   const tagged = prod.product_images ?? []
   if (tagged.length > 0) {
     const colorVariantIds = new Set(
-      (prod.variants ?? [])
+      activeVariants.value
         .filter((v) => v.color === selectedColor.value)
         .map((v) => String(v.id)),
     )
@@ -202,7 +226,7 @@ const galleryImages = computed(() => {
 })
 
 const activeVariant = computed(() => {
-  const variants = product.value?.variants ?? []
+  const variants = activeVariants.value
   if (variants.length === 0) return null
   if (selectedColor.value && selectedSize.value) {
     return (
@@ -230,7 +254,16 @@ const handleToggleWishlist = () => {
 }
 
 const displayPrice = computed(() => activeVariant.value?.price_override ?? product.value?.base_price ?? 0)
-const displayCompareAtPrice = computed(() => activeVariant.value?.compare_at_price ?? product.value?.compare_at_price)
+const displayCompareAtPrice = computed(() => {
+  const v = activeVariant.value
+  const prodBase = product.value?.base_price
+  if (!v) return product.value?.compare_at_price
+  if (v.compare_at_price != null) return v.compare_at_price
+  if (v.price_override == null || v.price_override === prodBase) {
+    return product.value?.compare_at_price
+  }
+  return undefined
+})
 
 const fabricData = computed(() => {
   if (!product.value) return undefined
@@ -252,16 +285,14 @@ const handleAddToCart = () => {
     return
   }
 
-  const variants = product.value.variants ?? []
+  const variants = activeVariants.value
   const hasVariants = variants.length > 0
-  const matchingVariant =
-    (selectedColor.value
-      ? variants.find(
-          (v) => v.color === selectedColor.value && v.size === selectedSize.value && v.stock - v.reserved > 0,
-        ) ?? variants.find((v) => v.color === selectedColor.value && v.size === selectedSize.value)
-      : undefined) ??
-    variants.find((v) => v.size === selectedSize.value && v.stock - v.reserved > 0) ??
-    variants.find((v) => v.size === selectedSize.value)
+  const matchingVariant = hasVariants
+    ? (selectedColor.value
+        ? variants.find((v) => v.color === selectedColor.value && v.size === selectedSize.value)
+        : (variants.find((v) => v.size === selectedSize.value && v.stock - v.reserved > 0) ??
+          variants.find((v) => v.size === selectedSize.value)))
+    : undefined
 
   const availableStock = hasVariants
     ? matchingVariant
@@ -277,6 +308,12 @@ const handleAddToCart = () => {
   }
 
   const chosenColorObj = colorOptions.value.find((c) => c.name === (matchingVariant?.color ?? selectedColor.value))
+  const itemPrice = matchingVariant?.price_override ?? product.value.base_price
+  const itemCompareAt = matchingVariant?.compare_at_price !== undefined
+    ? matchingVariant.compare_at_price
+    : (!matchingVariant?.price_override || matchingVariant.price_override === product.value.base_price
+        ? product.value.compare_at_price
+        : undefined)
 
   cartStore.addItem({
     productId: product.value.id,
@@ -286,8 +323,8 @@ const handleAddToCart = () => {
     size: selectedSize.value,
     color: matchingVariant?.color ?? selectedColor.value ?? undefined,
     colorHex: matchingVariant?.color_hex ?? chosenColorObj?.hex,
-    price: matchingVariant?.price_override ?? product.value.base_price,
-    compareAtPrice: matchingVariant?.compare_at_price ?? product.value.compare_at_price,
+    price: itemPrice,
+    compareAtPrice: itemCompareAt,
     maxStock: availableStock,
     image: galleryImages.value[0]?.url || product.value.images?.[0]?.url || '',
   })
@@ -306,6 +343,19 @@ const openSizeGuide = () => {
 }
 
 const handleSizeSelectedFromGuide = (size: string) => {
+  const variants = activeVariants.value
+  if (variants.length > 0) {
+    const matchInColor = variants.find(
+      (v) =>
+        (!selectedColor.value || v.color === selectedColor.value) &&
+        v.size === size &&
+        v.stock - v.reserved > 0,
+    )
+    if (!matchInColor) {
+      toast.warning(`سایز ${size} در رنگ انتخاب‌شده موجود نیست.`)
+      return
+    }
+  }
   selectedSize.value = size
   toast.success(`سایز ${size} با موفقیت انتخاب شد.`)
 }
@@ -443,6 +493,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
       :price="displayPrice"
       :compare-at-price="displayCompareAtPrice"
       :variants="product.variants"
+      :selected-color="selectedColor"
       :selected-size="selectedSize"
       @update:selected-size="selectedSize = $event"
       @add-to-cart="handleAddToCart"

@@ -25,6 +25,12 @@ const emit = defineEmits<{
 
 const { approveReview, rejectReview, deleteReview } = useAdminReviews()
 
+const confirmAndDeleteReview = (id: string | number) => {
+  if (typeof window === 'undefined' || window.confirm('آیا از حذف دائمی این دیدگاه مطمئن هستید؟')) {
+    deleteReview(id)
+  }
+}
+
 const statusMap = {
   pending: {
     label: 'در انتظار بررسی',
@@ -159,8 +165,8 @@ const fitMap: Record<string, string> = {
                   <span class="font-bold text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded">
                     {{ fitMap[rev.fitFeedback || rev.fit_feedback || ''] || 'استاندارد' }}
                   </span>
-                  <span v-if="rev.size_purchased" class="text-slate-400 ms-1 font-mono">
-                    (سایز {{ rev.size_purchased }})
+                  <span v-if="rev.sizePurchased || rev.size_purchased" class="text-slate-400 ms-1 font-mono">
+                    (سایز {{ rev.sizePurchased || rev.size_purchased }})
                   </span>
                 </div>
 
@@ -250,7 +256,7 @@ const fitMap: Record<string, string> = {
                   title="حذف دیدگاه"
                   data-testid="delete-review-btn"
                   class="p-1.5 rounded-lg text-slate-400 hover:text-rose hover:bg-rose-50 cursor-pointer transition-colors"
-                  @click="deleteReview(rev.id)"
+                  @click="confirmAndDeleteReview(rev.id)"
                 >
                   <Trash2 class="w-4 h-4" />
                 </button>

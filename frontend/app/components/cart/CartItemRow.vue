@@ -8,6 +8,11 @@ const props = defineProps<{
 }>()
 
 const cartStore = useCartStore()
+const settingsStore = useSettingsStore()
+
+const effectiveMaxStock = computed(() =>
+  Math.min(props.item.maxStock, settingsStore.settings.checkoutRules.maxItemQuantityPerCart ?? 5),
+)
 
 const handleIncrement = () => {
   cartStore.updateQuantity(props.item.id, 1)
@@ -104,7 +109,7 @@ const handleRemove = () => {
           <button
             type="button"
             class="w-7 h-7 flex items-center justify-center text-ink hover:bg-sand/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            :disabled="item.quantity >= item.maxStock"
+            :disabled="item.quantity >= effectiveMaxStock"
             aria-label="افزایش تعداد"
             @click="handleIncrement"
           >

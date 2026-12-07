@@ -62,8 +62,12 @@ defineProps<{
 
             <div class="flex-1 min-w-0">
               <h3 class="text-xs sm:text-sm font-bold text-ink truncate">{{ item.title }}</h3>
-              <div class="flex items-center gap-2 text-[11px] text-muted-foreground mt-1">
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground mt-1">
                 <span>سایز: {{ item.size }}</span>
+                <template v-if="item.color">
+                  <span>|</span>
+                  <span>رنگ: {{ item.color }}</span>
+                </template>
                 <span>|</span>
                 <span>تعداد: {{ toFa(item.quantity) }} عدد</span>
               </div>

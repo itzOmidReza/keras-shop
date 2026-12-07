@@ -193,6 +193,11 @@ const handleRemove = (index: number) => {
   const updated = props.galleryImages.filter((_, i) => i !== index)
   emit('update:galleryImages', updated)
 
+  if (removed && props.imageColors[removed]) {
+    const { [removed]: _dropped, ...restColors } = props.imageColors
+    emit('update:imageColors', restColors)
+  }
+
   if (props.mainImage === removed) {
     emit('update:mainImage', updated[0] || '')
   }

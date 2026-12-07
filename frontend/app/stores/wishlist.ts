@@ -53,7 +53,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
   // ۲. گترها (Getters)
   const itemCount = computed(() => (items.value || []).length)
 
-  const isInWishlist = (productId: number): boolean => {
+  const isInWishlist = (productId: number | string): boolean => {
     return items.value.some((item) => item.id === productId)
   }
 
@@ -108,7 +108,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
     return true
   }
 
-  function removeItem(productId: number) {
+  function removeItem(productId: number | string) {
     const target = items.value.find((item) => item.id === productId)
     items.value = items.value.filter((item) => item.id !== productId)
     if (target) {

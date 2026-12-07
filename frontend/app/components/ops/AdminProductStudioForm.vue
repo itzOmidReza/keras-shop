@@ -141,9 +141,30 @@ const anyVariantHasOverride = computed(() =>
 const hasMultipleVariantsForColor = (colorName: string) =>
   productForm.value.variants.filter((v) => v.color === colorName).length > 1
 
+const sanitizeStaleVariantDiscounts = () => {
+  for (const v of productForm.value.variants) {
+    const sell = parseOptionalPrice(v.sellingPrice)
+    const disc = parseOptionalPrice(v.discountPrice)
+    if (disc !== null && sell !== null && disc >= sell) {
+      v.discountPrice = null
+    }
+  }
+}
+
+const handleVariantSellingPriceBlur = (variant: AdminProductVariant) => {
+  sanitizeOptionalPriceField(variant, 'sellingPrice')
+  const sell = parseOptionalPrice(variant.sellingPrice)
+  const disc = parseOptionalPrice(variant.discountPrice)
+  if (sell !== null && disc !== null && disc >= sell) {
+    variant.discountPrice = null
+    toast.info(`تخفیف ثبت‌شده برای ${variant.color} (${variant.size}) بیشتر یا مساوی قیمت فروش جدید بود و پاک شد.`)
+  }
+}
+
 const toggleCustomVariantPricing = () => {
   if (!productForm.value.hasCustomVariantPricing) {
     showResetConfirmBanner.value = false
+    sanitizeStaleVariantDiscounts()
     productForm.value.hasCustomVariantPricing = true
     return
   }
@@ -156,6 +177,7 @@ const toggleCustomVariantPricing = () => {
 
 const enableCustomPricingForVariant = () => {
   showResetConfirmBanner.value = false
+  sanitizeStaleVariantDiscounts()
   productForm.value.hasCustomVariantPricing = true
 }
 
@@ -274,18 +296,32 @@ const handleQuickCreate = async () => {
   }
 }
 
-onMounted(async () => {
+const syncFormForMode = async () => {
   hasAttemptedSubmit.value = false
-  await Promise.all([
-    taxonomyStore.fetchTaxonomy(),
-    fetchProducts(),
-  ])
+  showResetConfirmBanner.value = false
   if (props.mode === 'edit' && props.productId) {
     await loadProductForEdit(props.productId)
   } else {
     initNewProductForm()
   }
+}
+
+onMounted(async () => {
+  await Promise.all([
+    taxonomyStore.fetchTaxonomy(),
+    fetchProducts(),
+  ])
+  await syncFormForMode()
 })
+
+watch(
+  () => [props.mode, props.productId],
+  async ([, nextId], [, prevId]) => {
+    if (nextId !== prevId) {
+      await syncFormForMode()
+    }
+  },
+)
 
 const isSubmitting = ref(false)
 
@@ -904,7 +940,7 @@ const autoGenerateSlug = (force = false) => {
                         placeholder="قیمت فروش"
                         :aria-label="`قیمت فروش ${variant.color} ${variant.size}`"
                         :invalid="hasAttemptedSubmit && Boolean(pricingValidation.variantErrors[vIdx]?.sellingPrice)"
-                        @blur="sanitizeOptionalPriceField(variant, 'sellingPrice')"
+                        @blur="handleVariantSellingPriceBlur(variant)"
                       />
                       <p
                         v-if="hasAttemptedSubmit && pricingValidation.variantErrors[vIdx]?.sellingPrice"

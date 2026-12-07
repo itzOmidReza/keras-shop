@@ -23,6 +23,7 @@ import {
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { toEn } from '~/utils/format'
 import type { ArticleCategory, ArticleSection, LinkedGarment, ProductListItem } from '~/types/domain'
 
 const props = defineProps<{
@@ -38,7 +39,10 @@ const isSidebarCollapsed = useState('ops_sidebar_collapsed', () => false)
 const availableProducts = ref<ProductListItem[]>([])
 
 onMounted(async () => {
-  availableProducts.value = await getProducts()
+  availableProducts.value = await $fetch<ProductListItem[]>('/api/products', {
+    params: { include_inactive: true },
+    headers: authStore.getAuthHeaders(),
+  }).catch(() => getProducts())
 })
 
 // متغیرهای فرم
@@ -198,7 +202,7 @@ onMounted(async () => {
       authorName.value = existing.author.name
       authorRole.value = existing.author.role
       // استخراج عدد دقیقه از رشته مثلاً "۵ دقیقه"
-      const matchMin = existing.readTime.match(/\d+/)
+      const matchMin = toEn(existing.readTime).match(/\d+/)
       readTimeMinutes.value = matchMin ? Number(matchMin[0]) : 5
       coverImage.value = existing.coverImage
       excerpt.value = existing.excerpt

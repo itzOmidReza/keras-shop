@@ -13,11 +13,7 @@ const LEGACY_UNSPLASH_HERO = 'photo-1539109136881-3be0616acf4b'
 const isLegacyText = (val: string | undefined): boolean => {
   if (!val) return true
   return (
-    val.includes('استودیو') ||
     val.includes('آتلیه') ||
-    val.includes('دست‌دوز') ||
-    val.includes('کپسولی') ||
-    val.includes('تیراژ محدود') ||
     val.includes('پاییز ۱۴۰۵ • Fall Drop') ||
     val.includes('ابریشم خالص با الگوهای مدرن')
   )

@@ -30,8 +30,11 @@ const handlePrintReceipt = () => {
   }
 }
 
-onMounted(async () => {
-  order.value = cartStore.getLastOrderReceipt()
+const loadSuccessOrder = async () => {
+  const lastReceipt = cartStore.getLastOrderReceipt()
+  const rawOrder = route.query.order
+  const orderNum = Array.isArray(rawOrder) ? rawOrder[0] : rawOrder
+
   const rawRrn = route.query.rrn
   if (rawRrn && typeof rawRrn === 'string') {
     rrn.value = rawRrn
@@ -39,25 +42,39 @@ onMounted(async () => {
     rrn.value = sessionStorage.getItem('keras_last_payment_rrn')
   }
 
-  // اگر آخرین رسید در استور نبود ولی در کوئری ارسال شد، از API استعلام می‌گیریم
-  if (!order.value && route.query.order) {
-    const rawOrder = route.query.order
-    const orderNum = Array.isArray(rawOrder) ? rawOrder[0] : rawOrder
-    if (orderNum) {
-      try {
-        const authStore = useAuthStore()
-        const fetched = await $fetch<OrderReceipt>(`/api/orders/${encodeURIComponent(orderNum)}`, {
-          headers: authStore.getAuthHeaders(),
-        })
-        if (fetched && fetched.orderNumber) {
-          order.value = fetched
-        }
-      } catch {
-        order.value = null
+  if (orderNum) {
+    if (lastReceipt && lastReceipt.orderNumber === orderNum) {
+      order.value = lastReceipt
+      return
+    }
+    try {
+      const authStore = useAuthStore()
+      const fetched = await $fetch<OrderReceipt>(`/api/orders/${encodeURIComponent(orderNum)}`, {
+        headers: authStore.getAuthHeaders(),
+      })
+      if (fetched && fetched.orderNumber) {
+        order.value = fetched
+        return
       }
+    } catch {
+      order.value = null
+      return
     }
   }
+
+  order.value = lastReceipt
+}
+
+onMounted(() => {
+  void loadSuccessOrder()
 })
+
+watch(
+  () => route.query.order,
+  () => {
+    void loadSuccessOrder()
+  },
+)
 </script>
 
 <template>

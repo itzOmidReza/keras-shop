@@ -43,12 +43,13 @@ export function useAdminArticles() {
   const nuxtApp = useNuxtApp()
   const authStore = useAuthStore()
   const sharedJournalArticles = useJournalArticlesState()
+  const hasFetchedAdminAll = useState<boolean>('admin_articles_fetched_all', () => false)
   const searchQuery = useState<string>('admin_articles_search', () => '')
   const selectedCategory = useState<string>('admin_articles_category', () => 'all')
   const selectedStatus = useState<'all' | 'published' | 'draft'>('admin_articles_status', () => 'all')
 
   const fetchArticles = async (force = false) => {
-    if (sharedJournalArticles.value.length > 0 && !force) return
+    if (hasFetchedAdminAll.value && sharedJournalArticles.value.length > 0 && !force) return
     const existingFetch = pendingArticlesFetchMap.get(nuxtApp)
     if (existingFetch && !force) return existingFetch
 
@@ -60,6 +61,7 @@ export function useAdminArticles() {
         })
         if (Array.isArray(data)) {
           sharedJournalArticles.value = data
+          hasFetchedAdminAll.value = true
         }
       } catch (err) {
         console.error('Failed to fetch admin articles from API:', err)
