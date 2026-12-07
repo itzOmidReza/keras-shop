@@ -147,7 +147,7 @@ export function useAdminOverview() {
     }
 
     const items: {
-      productId: number
+      productId: number | string
       title: string
       color: string
       size: string

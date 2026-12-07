@@ -71,8 +71,8 @@ const cartStore = useCartStore()
         v-if="cartStore.discountTotal > 0"
         class="flex items-center justify-between text-rose font-medium"
       >
-        <span>تخفیف محصولات</span>
-        <span>{{ formatToman(cartStore.discountTotal) }}-</span>
+        <span>سود شما از تخفیف کالاها</span>
+        <span>{{ formatToman(cartStore.discountTotal) }}</span>
       </div>
 
       <div

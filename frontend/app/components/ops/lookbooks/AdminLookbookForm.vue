@@ -87,7 +87,11 @@ watch(searchQuery, (val) => {
 
 onMounted(async () => {
   try {
-    const prods = await getProducts()
+    const authStore = useAuthStore()
+    const prods = await $fetch<Product[]>('/api/products', {
+      params: { include_inactive: true },
+      headers: authStore.getAuthHeaders(),
+    }).catch(() => getProducts())
     if (Array.isArray(prods)) {
       catalogProducts.value = prods
     }
@@ -437,8 +441,8 @@ const handleSubmit = async () => {
 
   const payload = {
     title: title.value.trim(),
-    tagline: tagline.value.trim() || undefined,
-    description: description.value.trim() || undefined,
+    tagline: tagline.value.trim(),
+    description: description.value.trim(),
     cover_image: finalCover,
     discount_percent: Number(discountPercent.value) || 0,
     display_order: Number(displayOrder.value) || 0,

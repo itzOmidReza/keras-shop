@@ -112,7 +112,7 @@ const handleDelete = (id: string) => {
             <td class="py-3 px-4">
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/60">
                 <Percent class="w-3 h-3 text-amber-500" />
-                <span>{{ toFa(look.discount_percent || 10) }}٪ تخفیف</span>
+                <span>{{ toFa(look.discount_percent ?? 10) }}٪ تخفیف</span>
               </span>
             </td>
 

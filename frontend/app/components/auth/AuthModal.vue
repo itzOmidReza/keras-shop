@@ -23,7 +23,9 @@ const {
   handleBackToPhone,
   resetFlow,
 } = useAuthFlow({
-  redirectUrl: '/account',
+  onSuccess: () => {
+    authStore.isAuthModalOpen = false
+  },
   requireTerms: false,
 })
 

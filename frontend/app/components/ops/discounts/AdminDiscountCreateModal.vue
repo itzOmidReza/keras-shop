@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import { Tag, X } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { formatDate } from '~/utils/format'
 
-defineProps<{
+const props = defineProps<{
   open: boolean
 }>()
 
@@ -32,6 +33,20 @@ const createBlankCoupon = () => ({
 
 const newCoupon = ref(createBlankCoupon())
 
+watch(
+  () => props.open,
+  (isOpen, wasOpen) => {
+    if (!isOpen && wasOpen) {
+      newCoupon.value = createBlankCoupon()
+    }
+  },
+)
+
+const formattedExpiresPreview = computed(() => {
+  if (!newCoupon.value.expiresAt) return ''
+  return formatDate(newCoupon.value.expiresAt)
+})
+
 const handleCreate = () => {
   if (!newCoupon.value.code.trim()) {
     toast.error('لطفاً کد کوپن تخفیف را وارد کنید.')
@@ -50,7 +65,6 @@ const handleCreate = () => {
     limit: Number.isFinite(Number(newCoupon.value.limit)) && Number(newCoupon.value.limit) >= 0 ? Number(newCoupon.value.limit) : 0,
     expiresAt: newCoupon.value.expiresAt.trim(),
   })
-  newCoupon.value = createBlankCoupon()
 }
 </script>
 
@@ -140,10 +154,13 @@ const handleCreate = () => {
               <label class="block font-bold text-slate-800">تاریخ انقضا:</label>
               <input
                 v-model="newCoupon.expiresAt"
-                type="text"
-                placeholder="مثال: ۱۴۰۵/۰۹/۳۰"
+                type="date"
+                dir="ltr"
                 class="w-full h-9.5 px-3 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 bg-slate-50 focus:bg-white outline-hidden focus:border-ink"
               >
+              <p v-if="formattedExpiresPreview" class="text-[10px] text-slate-500 font-medium">
+                معادل شمسی: {{ formattedExpiresPreview }}
+              </p>
             </div>
 
             <div class="space-y-1">

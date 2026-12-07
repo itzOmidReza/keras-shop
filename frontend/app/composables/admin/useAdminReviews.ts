@@ -166,9 +166,12 @@ export function useAdminReviews() {
     }
   }
 
-  // اگر هنوز واکشی نشده، واکشی اولیه انجام شود
-  if (!isInitialized.value) {
-    fetchReviews()
+  if (import.meta.client) {
+    onMounted(() => {
+      if (!isInitialized.value && authStore.isAuthenticated) {
+        fetchReviews()
+      }
+    })
   }
 
   return {

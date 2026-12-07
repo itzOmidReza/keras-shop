@@ -103,8 +103,7 @@ watch(() => shipping.value.freeShippingThreshold, (newVal) => {
             </p>
           </div>
           <Switch
-            :checked="shipping.announcementBarVisible"
-            @update:checked="(val: boolean) => shipping.announcementBarVisible = val"
+            v-model="shipping.announcementBarVisible"
           />
         </div>
 
@@ -242,8 +241,7 @@ watch(() => shipping.value.freeShippingThreshold, (newVal) => {
           </div>
         </div>
         <Switch
-          :checked="checkoutRules.holidayModeEnabled"
-          @update:checked="(val: boolean) => checkoutRules.holidayModeEnabled = val"
+          v-model="checkoutRules.holidayModeEnabled"
         />
       </div>
 

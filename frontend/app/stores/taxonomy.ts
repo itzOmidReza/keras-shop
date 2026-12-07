@@ -229,19 +229,36 @@ export const useTaxonomyStore = defineStore('taxonomy', () => {
   const deleteSize = (id: string) => deleteEntity('sizes', id)
 
   // Categories
-  const addCategory = (
+  const addCategory = async (
     name: string,
     slug: string,
     division: 'apparel' | 'accessories',
     iconName?: string,
   ) => {
-    return createEntity<TaxonomyCategory>('categories', {
+    const cleanSlug = slug.trim().toLowerCase().replace(/\s+/g, '-')
+    const created = await createEntity<TaxonomyCategory>('categories', {
       name,
-      slug: slug.trim().toLowerCase().replace(/\s+/g, '-'),
+      slug: cleanSlug,
       division,
       iconName: iconName || 'Shirt',
       isActive: true,
     })
+
+    // همگام‌سازی با جدول catalog categories جهت جلوگیری از NULL شدن category_id هنگام ثبت محصول
+    try {
+      await $fetch('/api/categories', {
+        method: 'POST',
+        headers: authStore.getAuthHeaders(),
+        body: {
+          title: name.trim(),
+          slug: cleanSlug,
+        },
+      })
+    } catch {
+      // اگر دسته‌بندی با این اسلاگ از قبل در جدول کاتالوگ موجود باشد، نادیده می‌گیریم
+    }
+
+    return created
   }
 
   const toggleCategoryActive = (id: string) => {

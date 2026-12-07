@@ -155,7 +155,13 @@ export function useAccountDashboard() {
 
   // محاسبه آمار پیشخوان
   const activeOrdersCount = computed(() => {
-    return authStore.orders.filter((o: UserOrderSummary) => o.status === 'processing').length
+    return authStore.orders.filter(
+      (o: UserOrderSummary) =>
+        o.status === 'pending' ||
+        o.status === 'processing' ||
+        o.status === 'shipped' ||
+        o.status === 'handed_over',
+    ).length
   })
   const recentOrder = computed(() => authStore.orders[0] || null)
 

@@ -41,7 +41,7 @@ export function useShopTheLook() {
   }
 
   if (sharedLookbooks.value.length === 0) {
-    useAsyncData(
+    void useAsyncData(
       'home-style-lookbooks',
       async () => {
         await fetchLookbooks()
@@ -50,6 +50,10 @@ export function useShopTheLook() {
       { dedupe: 'defer' },
     )
   }
+
+  onServerPrefetch(async () => {
+    await fetchLookbooks()
+  })
 
   if (import.meta.client) {
     onMounted(() => {
@@ -84,11 +88,13 @@ export function useShopTheLook() {
     for (const item of look.items) {
       const size = selectedSizes[item.id] || item.sizes[0] || 'Free'
       const bundleDiscountedPrice = Math.round(item.price * factor)
-      const numericId = typeof item.id === 'number' ? item.id : parseInt(String(item.id), 10) || 1
+      const parsedId = typeof item.id === 'number'
+        ? item.id
+        : (/^\d+$/.test(String(item.id)) ? Number(item.id) : item.id)
 
       cartStore.addItem(
         {
-          productId: numericId,
+          productId: parsedId,
           title: item.title,
           slug: item.slug,
           size,
@@ -96,7 +102,6 @@ export function useShopTheLook() {
           compareAtPrice: item.price,
           maxStock: 10,
           image: item.image,
-          color: 'رنگ ست ادیتوریال',
         },
         1,
       )

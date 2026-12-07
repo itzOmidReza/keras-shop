@@ -41,6 +41,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function persistSession(newUser: User | null, newToken: string | null) {
+    const compactUser = newUser
+      ? ({ ...newUser, addresses: undefined } as User)
+      : null
+
     if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
       try {
         if (newToken && newUser) {
@@ -55,11 +59,11 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
 
-    if (newToken && newUser) {
+    if (newToken && compactUser) {
       cookieAuthToken.value = newToken
-      cookieAuthUser.value = newUser
+      cookieAuthUser.value = compactUser
       cookieKerasToken.value = newToken
-      cookieKerasUser.value = newUser
+      cookieKerasUser.value = compactUser
     } else {
       cookieAuthToken.value = null
       cookieAuthUser.value = null

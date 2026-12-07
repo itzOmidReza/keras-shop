@@ -2,17 +2,18 @@
 export type ActivityType = 'yoga' | 'running' | 'gym' | 'daily' | 'pilates';
 
 export interface Variant {
-  id: number;
+  id: number | string;
   sku: string;
   color: string;
   color_hex: string;
-  size: 'XS' | 'S' | 'M' | 'L' | 'XL' | '2XL' | 'Free';
+  size: string;
   price_override?: number; // به تومان
   compare_at_price?: number; // به تومان
   cost_price?: number; // قیمت خرید به تومان
   cost_price_rial?: number; // قیمت خرید به ریال
   stock: number;
   reserved: number;
+  is_active?: boolean;
 }
 
 export interface ProductImage {
@@ -65,13 +66,13 @@ export interface ProductFabric {
 }
 
 export interface Product {
-  id: number;
+  id: number | string;
   slug: string;
   title: string;
   brand?: string;
   division: ProductDivision;
-  category: ProductCategory;
-  season: ProductSeason;
+  category: ProductCategory | (string & {});
+  season: ProductSeason | (string & {});
   price: number;
   base_price: number;
   compare_at_price?: number;
@@ -103,7 +104,7 @@ export interface Product {
 export type ProductListItem = Product;
 
 export interface ProductDetail extends Product {
-  category_info?: { id: number; title: string; slug: string };
+  category_info?: { id: number | string; title: string; slug: string };
   activities?: ActivityType[];
   size_chart?: SizeChart;
   fit_note?: string;
@@ -139,6 +140,7 @@ export interface ProductReview {
   verified_purchase?: boolean;
   fit_feedback?: FitFeedback;
   size_purchased?: string;
+  sizePurchased?: string;
 }
 
 export type Review = ProductReview;
@@ -178,8 +180,8 @@ export interface ProductFilters {
 
 export interface CartItem {
   id: string; // کلید ترکیبی: `${product_id}-${variant_id || size}`
-  productId: number;
-  variantId?: number;
+  productId: number | string;
+  variantId?: number | string;
   title: string;
   slug: string;
   size: string;
@@ -261,7 +263,7 @@ export interface FitRecommendation {
 }
 
 export interface WishlistItem {
-  id: number;
+  id: number | string;
   title: string;
   slug: string;
   price: number;
@@ -269,7 +271,7 @@ export interface WishlistItem {
   primary_image: string;
   division?: ProductDivision;
   category: ProductCategory | string;
-  season?: ProductSeason;
+  season?: ProductSeason | (string & {});
   line?: 'move' | 'calm';
   addedAt: string;
 }
@@ -336,7 +338,7 @@ export interface UserProfileUpdateRequest {
 export interface UserOrderSummary {
   orderNumber: string;
   createdAt: string;
-  status: 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: OrderStatus | 'cancelled';
   statusLabel: string;
   finalTotal: number;
   itemCount: number;

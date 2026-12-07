@@ -108,6 +108,10 @@ export function useAdminDiscounts() {
     }
 
     try {
+      const rawExpires = data.expiresAt?.trim() || ''
+      const normalizedExpires = rawExpires
+        ? (/^\d{4}-\d{2}-\d{2}$/.test(rawExpires) ? `${rawExpires}T23:59:59` : rawExpires)
+        : undefined
       const parsedValue = Number(data.value)
       const created = await $fetch<AdminDiscountCoupon>('/api/coupons', {
         method: 'POST',
@@ -119,7 +123,7 @@ export function useAdminDiscounts() {
           minOrder: parseNonNegativeNumber(data.minOrder, 0),
           maxDiscount: parseNonNegativeNumber(data.maxDiscount, 0),
           limit: parseNonNegativeNumber(data.limit, 0),
-          expiresAt: data.expiresAt?.trim() || undefined,
+          expiresAt: normalizedExpires,
         },
       })
       discountsList.value.unshift(created)

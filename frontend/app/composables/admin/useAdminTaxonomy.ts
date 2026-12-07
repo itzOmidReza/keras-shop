@@ -150,9 +150,10 @@ export function useAdminTaxonomy() {
 
   const handleToggleCategoryActive = async (cat: TaxonomyCategory) => {
     try {
-      await store.toggleCategoryActive(cat.id)
+      const updated = await store.toggleCategoryActive(cat.id)
+      const isNowActive = updated ? updated.isActive : cat.isActive
       toast.info(
-        cat.isActive
+        isNowActive
           ? `دسته‌بندی «${cat.name}» فعال شد.`
           : `دسته‌بندی «${cat.name}» غیرفعال شد.`,
       )
@@ -187,9 +188,10 @@ export function useAdminTaxonomy() {
 
   const handleToggleBrandFeatured = async (brand: TaxonomyBrand) => {
     try {
-      await store.toggleBrandFeatured(brand.id)
+      const updated = await store.toggleBrandFeatured(brand.id)
+      const isNowFeatured = updated ? updated.isFeatured : brand.isFeatured
       toast.info(
-        brand.isFeatured
+        isNowFeatured
           ? `برند «${brand.name}» در نوار شرکا و لوگوها برجسته شد.`
           : `برند «${brand.name}» از حالت برجسته خارج شد.`,
       )
@@ -237,9 +239,10 @@ export function useAdminTaxonomy() {
 
   const handleToggleSeasonActive = async (season: TaxonomySeason) => {
     try {
-      await store.toggleSeasonActive(season.id)
+      const updated = await store.toggleSeasonActive(season.id)
+      const isNowActive = updated ? updated.isActive : season.isActive
       toast.info(
-        season.isActive
+        isNowActive
           ? `دراپ «${season.name}» فعال شد.`
           : `دراپ «${season.name}» آرشیو و غیرفعال شد.`,
       )

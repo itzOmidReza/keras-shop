@@ -1,7 +1,7 @@
 <!-- frontend/app/components/ops/discounts/AdminDiscountsTable.vue -->
 <script setup lang="ts">
 import { CheckCircle2, XCircle, Trash2 } from '@lucide/vue'
-import { toFa, formatToman } from '~/utils/format'
+import { toFa, formatToman, formatDate } from '~/utils/format'
 import type { AdminDiscountCoupon } from '~/composables/ops/useAdminDiscounts'
 
 defineProps<{
@@ -65,7 +65,7 @@ const emit = defineEmits<{
 
             <!-- تاریخ انقضا -->
             <td class="p-3.5 font-mono text-slate-600">
-              {{ coupon.expiresAt }}
+              {{ coupon.expiresAt ? (formatDate(coupon.expiresAt) || coupon.expiresAt) : 'بدون انقضا' }}
             </td>
 
             <!-- مصرف -->

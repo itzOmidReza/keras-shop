@@ -7,6 +7,7 @@ const props = defineProps<{
   price: number
   compareAtPrice?: number
   variants: Variant[]
+  selectedColor?: string | null
   selectedSize?: string | null
   loading?: boolean
 }>()
@@ -16,11 +17,13 @@ const emit = defineEmits<{
   'add-to-cart': []
 }>()
 
-// ۱. فیلتر کردن موجودی و استخراج سایزهای کاملاً یکتا (بدون تکرار)
+// ۱. فیلتر کردن موجودی بر اساس رنگ منتخب و تنوع‌های فعال
 const availableSizes = computed(() => {
   const uniqueSizes = new Set<string>()
 
   for (const v of props.variants) {
+    if (v.is_active === false) continue
+    if (props.selectedColor && v.color !== props.selectedColor) continue
     const hasStock = (v.stock - v.reserved) > 0
     if (hasStock) {
       uniqueSizes.add(v.size)

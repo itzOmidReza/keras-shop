@@ -166,6 +166,7 @@ export function useCheckoutFunnel() {
             '/api/checkout/payment/initiate',
             {
               method: 'POST',
+              headers: authStore.getAuthHeaders(),
               body: {
                 orderNumber: receipt.orderNumber,
                 amount: receipt.finalTotal,

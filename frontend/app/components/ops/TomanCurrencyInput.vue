@@ -34,9 +34,11 @@ const emit = defineEmits<{
 const inputRef = ref<HTMLInputElement | null>(null)
 const isFocused = ref(false)
 
-function formatRawDigits(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return ''
-  const rounded = Math.trunc(value)
+function formatRawDigits(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return ''
+  const num = typeof value === 'number' ? value : Number(toEn(String(value)).replace(/,/g, ''))
+  if (!Number.isFinite(num)) return ''
+  const rounded = Math.trunc(num)
   if (rounded < 0) return ''
   return rounded.toLocaleString('en-US')
 }

@@ -30,11 +30,22 @@ export const formatToman = (toman: number | string | null | undefined, includeUn
   return includeUnit ? `${formatted} تومان` : formatted;
 };
 
+function parseDateSafe(iso: string | Date | null | undefined): Date | null {
+  if (!iso) return null;
+  if (iso instanceof Date) return isNaN(iso.getTime()) ? null : iso;
+  const trimmed = String(iso).trim();
+  const slashMatch = trimmed.match(/^(\d{4})\/(\d{2})\/(\d{2})(?:\s*-\s*(\d{2}):(\d{2}))?$/);
+  const normalized = slashMatch
+    ? `${slashMatch[1]}-${slashMatch[2]}-${slashMatch[3]}${slashMatch[4] ? `T${slashMatch[4]}:${slashMatch[5]}:00` : ''}`
+    : trimmed;
+  const date = new Date(normalized);
+  return isNaN(date.getTime()) ? null : date;
+}
+
 /** تبدیل تاریخ میلادی/ISO به تقویم شمسی */
 export const formatDate = (iso: string | Date | null | undefined): string => {
-  if (!iso) return '';
-  const date = typeof iso === 'string' ? new Date(iso) : iso;
-  if (isNaN(date.getTime())) return '';
+  const date = parseDateSafe(iso);
+  if (!date) return '';
   return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
     dateStyle: 'medium',
   }).format(date);
@@ -42,9 +53,8 @@ export const formatDate = (iso: string | Date | null | undefined): string => {
 
 /** تبدیل تاریخ و زمان میلادی/ISO به تقویم شمسی با ساعت */
 export const formatDateTime = (iso: string | Date | null | undefined): string => {
-  if (!iso) return '';
-  const date = typeof iso === 'string' ? new Date(iso) : iso;
-  if (isNaN(date.getTime())) return '';
+  const date = parseDateSafe(iso);
+  if (!date) return '';
   return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
     dateStyle: 'medium',
     timeStyle: 'short',
