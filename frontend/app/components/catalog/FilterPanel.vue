@@ -15,6 +15,7 @@ const props = withDefaults(
     apparelCount?: number
     accessoriesCount?: number
     categoryCounts?: Record<string, number>
+    availableColors?: { name: string; hex: string }[]
   }>(),
   {
     totalItems: 0,
@@ -23,6 +24,7 @@ const props = withDefaults(
     apparelCount: 0,
     accessoriesCount: 0,
     categoryCounts: () => ({}),
+    availableColors: () => [],
   },
 )
 
@@ -106,6 +108,7 @@ const {
       <!-- ۳. رنگ‌بندی طبیعی -->
       <FilterColorSwatches
         :model-value="draftFilters.colors"
+        :available-colors="props.availableColors"
         @update:model-value="setColors"
       />
 

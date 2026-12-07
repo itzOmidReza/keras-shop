@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import type { ProductListItem } from '~/types/domain'
 import { Heart } from '@lucide/vue'
-import { productLines } from '~/data'
+import { DEFAULT_SWATCH_HEX, productContent, productLines } from '~/data'
+import { toFa } from '~/utils/format'
 
 interface Props {
   product: ProductListItem
@@ -27,26 +28,62 @@ const availableSizes = computed(() => {
   return ['Free']
 })
 
+const colorOptions = computed(() => {
+  const map = new Map<string, { name: string; hex: string }>()
+  for (const v of props.product.variants || []) {
+    if (v.color && !map.has(v.color)) {
+      map.set(v.color, { name: v.color, hex: v.color_hex || DEFAULT_SWATCH_HEX })
+    }
+  }
+  for (const c of props.product.colors || []) {
+    if (c.name && !map.has(c.name)) {
+      map.set(c.name, { name: c.name, hex: c.hex || DEFAULT_SWATCH_HEX })
+    }
+  }
+  return Array.from(map.values())
+})
+
+const activeColorName = ref<string | null>(null)
+watch(
+  colorOptions,
+  (opts) => {
+    if (!activeColorName.value || !opts.some((c) => c.name === activeColorName.value)) {
+      activeColorName.value = opts[0]?.name ?? null
+    }
+  },
+  { immediate: true },
+)
+
+const activeColorObj = computed(() =>
+  colorOptions.value.find((c) => c.name === activeColorName.value) || colorOptions.value[0],
+)
+
 const quickAddSize = (size: string, event: Event) => {
   event.stopPropagation()
   event.preventDefault()
-  const primaryColor = props.product.colors?.[0]?.name || 'پیش‌فرض'
-  const price = props.product.price ?? props.product.base_price
+  const chosenColor = activeColorObj.value?.name || 'پیش‌فرض'
+  const chosenColorHex = activeColorObj.value?.hex
+  const matchingVariant = props.product.variants?.find(
+    (v) => v.size === size && (!activeColorObj.value || v.color === chosenColor),
+  )
+  const price = matchingVariant?.price_override ?? props.product.price ?? props.product.base_price
 
   cartStore.addItem({
     productId: props.product.id,
+    variantId: matchingVariant?.id,
     title: props.product.title,
     price,
-    compareAtPrice: props.product.compare_at_price,
+    compareAtPrice: matchingVariant?.compare_at_price ?? props.product.compare_at_price,
     size,
-    color: primaryColor,
+    color: chosenColor,
+    colorHex: chosenColorHex,
     image: primaryImage.value,
     slug: props.product.slug,
-    maxStock: 10,
+    maxStock: matchingVariant ? Math.max(0, matchingVariant.stock - matchingVariant.reserved) : 10,
   }, 1)
 }
 
-// استخراج تصویر اول و دوم برای هاور موشن مینیمال
+// استخراج تصویر اول و دوم برای هاور موشن مینیمال + تصویر اختصاصی رنگ منتخب
 const getImageUrl = (img: unknown): string => {
   if (!img) return ''
   if (typeof img === 'string') return img
@@ -57,10 +94,22 @@ const getImageUrl = (img: unknown): string => {
 }
 
 const primaryImage = computed(() => {
+  if (activeColorName.value && props.product.product_images?.length) {
+    const colorImg = props.product.product_images.find(
+      (img) => img.color_slug === activeColorName.value && img.url,
+    )
+    if (colorImg?.url) return colorImg.url
+  }
   return getImageUrl(props.product.images?.[0]) || '/placeholder.jpg'
 })
 
 const hoverImage = computed(() => {
+  if (activeColorName.value && props.product.product_images?.length) {
+    const colorImgs = props.product.product_images.filter(
+      (img) => img.color_slug === activeColorName.value && img.url,
+    )
+    if (colorImgs.length > 1 && colorImgs[1]?.url) return colorImgs[1].url
+  }
   return getImageUrl(props.product.images?.[1]) || primaryImage.value
 })
 
@@ -148,7 +197,7 @@ const handleImageError = (event: Event | string) => {
         class="absolute inset-x-2 bottom-2 z-10 translate-y-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 hidden sm:flex flex-col items-center gap-1 p-2 rounded-xl bg-white/95 backdrop-blur-md shadow-xs border border-sand/60"
         @click.stop.prevent
       >
-        <span class="text-[9px] font-bold text-muted-foreground">انتخاب سریع سایز:</span>
+        <span class="text-[9px] font-bold text-muted-foreground">{{ productContent.variants.quickAddSizeLabel }}</span>
         <div class="flex flex-wrap items-center justify-center gap-1">
           <button
             v-for="s in availableSizes"
@@ -174,16 +223,25 @@ const handleImageError = (event: Event | string) => {
       <div class="flex items-center justify-between pt-1">
         <PriceTag :price="product.base_price" :compare-at-price="product.compare_at_price" size="sm" />
 
-        <!-- نقاط تنوع رنگی مینیمال -->
+        <!-- نقاط تنوع رنگی تعاملی (خارج از NuxtLink) -->
         <div
-v-if="product.colors && product.colors.length > 0"
-          class="flex items-center -space-x-1 rtl:space-x-reverse">
-          <span
-v-for="color in product.colors.slice(0, 3)" :key="color.name"
-            class="h-2.5 w-2.5 rounded-full border border-paper shadow-2xs" :style="{ backgroundColor: color.hex }"
-            :title="color.name" />
-          <span v-if="product.colors.length > 3" class="text-[9px] text-muted-foreground ps-1.5">
-            +{{ product.colors.length - 3 }}
+          v-if="colorOptions.length > 0"
+          class="flex items-center gap-1"
+        >
+          <button
+            v-for="color in colorOptions.slice(0, 4)"
+            :key="color.name"
+            type="button"
+            class="h-3.5 w-3.5 rounded-full border border-ink/15 shadow-2xs transition-transform cursor-pointer"
+            :class="activeColorName === color.name ? 'ring-1 ring-ink ring-offset-1 scale-110' : 'hover:scale-110'"
+            :style="{ backgroundColor: color.hex }"
+            :title="color.name"
+            :aria-label="color.name"
+            @mouseenter="activeColorName = color.name"
+            @click="activeColorName = color.name"
+          />
+          <span v-if="colorOptions.length > 4" class="text-[10px] font-mono text-muted-foreground ps-0.5">
+            {{ productContent.variants.moreColorsPrefix }}{{ toFa(colorOptions.length - 4) }}
           </span>
         </div>
       </div>

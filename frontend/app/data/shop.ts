@@ -33,4 +33,8 @@ export const shopContent = {
       'ترکیب فیلترهای اعمال شده نتیجه‌ای در بر نداشت. می‌توانید فیلترها را حذف کرده یا محدوده قیمت را تغییر دهید.',
     resetLabel: 'پاک کردن همه فیلترها',
   },
+  filters: {
+    colorTitle: 'رنگ‌بندی',
+    colorChipPrefix: 'رنگ:',
+  },
 } as const

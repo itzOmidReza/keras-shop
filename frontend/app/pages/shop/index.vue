@@ -40,6 +40,7 @@ const {
   totalItems,
   totalPages,
   paginatedProducts,
+  availableColors,
   activeFilterCount,
   paginationPages,
   changePage,
@@ -118,6 +119,7 @@ const resetPrice = () => {
         <!-- چیپ‌های فیلترهای فعال در بالای گرید با قابلیت حذف مستقل هر معیار -->
         <CatalogActiveFilters
           :filters="filters"
+          :available-colors="availableColors"
           :search-query="typeof route.query.q === 'string' ? route.query.q : null"
           :badge-query="typeof route.query.badge === 'string' ? route.query.badge : null"
           :brand-query="activeBrandQuery"
@@ -179,6 +181,7 @@ const resetPrice = () => {
     <CatalogFilterDrawer
       v-model:open="isFilterDrawerOpen"
       v-model="filters"
+      :available-colors="availableColors"
       :total-items="totalItems"
       :min-price="DEFAULT_MIN_PRICE"
       :max-price="DEFAULT_MAX_PRICE"

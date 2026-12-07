@@ -272,6 +272,23 @@ export async function useShopCatalog() {
     filters.value.brand = null
   }
 
+  const availableColors = computed(() => {
+    const map = new Map<string, { name: string; hex: string }>()
+    for (const p of products.value || []) {
+      for (const v of p.variants || []) {
+        if (v.color && v.color !== 'پیش‌فرض' && !map.has(v.color)) {
+          map.set(v.color, { name: v.color, hex: v.color_hex || '#1C1917' })
+        }
+      }
+      for (const c of p.colors || []) {
+        if (c.name && c.name !== 'پیش‌فرض' && !map.has(c.name)) {
+          map.set(c.name, { name: c.name, hex: c.hex || '#1C1917' })
+        }
+      }
+    }
+    return Array.from(map.values())
+  })
+
   const resetFilters = () => {
     filters.value = {
       division: null,
@@ -302,6 +319,7 @@ export async function useShopCatalog() {
     startIndex,
     endIndex,
     paginatedProducts,
+    availableColors,
     activeFilterCount,
     paginationPages,
     changePage,

@@ -280,7 +280,9 @@ export const useCartStore = defineStore('cart', () => {
     newItem: Omit<CartItem, 'quantity' | 'id'>,
     quantity: number = 1,
   ) {
-    const compositeId = `${newItem.productId}-${newItem.variantId ?? newItem.size}`
+    const fallbackVariantKey = newItem.color ? `${newItem.size}-${newItem.color}` : newItem.size
+    const compositeId = `${newItem.productId}-${newItem.variantId ?? fallbackVariantKey}`
+    const variantSummary = newItem.color ? `سایز ${newItem.size} - ${newItem.color}` : `سایز ${newItem.size}`
     const existingIndex = items.value.findIndex(
       (item) => item.id === compositeId,
     )
@@ -307,7 +309,7 @@ export const useCartStore = defineStore('cart', () => {
       } else {
         existing.quantity += quantity
         toast.success(
-          `تعداد ${newItem.title} (سایز ${newItem.size}) به ${existing.quantity} افزایش یافت.`,
+          `تعداد ${newItem.title} (${variantSummary}) به ${existing.quantity} افزایش یافت.`,
         )
       }
     } else {
@@ -318,7 +320,7 @@ export const useCartStore = defineStore('cart', () => {
         quantity: addQty,
       })
       toast.success(
-        `${newItem.title} (سایز ${newItem.size}) به سبد خرید افزوده شد.`,
+        `${newItem.title} (${variantSummary}) به سبد خرید افزوده شد.`,
       )
     }
 

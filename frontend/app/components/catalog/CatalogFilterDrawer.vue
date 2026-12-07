@@ -14,6 +14,7 @@ defineProps<{
   totalItems: number
   minPrice: number
   maxPrice: number
+  availableColors?: { name: string; hex: string }[]
 }>()
 
 const emit = defineEmits<{
@@ -38,6 +39,7 @@ const emit = defineEmits<{
       <!-- پنل فیلتر همراه با هدر مینیمال، بدنه اسکرول‌پذیر و فوتر استیکی اعمال نتایج -->
       <FilterPanel
         :model-value="modelValue"
+        :available-colors="availableColors"
         :total-items="totalItems"
         :min-price="minPrice"
         :max-price="maxPrice"
