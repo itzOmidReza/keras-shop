@@ -89,6 +89,8 @@ onUnmounted(() => {
                   :alt="siteConfig.logoAlt"
                   width="40"
                   height="40"
+                  loading="lazy"
+                  decoding="async"
                   class="h-full w-full object-contain scale-125 mix-blend-multiply"
                 >
               </span>
@@ -114,7 +116,7 @@ onUnmounted(() => {
 
           <!-- جست‌وجوی زنده محصولات -->
           <div class="relative">
-            <SearchAutocomplete
+            <LazySearchAutocomplete
               placeholder="جست‌وجوی پوشاک و اکسسوری..."
               @close="emit('close')"
               @select="emit('close')"

@@ -11,9 +11,9 @@ const cartStore = useCartStore()
 const slug = computed(() => String(route.params.slug))
 
 const { data: product } = await useAsyncData(
-  `product-${slug.value}`,
+  () => `product-${slug.value}`,
   () => getProductBySlug(slug.value),
-  { watch: [slug] },
+  { watch: [slug], dedupe: 'defer' },
 )
 
 if (!product.value) {
@@ -78,17 +78,17 @@ if (product.value) {
   ])
 }
 
-// واکشی موازی دیدگاه‌ها و محصولات مرتبط
+// واکشی موازی دیدگاه‌ها و محصولات مرتبط با جلوگیری از درخواست تکراری
 const [{ data: reviewsData }, { data: relatedProducts }] = await Promise.all([
   useAsyncData(
-    `product-reviews-${slug.value}`,
+    () => `product-reviews-${slug.value}`,
     () => getProductReviews(slug.value),
-    { watch: [slug] },
+    { watch: [slug], dedupe: 'defer' },
   ),
   useAsyncData(
-    `product-related-${slug.value}`,
+    () => `product-related-${slug.value}`,
     () => getRelatedProducts(slug.value),
-    { watch: [slug] },
+    { watch: [slug], dedupe: 'defer' },
   ),
 ])
 
@@ -282,8 +282,14 @@ const handleAddToCart = () => {
 }
 
 const isSizeGuideOpen = ref(false)
+const hasOpenedSizeGuide = ref(false)
+
+watch(isSizeGuideOpen, (open) => {
+  if (open) hasOpenedSizeGuide.value = true
+})
 
 const openSizeGuide = () => {
+  hasOpenedSizeGuide.value = true
   isSizeGuideOpen.value = true
 }
 
@@ -394,27 +400,30 @@ const handleSizeSelectedFromGuide = (size: string) => {
     </div>
 
     <!-- ۳. مشخصات کلیدی، بافت و راهنمای استایل -->
-    <ProductTabs
+    <LazyProductTabs
       :product="product"
       :title="product.title"
       :description="product.description"
       :fabric="fabricData"
+      hydrate-on-visible
     />
 
     <!-- ۴. محصولات مکمل و تکمیل استایل (هدایت به کشف کالاها قبل از نظرات) -->
-    <RelatedProducts
+    <LazyRelatedProducts
       v-if="relatedProducts && relatedProducts.length > 0"
       :products="relatedProducts"
       title="محصولات مکمل برای استایل چهارفصل"
+      hydrate-on-visible
     />
 
     <!-- ۵. دیدگاه‌ها و ارزیابی کیفی خریداران (در انتهای صفحه قبل از فوتر) -->
-    <ProductReviews
+    <LazyProductReviews
       v-if="reviewsData"
       :reviews="reviewsData.reviews"
       :summary="reviewsData.summary"
       :product-title="product.title"
       :product-slug="product.slug"
+      hydrate-on-visible
     />
 
     <!-- نوار شناور موبایل -->
@@ -429,7 +438,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
 
     <!-- مدال راهنمای سایز و محاسبه‌گر هوشمند فیت -->
     <LazySizeGuideModal
-      v-if="product"
+      v-if="product && hasOpenedSizeGuide"
       v-model:open="isSizeGuideOpen"
       :collection="product.line"
       :current-size="selectedSize"

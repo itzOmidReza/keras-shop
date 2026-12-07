@@ -49,8 +49,11 @@ const seasons = seasonalHeader.items.map((item) => ({
           <NuxtImg
             :src="season.image"
             :alt="season.title"
+            width="400"
+            height="430"
             class="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-108"
             loading="lazy"
+            decoding="async"
           />
 
           <!-- گرادیان عمودی برای تضمین خوانایی متن در حالت RTL -->

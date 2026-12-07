@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay, FreeMode } from 'swiper/modules'
+import 'swiper/css'
 import { homeContent } from '~/data'
 
 const taxonomyStore = useTaxonomyStore()

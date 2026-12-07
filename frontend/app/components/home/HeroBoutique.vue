@@ -113,6 +113,9 @@ const hero = computed(() => {
               <NuxtImg
                 :src="hero.imageUrl"
                 :alt="hero.imageAlt"
+                width="900"
+                height="1313"
+                sizes="(max-width: 640px) 380px, 430px"
                 class="w-full h-full object-cover object-top transition-transform duration-700 hover:scale-[1.03]"
                 loading="eager"
                 fetchpriority="high"

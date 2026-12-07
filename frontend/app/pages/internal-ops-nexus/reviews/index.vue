@@ -80,8 +80,9 @@ const handleRefresh = () => {
       @reply="handleOpenReplyModal"
     />
 
-    <!-- مدال ثبت/ویرایش پاسخ آتلیه -->
-    <AdminReviewReplyModal
+    <!-- مدال ثبت/ویرایش پاسخ ادمین (بارگذاری تنبل) -->
+    <LazyAdminReviewReplyModal
+      v-if="isReplyModalOpen"
       v-model:open="isReplyModalOpen"
       :review="selectedReviewForReply"
     />

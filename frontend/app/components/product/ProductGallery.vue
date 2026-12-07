@@ -112,8 +112,11 @@ const displayBadge = computed(() => {
         <NuxtImg
           :src="failedIndices.has(idx) ? '/placeholder.jpg' : (getImageUrl(img) || '/placeholder.jpg')"
           :alt="img.alt || title"
+          width="80"
+          height="96"
           class="w-full h-full object-cover"
           loading="lazy"
+          decoding="async"
           @error="handleThumbError(idx, $event)"
         />
         <span
@@ -138,7 +141,11 @@ const displayBadge = computed(() => {
         ref="mainImgRef"
         :src="currentImage"
         :alt="title"
+        width="800"
+        height="1000"
         priority
+        :fetchpriority="activeIndex === 0 ? 'high' : undefined"
+        decoding="async"
         class="w-full h-full object-cover object-center transition-all duration-300 relative z-1"
         @load="onMainImageLoad"
         @error="handleMainImageError"

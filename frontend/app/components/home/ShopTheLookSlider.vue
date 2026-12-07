@@ -9,6 +9,7 @@ import {
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay, Pagination } from 'swiper/modules'
 import type { Swiper as SwiperType } from 'swiper/types'
+import 'swiper/css'
 import { homeContent } from '~/data'
 
 const {
@@ -138,8 +139,11 @@ const prevSlide = () => {
                   <NuxtImg
                     :src="look.image"
                     :alt="look.title"
+                    width="700"
+                    height="525"
                     class="w-full h-full object-cover object-top"
                     loading="lazy"
+                    decoding="async"
                   />
                   <!-- گرادیان ملایم برای جلوه ادیتوریال -->
                   <div class="absolute inset-0 bg-gradient-to-t from-ink/30 via-transparent to-transparent pointer-events-none" />

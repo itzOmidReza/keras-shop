@@ -8,6 +8,12 @@ useHead({
       rel: 'canonical',
       href: `${siteConfig.url}/`,
     },
+    {
+      rel: 'preload',
+      as: 'image',
+      href: homeContent.hero.imageUrl,
+      fetchpriority: 'high',
+    },
   ],
 })
 
@@ -22,37 +28,38 @@ useSeoMeta({
 
 const { getProducts } = useProducts()
 
-// دریافت محصولات برگزیده و کاتالوگ با کش SWR از API
+// دریافت محصولات برگزیده و کاتالوگ با کش SWR و جلوگیری از درخواست تکراری
 const { data: featuredProducts } = await useAsyncData(
   'home-featured-products',
   () => getProducts(),
+  { dedupe: 'defer' },
 )
 </script>
 
 <template>
   <div class="space-y-16 lg:space-y-24 pb-16 overflow-hidden">
-    <!-- بخش ۱: هیرو ادیتوریال بوتیک با بج اصالت نسخه محدود پاییز (Hero Boutique) -->
+    <!-- بخش ۱: هیرو بالای چین با اولویت بارگذاری LCP -->
     <HeroBoutique />
 
-    <!-- بخش ۲: کاروسل تک‌ردیفه روان تخفیف‌های شتابان با Swiper.js (Flash Deals Carousel) — ایجاد تنفس بصری بین هیرو و بنتو -->
+    <!-- بخش ۲: کاروسل تخفیف‌های ویژه -->
     <FlashDealsCarousel :products="featuredProducts || []" />
 
-    <!-- بخش ۳: شبکه بنتو دسته‌بندی‌های بصری کالکشن (Visual Bento Category Grid) -->
-    <BentoCategoryGrid />
+    <!-- بخش ۳: شبکه بنتو دسته‌بندی‌های بصری -->
+    <LazyBentoCategoryGrid hydrate-on-visible />
 
-    <!-- بخش ۴: کاروسل اختصاصی اکسسوری و شال پاییزه (Dedicated Accessories Carousel) — جایگاه ارتقایافته در میانه بالا -->
-    <AccessoriesCarousel :products="featuredProducts || []" />
+    <!-- بخش ۴: کاروسل اختصاصی اکسسوری -->
+    <LazyAccessoriesCarousel :products="featuredProducts || []" hydrate-on-visible />
 
-    <!-- بخش ۵: کاروسل ترندهای برتر سال با فیلترهای تب (Trending Products Carousel) -->
-    <TrendingCarousel :products="featuredProducts || []" />
+    <!-- بخش ۵: کاروسل محصولات محبوب -->
+    <LazyTrendingCarousel :products="featuredProducts || []" hydrate-on-visible />
 
-    <!-- بخش ۶: اسلایدر اتوپلی لوک‌های تن مدل با هات‌اسپات‌های تعاملی (Shop-The-Look Slider) -->
-    <ShopTheLookSlider />
+    <!-- بخش ۶: اسلایدر خرید ست کامل -->
+    <LazyShopTheLookSlider hydrate-on-visible />
 
-    <!-- بخش ۷: مارکی پیوسته تایپوگرافی مونوکروم وکتوری برندهای لوکس (Pure Brand Logos Marquee) -->
-    <BrandLogosMarquee />
+    <!-- بخش ۷: نوار برندها و سبک‌های منتخب -->
+    <LazyBrandLogosMarquee hydrate-on-visible />
 
-    <!-- بخش ۸: شبکه ۳ ستونه مجله و ژورنال ادیتوریال مد (Editorial Store Journal Grid) -->
-    <StoreJournalGrid />
+    <!-- بخش ۸: شبکه مقالات مجله استایل -->
+    <LazyStoreJournalGrid hydrate-on-visible />
   </div>
 </template>

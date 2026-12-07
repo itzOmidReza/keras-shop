@@ -41,8 +41,11 @@ const { badge, title, viewAllLabel, featuredCard, smallCards } = homeContent.ben
           <NuxtImg
             :src="featuredCard.image"
             :alt="featuredCard.alt"
+            width="600"
+            height="750"
             class="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
             loading="lazy"
+            decoding="async"
           />
 
           <!-- گرادیان عمودی محافظ خوانایی متن -->
@@ -99,8 +102,11 @@ const { badge, title, viewAllLabel, featuredCard, smallCards } = homeContent.ben
               <NuxtImg
                 :src="card.image"
                 :alt="card.title"
+                width="144"
+                height="144"
                 class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
                 loading="lazy"
+                decoding="async"
               />
             </div>
           </NuxtLink>

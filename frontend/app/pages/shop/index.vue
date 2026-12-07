@@ -50,6 +50,11 @@ const {
   resetFilters,
 } = await useShopCatalog()
 
+const hasOpenedFilterDrawer = ref(false)
+watch(isFilterDrawerOpen, (open) => {
+  if (open) hasOpenedFilterDrawer.value = true
+})
+
 const activeBrandQuery = computed<string | null>(() => {
   return typeof filters.value.brand === 'string' ? filters.value.brand : null
 })
@@ -177,8 +182,9 @@ const resetPrice = () => {
       />
     </main>
 
-    <!-- دراور کشویی فیلترها (مشترک بین دسکتاپ و موبایل) -->
-    <CatalogFilterDrawer
+    <!-- دراور کشویی فیلترها (بارگذاری تنبل هنگام اولین باز شدن) -->
+    <LazyCatalogFilterDrawer
+      v-if="hasOpenedFilterDrawer"
       v-model:open="isFilterDrawerOpen"
       v-model="filters"
       :available-colors="availableColors"

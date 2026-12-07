@@ -31,10 +31,9 @@ export default defineNuxtConfig({
     storesDirs: ['~/stores/**', './app/stores/**'],
   },
 
-  // ۳. استایل و پیکربندی Vite
+  // ۳. استایل و پیکربندی Vite (فقط CSS جهانی؛ استایل Swiper در کامپوننت‌های اسلایدر بارگذاری می‌شود)
   css: [
     '~/assets/css/tailwind.css',
-    'swiper/css/bundle',
   ],
 
   vite: {
@@ -99,31 +98,72 @@ export default defineNuxtConfig({
     },
   },
 
-  // ۷. قوانین رندرینگ و کش صفحات (SWR / CSR)
+  // ۷. فشرده‌سازی دارایی‌های استاتیک توسط Nitro و قوانین کش مسیرها (SWR / CSR)
+  nitro: {
+    compressPublicAssets: {
+      gzip: true,
+      brotli: true,
+    },
+  },
+
   routeRules: {
     '/': { swr: 300 },
+    '/shop': { swr: 300 },
     '/shop/**': { swr: 300 },
     '/products/**': { swr: 300 }, // تغییر از /p/** به مسیر جدید سئو
     '/products': { redirect: { to: '/shop', statusCode: 301 } },
     '/blog': { redirect: { to: '/journal', statusCode: 301 } },
     '/blog/**': { redirect: { to: '/journal', statusCode: 301 } },
 
-    '/cart': { ssr: false, robots: false },
-    '/checkout': { ssr: false, robots: false },
-    '/checkout/**': { ssr: false, robots: false },
-    '/account': { ssr: false, robots: false },
-    '/account/**': { ssr: false, robots: false },
-    '/dev/**': { ssr: false, robots: false },
-    '/internal-ops-nexus/**': { ssr: false, robots: false },
+    // صفحات عمومی با محتوای نسبتاً ایستا
+    '/about': { swr: 3600 },
+    '/faq': { swr: 3600 },
+    '/returns': { swr: 3600 },
+    '/terms': { swr: 3600 },
+    '/privacy': { swr: 3600 },
+    '/size-guide': { swr: 3600 },
+    '/fabric-standards': { swr: 3600 },
+    '/careers': { swr: 1800 },
+    '/journal': { swr: 600 },
+    '/journal/**': { swr: 600 },
+
+    // کش طولانی‌مدت بدون تغییر برای باندل‌ها و فونت‌های میزبانی‌شده
+    '/_nuxt/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
+    '/fonts/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
+    '/images/**': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
+
+    // مسیرهای خصوصی و تراکنشی بدون کش سروری یا مرورگر
+    '/cart': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
+    '/checkout': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
+    '/checkout/**': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
+    '/account': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
+    '/account/**': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
+    '/dev/**': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
+    '/internal-ops-nexus': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
+    '/internal-ops-nexus/**': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
   },
 
-  // ۷. تگ‌های Head سند HTML (فونت، متادیتا و RTL)
+  // ۸. تگ‌های Head سند HTML (پیش‌بارگذاری وزن‌های اصلی فونت، متادیتا و RTL)
   app: {
     head: {
       htmlAttrs: { lang: 'fa', dir: 'rtl' },
       meta: [{ name: 'theme-color', content: '#FBF6F1' }],
       link: [
         { rel: 'icon', href: '/favicon.ico' },
+        {
+          rel: 'preload',
+          as: 'font',
+          type: 'font/woff2',
+          href: '/fonts/Vazirmatn-Regular.woff2',
+          crossorigin: 'anonymous',
+        },
+        {
+          rel: 'preload',
+          as: 'font',
+          type: 'font/woff2',
+          href: '/fonts/Vazirmatn-Bold.woff2',
+          crossorigin: 'anonymous',
+        },
       ],
     },
   },

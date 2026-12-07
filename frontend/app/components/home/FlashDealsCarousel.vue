@@ -11,6 +11,7 @@ import {
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay } from 'swiper/modules'
 import type { Swiper as SwiperType } from 'swiper/types'
+import 'swiper/css'
 import type { ProductListItem } from '~/types/domain'
 import { homeContent } from '~/data'
 
@@ -197,8 +198,11 @@ const getDiscountPercent = (base: number, compare?: number): number => {
               <NuxtImg
                 :src="product.images?.[0]?.url || '/placeholder.jpg'"
                 :alt="product.title"
+                width="360"
+                height="450"
                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
+                decoding="async"
               />
 
               <!-- بج درصد تخفیف -->
