@@ -161,6 +161,7 @@ onUnmounted(() => {
                 :alt="siteConfig.logoAlt"
                 width="48"
                 height="48"
+                decoding="async"
                 class="h-full w-full object-contain scale-125 mix-blend-multiply"
               >
             </span>
@@ -397,7 +398,7 @@ onUnmounted(() => {
     <!-- ۳. کشوی جست‌وجوی زنده -->
     <div v-if="isSearchOpen" class="border-t border-sand/60 bg-paper/95 backdrop-blur-md px-4 py-3 shadow-inner">
       <div class="container mx-auto max-w-2xl">
-        <SearchAutocomplete
+        <LazySearchAutocomplete
           :auto-focus="true"
           :show-close-button="true"
           @close="isSearchOpen = false"

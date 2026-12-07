@@ -2,6 +2,28 @@
 import { siteConfig } from '~/data'
 
 const isMobileNavOpen = ref(false)
+const cartStore = useCartStore()
+const authStore = useAuthStore()
+
+// بارگذاری تنبل دراور سبد خرید و مدال ورود فقط هنگام اولین باز شدن
+const hasOpenedCart = ref(false)
+const hasOpenedAuth = ref(false)
+
+watch(
+  () => cartStore.isOpen,
+  (open) => {
+    if (open) hasOpenedCart.value = true
+  },
+  { immediate: true },
+)
+
+watch(
+  () => authStore.isAuthModalOpen,
+  (open) => {
+    if (open) hasOpenedAuth.value = true
+  },
+  { immediate: true },
+)
 
 useSchemaOrg([
   defineOrganization({
@@ -29,8 +51,13 @@ useSchemaOrg([
 
     <AppFooter class="print:hidden" />
 
-    <MobileNav :is-open="isMobileNavOpen" class="print:hidden" @close="isMobileNavOpen = false" />
-    <LazyCartDrawer class="print:hidden" />
-    <LazyAuthModal class="print:hidden" />
+    <LazyMobileNav
+      v-if="isMobileNavOpen"
+      :is-open="isMobileNavOpen"
+      class="print:hidden"
+      @close="isMobileNavOpen = false"
+    />
+    <LazyCartDrawer v-if="hasOpenedCart" class="print:hidden" />
+    <LazyAuthModal v-if="hasOpenedAuth" class="print:hidden" />
   </div>
 </template>

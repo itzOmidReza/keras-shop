@@ -196,6 +196,7 @@ export async function useShopCatalog() {
     () => getProducts(apiFilters.value),
     {
       watch: [apiFilters],
+      dedupe: 'defer',
     },
   )
 

@@ -81,8 +81,11 @@ const getCategoryColor = (category: string) => {
               <img
                 :src="article.coverImage"
                 :alt="article.title"
+                width="640"
+                height="400"
                 class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 loading="lazy"
+                decoding="async"
               >
 
               <!-- برچسب دسته‌بندی روی تصویر -->

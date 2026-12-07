@@ -154,7 +154,11 @@ const handleImageError = (event: Event | string) => {
       <NuxtImg
         :src="primaryImage"
         :alt="product.title"
+        width="400"
+        height="500"
         :loading="priority ? 'eager' : 'lazy'"
+        :fetchpriority="priority ? 'high' : undefined"
+        decoding="async"
         class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
         @error="handleImageError"
       />
@@ -164,7 +168,10 @@ const handleImageError = (event: Event | string) => {
         v-if="hoverImage !== primaryImage"
         :src="hoverImage"
         :alt="product.title"
+        width="400"
+        height="500"
         loading="lazy"
+        decoding="async"
         class="absolute inset-0 h-full w-full object-cover object-center opacity-0 transition-opacity duration-500 group-hover:opacity-100"
         @error="handleImageError"
       />

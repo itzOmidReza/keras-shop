@@ -41,15 +41,21 @@ export function useShopTheLook() {
   }
 
   if (sharedLookbooks.value.length === 0) {
-    useAsyncData('home-style-lookbooks', async () => {
-      await fetchLookbooks()
-      return sharedLookbooks.value
-    })
+    useAsyncData(
+      'home-style-lookbooks',
+      async () => {
+        await fetchLookbooks()
+        return sharedLookbooks.value
+      },
+      { dedupe: 'defer' },
+    )
   }
 
   if (import.meta.client) {
     onMounted(() => {
-      fetchLookbooks()
+      if (sharedLookbooks.value.length === 0 && !isLoading.value) {
+        fetchLookbooks()
+      }
     })
   }
 

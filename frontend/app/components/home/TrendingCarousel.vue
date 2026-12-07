@@ -8,6 +8,7 @@ import {
 } from '@lucide/vue'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import type { Swiper as SwiperType } from 'swiper/types'
+import 'swiper/css'
 import type { ProductListItem } from '~/types/domain'
 import { homeContent } from '~/data'
 
