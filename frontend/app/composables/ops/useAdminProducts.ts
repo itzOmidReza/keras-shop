@@ -183,6 +183,16 @@ export function useAdminProducts() {
   const nuxtApp = useNuxtApp()
   const authStore = useAuthStore()
 
+  // پاک‌سازی کش کلاینت فروشگاه و صفحه اصلی پس از ایجاد، ویرایش یا حذف محصول در پنل مدیریت
+  const invalidateStorefrontProductCaches = (productSlug?: string) => {
+    clearNuxtData(
+      (key) =>
+        key.startsWith('catalog-products') ||
+        key === 'home-featured-products' ||
+        (Boolean(productSlug) && key.includes(productSlug!)),
+    )
+  }
+
   // لیست مشترک محصولات و متادیتا در سطح نشست Nuxt (بدون نشت بین درخواست‌های SSR)
   const productsList = useState<ProductDetail[]>('admin_products_list', () => [])
   const adminProductMetaBySlug = useState<Record<string, AdminProductMeta>>(
@@ -817,6 +827,7 @@ export function useAdminProducts() {
           })
         }
         toast.success(`محصول «${syncedProduct.title}» با موفقیت به‌روزرسانی شد.`)
+        invalidateStorefrontProductCaches(syncedProduct.slug || targetSlug)
         return syncedProduct
       } catch (err: unknown) {
         toast.error(extractApiErrorMessage(err, 'خطا در به‌روزرسانی محصول یا موجودی انبار.'))
@@ -832,6 +843,7 @@ export function useAdminProducts() {
         body: productPayloadBody,
       })
       productsList.value.unshift(created)
+      invalidateStorefrontProductCaches(created.slug)
       toast.success(`محصول «${created.title}» با موفقیت در کاتالوگ ذخیره شد.`)
       return created
     } catch (err: unknown) {
@@ -850,7 +862,10 @@ export function useAdminProducts() {
       const idx = productsList.value.findIndex((p) => p.id === id)
       if (idx !== -1) {
         const removed = productsList.value.splice(idx, 1)[0]
+        invalidateStorefrontProductCaches(removed?.slug)
         toast.success(`محصول «${removed?.title}» از کاتالوگ حذف گردید.`)
+      } else {
+        invalidateStorefrontProductCaches()
       }
       return true
     } catch (err: unknown) {
@@ -873,6 +888,7 @@ export function useAdminProducts() {
       product.inStock = nextStatus
         ? ((product.variants || []).length > 0 ? product.variants.some((v) => v.stock > 0) : false)
         : false
+      invalidateStorefrontProductCaches(product.slug)
       toast.info(
         nextStatus
           ? `محصول «${product.title}» در فروشگاه فعال شد.`

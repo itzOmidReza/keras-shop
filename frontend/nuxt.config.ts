@@ -107,10 +107,11 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/': { swr: 300 },
-    '/shop': { swr: 300 },
-    '/shop/**': { swr: 300 },
-    '/products/**': { swr: 300 }, // تغییر از /p/** به مسیر جدید سئو
+    // مسیرهای پویا و کاتالوگ فروشگاه بدون کش سروری SWR تا تغییرات پنل ادمین و سورت‌ها فوراً بازتاب یابند
+    '/': { headers: { 'Cache-Control': 'no-cache, must-revalidate' } },
+    '/shop': { headers: { 'Cache-Control': 'no-cache, must-revalidate' } },
+    '/shop/**': { headers: { 'Cache-Control': 'no-cache, must-revalidate' } },
+    '/products/**': { headers: { 'Cache-Control': 'no-cache, must-revalidate' } },
     '/products': { redirect: { to: '/shop', statusCode: 301 } },
     '/blog': { redirect: { to: '/journal', statusCode: 301 } },
     '/blog/**': { redirect: { to: '/journal', statusCode: 301 } },

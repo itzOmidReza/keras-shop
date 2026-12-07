@@ -109,7 +109,7 @@ const scrollPrev = () => {
       >
         <SwiperSlide
           v-for="product in accessoryProducts"
-          :key="product.id"
+          :key="`${product.id}-${product.slug}`"
           class="!h-auto"
         >
           <ProductCard :product="product" class="h-full" />

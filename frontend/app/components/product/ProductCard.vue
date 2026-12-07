@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<Props>(), {
 const wishlistStore = useWishlistStore()
 const cartStore = useCartStore()
 const isFavorite = computed(() => wishlistStore.isInWishlist(props.product.id))
+const productUrl = computed(() => `/products/${encodeURIComponent(props.product.slug)}`)
 
 const availableSizes = computed(() => {
   if (props.product.sizes && props.product.sizes.length > 0) {
@@ -44,6 +45,12 @@ const colorOptions = computed(() => {
 })
 
 const activeColorName = ref<string | null>(null)
+watch(
+  [() => props.product.id, () => props.product.slug],
+  () => {
+    activeColorName.value = colorOptions.value[0]?.name ?? null
+  },
+)
 watch(
   colorOptions,
   (opts) => {
@@ -147,11 +154,12 @@ const handleImageError = (event: Event | string) => {
   <div class="group relative flex flex-col overflow-hidden" data-testid="product-card">
     <!-- ظرف تصویر با نسبت ۴:۵ -->
     <NuxtLink
-      :to="`/products/${product.slug}`"
+      :to="productUrl"
       class="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-sand/30"
     >
       <!-- تصویر اصلی -->
       <NuxtImg
+        :key="`${product.id}-${primaryImage}`"
         :src="primaryImage"
         :alt="product.title"
         width="400"
@@ -166,6 +174,7 @@ const handleImageError = (event: Event | string) => {
       <!-- تصویر ثانویه برای هاور -->
       <NuxtImg
         v-if="hoverImage !== primaryImage"
+        :key="`${product.id}-hover-${hoverImage}`"
         :src="hoverImage"
         :alt="product.title"
         width="400"
@@ -222,13 +231,14 @@ const handleImageError = (event: Event | string) => {
     <!-- اطلاعات متنی محصول -->
     <div class="mt-3 flex flex-col gap-1 px-1">
       <NuxtLink
-:to="`/products/${product.slug}`"
-        class="text-xs sm:text-sm font-bold text-ink transition-colors hover:text-rose line-clamp-1">
+        :to="productUrl"
+        class="text-xs sm:text-sm font-bold text-ink transition-colors hover:text-rose line-clamp-1"
+      >
         {{ product.title }}
       </NuxtLink>
 
       <div class="flex items-center justify-between pt-1">
-        <PriceTag :price="product.base_price" :compare-at-price="product.compare_at_price" size="sm" />
+        <PriceTag :price="product.price ?? product.base_price" :compare-at-price="product.compare_at_price" size="sm" />
 
         <!-- نقاط تنوع رنگی تعاملی (خارج از NuxtLink) -->
         <div

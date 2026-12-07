@@ -13,7 +13,11 @@ const slug = computed(() => String(route.params.slug))
 const { data: product } = await useAsyncData(
   () => `product-${slug.value}`,
   () => getProductBySlug(slug.value),
-  { watch: [slug], dedupe: 'defer' },
+  {
+    watch: [slug],
+    dedupe: 'defer',
+    getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
+  },
 )
 
 if (!product.value) {
@@ -28,7 +32,7 @@ useHead({
   link: [
     {
       rel: 'canonical',
-      href: () => `${siteConfig.url}/products/${slug.value}`,
+      href: () => `${siteConfig.url}/products/${encodeURIComponent(slug.value)}`,
     },
   ],
 })
@@ -83,12 +87,20 @@ const [{ data: reviewsData }, { data: relatedProducts }] = await Promise.all([
   useAsyncData(
     () => `product-reviews-${slug.value}`,
     () => getProductReviews(slug.value),
-    { watch: [slug], dedupe: 'defer' },
+    {
+      watch: [slug],
+      dedupe: 'defer',
+      getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
+    },
   ),
   useAsyncData(
     () => `product-related-${slug.value}`,
     () => getRelatedProducts(slug.value),
-    { watch: [slug], dedupe: 'defer' },
+    {
+      watch: [slug],
+      dedupe: 'defer',
+      getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
+    },
   ),
 ])
 

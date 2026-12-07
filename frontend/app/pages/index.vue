@@ -32,7 +32,10 @@ const { getProducts } = useProducts()
 const { data: featuredProducts } = await useAsyncData(
   'home-featured-products',
   () => getProducts(),
-  { dedupe: 'defer' },
+  {
+    dedupe: 'defer',
+    getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
+  },
 )
 </script>
 
