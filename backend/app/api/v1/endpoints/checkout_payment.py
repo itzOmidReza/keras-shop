@@ -46,10 +46,10 @@ async def initiate_payment(
             status_code=404,
         )
 
-    if order.payment_status == PaymentStatus.PAID:
+    if order.status != OrderStatus.PENDING or order.payment_status != PaymentStatus.PENDING:
         raise DomainException(
-            message="این سفارش قبلاً پرداخت شده است.",
-            code="ORDER_ALREADY_PAID",
+            message="این سفارش در انتظار پرداخت نیست.",
+            code="ORDER_NOT_PENDING",
             status_code=400,
         )
 
@@ -181,4 +181,3 @@ async def verify_payment(
             orderNumber=order_num,
             errorMessage="پرداخت ناموفق بود یا توسط کاربر لغو شد.",
         )
-

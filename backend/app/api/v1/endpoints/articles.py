@@ -5,7 +5,8 @@ from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
-from app.api.deps import require_admin
+from app.api.deps import get_optional_user, require_admin
+from app.models.enums import UserRole
 from app.models.user import User
 from app.models.article import JournalArticle
 from app.models.product import Product
@@ -107,10 +108,19 @@ async def list_articles(
     status_filter: Optional[str] = Query(None, alias="status"),
     q: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     stmt = select(JournalArticle)
 
-    if status_filter is None:
+    is_admin = current_user is not None and current_user.role == UserRole.ADMIN
+    if not is_admin and status_filter not in (None, "published"):
+        raise DomainException(
+            message="دسترسی به مقالات منتشرنشده مجاز نیست.",
+            code="FORBIDDEN",
+            status_code=403,
+        )
+
+    if not is_admin or status_filter is None:
         stmt = stmt.where(JournalArticle.status == "published")
     elif status_filter != "all":
         stmt = stmt.where(JournalArticle.status == status_filter)
@@ -211,8 +221,12 @@ async def create_article(
 async def get_article_by_slug(
     slug: str,
     db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     stmt = select(JournalArticle).where(_article_lookup_filter(slug))
+    if current_user is None or current_user.role != UserRole.ADMIN:
+        stmt = stmt.where(JournalArticle.status == "published")
+
     res = await db.execute(stmt)
     article = res.scalar_one_or_none()
 
@@ -311,4 +325,3 @@ async def delete_article(
         await db.delete(article)
         await db.commit()
     return {"success": True, "message": "مقاله با موفقیت حذف شد."}
-

@@ -291,6 +291,7 @@ class OrderService:
 
         if is_success:
             order.status = OrderStatus.PROCESSING
+            order.payment_status = PaymentStatus.PAID
             order.zarinpal_ref_id = verified_ref
             if tx:
                 tx.status = PaymentStatus.PAID
@@ -323,6 +324,7 @@ class OrderService:
         raw_res: Optional[str] = None,
     ):
         order.status = OrderStatus.CANCELLED
+        order.payment_status = PaymentStatus.FAILED
         for item in order.items:
             stmt_v = (
                 select(ProductVariant)
@@ -333,9 +335,16 @@ class OrderService:
             if variant:
                 variant.stock += item.quantity
 
-        if transaction:
-            transaction.status = PaymentStatus.FAILED
-            transaction.raw_response = raw_res
+        stmt_transactions = select(PaymentTransaction).where(
+            PaymentTransaction.order_id == order.id,
+            PaymentTransaction.status == PaymentStatus.PENDING,
+        ).with_for_update()
+        transactions = (await db.execute(stmt_transactions)).scalars().all()
+        if transaction and transaction not in transactions:
+            transactions.append(transaction)
+        for pending_transaction in transactions:
+            pending_transaction.status = PaymentStatus.FAILED
+            pending_transaction.raw_response = raw_res
 
         await db.commit()
 
@@ -371,6 +380,14 @@ class OrderService:
                     variant.stock += item.quantity
 
             order.status = OrderStatus.CANCELLED
+            order.payment_status = PaymentStatus.FAILED
+            stmt_transactions = select(PaymentTransaction).where(
+                PaymentTransaction.order_id == order.id,
+                PaymentTransaction.status == PaymentStatus.PENDING,
+            ).with_for_update()
+            transactions = (await db.execute(stmt_transactions)).scalars().all()
+            for transaction in transactions:
+                transaction.status = PaymentStatus.FAILED
             cancelled_count += 1
 
         if cancelled_count > 0:
