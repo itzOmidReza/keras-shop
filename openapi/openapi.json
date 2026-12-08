@@ -13539,11 +13539,17 @@
             "title": "Resnum"
           },
           "State": {
-            "type": "string",
-            "title": "State",
-            "default": "OK"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
           },
-          "status": {
+          "Status": {
             "anyOf": [
               {
                 "type": "string"
@@ -13561,7 +13567,14 @@
       "PaymentVerifyRequest": {
         "properties": {
           "paymentToken": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Paymenttoken"
           },
           "cardNumber": {
@@ -13586,12 +13599,53 @@
             ],
             "title": "Action",
             "default": "success"
+          },
+          "refNum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refnum"
+          },
+          "resNum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resnum"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           }
         },
         "type": "object",
-        "required": [
-          "paymentToken"
-        ],
         "title": "PaymentVerifyRequest"
       },
       "PhoneAuthRequest": {

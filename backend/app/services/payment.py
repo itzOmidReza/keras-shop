@@ -30,6 +30,7 @@ class SEPPaymentService:
 
     TOKEN_URL = "https://sep.shaparak.ir/OnlinePG/OnlinePG"
     VERIFY_URL = "https://sep.shaparak.ir/verifyTxnRandomSessionkey/ipg/VerifyTransaction"
+    REVERSE_URL = "https://sep.shaparak.ir/verifyTxnRandomSessionkey/ipg/ReverseTransaction"
     GET_PAYMENT_URL = "https://sep.shaparak.ir/OnlinePG/SendToken"
 
     def __init__(self):
@@ -239,6 +240,36 @@ class SEPPaymentService:
         except Exception as exc:
             logger.critical(f"❌ SEP Verification Exception: {exc}")
             return False, ref_num, {"error": str(exc)}
+
+    async def reverse_payment(
+        self,
+        ref_num: str,
+    ) -> Tuple[bool, Dict[str, Any]]:
+        """
+        Reverses a verified SEP transaction if local DB commit/fulfillment fails.
+        Returns: (is_reversed, raw_response)
+        """
+        if self._is_mock_enabled():
+            return True, {"mock": True, "ResultCode": 0}
+
+        if not self.terminal_id:
+            return False, {"error": "PAYMENT_NOT_CONFIGURED"}
+
+        payload = {
+            "RefNum": ref_num,
+            "TerminalNumber": int(self.terminal_id) if self.terminal_id.isdigit() else self.terminal_id,
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=25.0) as client:
+                response = await client.post(self.REVERSE_URL, json=payload)
+                data = response.json()
+                result_code = data.get("ResultCode")
+                is_reversed = response.status_code == 200 and (result_code == 0 or result_code == "0")
+                return is_reversed, data
+        except Exception as exc:
+            logger.critical(f"❌ SEP ReverseTransaction Exception: {exc}")
+            return False, {"error": str(exc)}
 
 
 payment_service = SEPPaymentService()

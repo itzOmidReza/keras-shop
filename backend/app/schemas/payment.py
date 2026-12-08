@@ -31,9 +31,13 @@ class PaymentInitiateResponse(BaseModel):
 
 
 class PaymentVerifyRequest(BaseModel):
-    paymentToken: str
+    paymentToken: Optional[str] = None
     cardNumber: Optional[str] = None
     action: Optional[str] = "success"  # success | fail | cancel
+    refNum: Optional[str] = None
+    resNum: Optional[str] = None
+    state: Optional[str] = None
+    status: Optional[str] = None
 
 
 class PaymentVerifyResponse(BaseModel):

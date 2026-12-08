@@ -1,3 +1,5 @@
+import json
+import logging
 import uuid
 from typing import Any, Dict, Optional
 from sqlalchemy import select
@@ -14,6 +16,8 @@ from app.schemas.coupon import CouponValidateRequest
 from app.schemas.order import OrderCreateRequest
 from app.services.coupon import coupon_service
 from app.services.payment import payment_service
+
+logger = logging.getLogger("sage.order")
 
 
 class OrderService:
@@ -290,15 +294,47 @@ class OrderService:
         tx = (await db.execute(stmt_tx)).scalars().first()
 
         if is_success:
+            # Replay protection: ensure RefNum wasn't already settled on another order
+            if verified_ref and not str(verified_ref).startswith("MOCK-REF-"):
+                dup_res = await db.execute(
+                    select(PaymentTransaction).where(
+                        PaymentTransaction.ref_id == verified_ref,
+                        PaymentTransaction.status == PaymentStatus.PAID,
+                        PaymentTransaction.order_id != order.id,
+                    )
+                )
+                if dup_res.scalar_one_or_none():
+                    logger.error(f"❌ Replay attack blocked: RefNum {verified_ref} already used")
+                    await OrderService._restore_stock_and_fail(
+                        db, order, f"Duplicate RefNum replay blocked: {verified_ref}", tx, json.dumps(raw_res, ensure_ascii=False)
+                    )
+                    return {
+                        "success": False,
+                        "message": "تراکنش تکراری است و قبلاً ثبت شده است.",
+                        "order_number": order.order_number,
+                    }
+
+            tx_detail = raw_res.get("TransactionDetail") or {} if isinstance(raw_res, dict) else {}
+            masked_pan = tx_detail.get("MaskedPan") or tx_detail.get("SecurePan")
+
             order.status = OrderStatus.PROCESSING
             order.payment_status = PaymentStatus.PAID
             order.zarinpal_ref_id = verified_ref
             if tx:
                 tx.status = PaymentStatus.PAID
                 tx.ref_id = verified_ref
-                tx.raw_response = str(raw_res)
+                if masked_pan:
+                    tx.card_pan = str(masked_pan)
+                tx.raw_response = json.dumps(raw_res, ensure_ascii=False)
 
-            await db.commit()
+            try:
+                await db.commit()
+            except Exception as commit_exc:
+                logger.critical(f"❌ DB commit failed after SEP verify for {order.order_number}: {commit_exc}")
+                await db.rollback()
+                await payment_service.reverse_payment(verified_ref)
+                raise
+
             return {
                 "success": True,
                 "message": "پرداخت با موفقیت انجام شد.",
@@ -307,7 +343,7 @@ class OrderService:
             }
         else:
             await OrderService._restore_stock_and_fail(
-                db, order, "Gateway payment verification failed", tx, str(raw_res)
+                db, order, "Gateway payment verification failed", tx, json.dumps(raw_res, ensure_ascii=False)
             )
             return {
                 "success": False,
@@ -334,6 +370,16 @@ class OrderService:
             variant = (await db.execute(stmt_v)).scalar_one_or_none()
             if variant:
                 variant.stock += item.quantity
+                db.add(
+                    InventoryMovement(
+                        variant_id=variant.id,
+                        delta=item.quantity,
+                        reason="return",
+                        order_id=order.id,
+                        actor_user_id=order.user_id,
+                        note=reason[:250] if reason else None,
+                    )
+                )
 
         stmt_transactions = select(PaymentTransaction).where(
             PaymentTransaction.order_id == order.id,
