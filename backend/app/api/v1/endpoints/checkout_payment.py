@@ -17,6 +17,7 @@ from app.schemas.payment import (
 )
 from app.core.config import settings
 from app.core.exceptions import DomainException
+from app.services.payment import payment_service
 
 router = APIRouter(prefix="/checkout/payment", tags=["Payment Gateway"])
 
@@ -33,9 +34,6 @@ async def initiate_payment(
     payload: PaymentInitiateRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    token = f"keras_pay_{uuid.uuid4().hex}"
-    gateway_url = f"/checkout/gateway?token={token}"
-
     res = await db.execute(select(Order).where(Order.order_number == payload.orderNumber))
     order = res.scalar_one_or_none()
 
@@ -53,12 +51,31 @@ async def initiate_payment(
             status_code=400,
         )
 
+    callback_path = payload.callbackUrl or "/checkout/callback"
+    if payment_service._is_mock_enabled():
+        token = f"keras_pay_{uuid.uuid4().hex}"
+        gateway_url = f"/checkout/gateway?token={token}"
+    else:
+        full_callback = (
+            callback_path
+            if callback_path.startswith("http")
+            else f"{settings.FRONTEND_URL.rstrip('/')}/{callback_path.lstrip('/')}"
+        )
+        token, gateway_url = await payment_service.request_payment(
+            amount_rial=order.total_amount_rial,
+            res_num=order.order_number,
+            callback_url=full_callback,
+            cell_number=order.phone_number,
+            tran_type=payload.tranType,
+            settlement_iban_info=payload.settlementIbanInfo,
+        )
+
     tx = PaymentTransaction(
         order_id=order.id,
         authority=token,
         amount_rial=order.total_amount_rial,
         status=PaymentStatus.PENDING,
-        callback_url=payload.callbackUrl or "/checkout/callback",
+        callback_url=callback_path,
     )
     db.add(tx)
     await db.commit()

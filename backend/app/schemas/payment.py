@@ -1,11 +1,28 @@
-from typing import Optional
-from pydantic import BaseModel
+from typing import List, Optional
+from pydantic import BaseModel, Field
+
+
+class SettlementIBANInfo(BaseModel):
+    """Single IBAN split-settlement item per SEP documentation."""
+
+    IBAN: str = Field(..., min_length=26, max_length=26, description="26-char Iranian Sheba starting with IR")
+    Amount: int = Field(..., gt=0, description="Settlement share in Rials")
+    PurchaseId: Optional[str] = Field(
+        default=None,
+        description="Government PurchaseID (normal accounts in mixed split auto-fill to 30 zeros)",
+    )
 
 
 class PaymentInitiateRequest(BaseModel):
     orderNumber: str
     amount: int
     callbackUrl: Optional[str] = "/checkout/callback"
+    tranType: Optional[str] = Field(default=None, description="Set to 'Government' for government bill/purchase")
+    settlementIbanInfo: Optional[List[SettlementIBANInfo]] = Field(
+        default=None,
+        max_length=9,
+        description="Optional multi-account settlement split (max 9 IBANs)",
+    )
 
 
 class PaymentInitiateResponse(BaseModel):

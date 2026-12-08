@@ -4055,6 +4055,11 @@
         ],
         "summary": "List Journal Articles",
         "operationId": "list_articles_api_v1_articles_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "category",
@@ -4185,6 +4190,11 @@
         ],
         "summary": "Get Article Details",
         "operationId": "get_article_by_slug_api_v1_articles__slug__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "slug",
@@ -8923,6 +8933,11 @@
         ],
         "summary": "List Journal Articles",
         "operationId": "list_articles_api_articles_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "category",
@@ -9053,6 +9068,11 @@
         ],
         "summary": "Get Article Details",
         "operationId": "get_article_by_slug_api_articles__slug__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "slug",
@@ -13327,6 +13347,34 @@
             ],
             "title": "Callbackurl",
             "default": "/checkout/callback"
+          },
+          "tranType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trantype",
+            "description": "Set to 'Government' for government bill/purchase"
+          },
+          "settlementIbanInfo": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SettlementIBANInfo"
+                },
+                "type": "array",
+                "maxItems": 9
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlementibaninfo",
+            "description": "Optional multi-account settlement split (max 9 IBANs)"
           }
         },
         "type": "object",
@@ -14955,6 +15003,42 @@
           "query"
         ],
         "title": "SearchSuggestionsResponse"
+      },
+      "SettlementIBANInfo": {
+        "properties": {
+          "IBAN": {
+            "type": "string",
+            "maxLength": 26,
+            "minLength": 26,
+            "title": "Iban",
+            "description": "26-char Iranian Sheba starting with IR"
+          },
+          "Amount": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Settlement share in Rials"
+          },
+          "PurchaseId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchaseid",
+            "description": "Government PurchaseID (normal accounts in mixed split auto-fill to 30 zeros)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "IBAN",
+          "Amount"
+        ],
+        "title": "SettlementIBANInfo",
+        "description": "Single IBAN split-settlement item per SEP documentation."
       },
       "ShippingAddressSchema": {
         "properties": {
