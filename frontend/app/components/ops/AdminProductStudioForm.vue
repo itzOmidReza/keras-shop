@@ -326,6 +326,10 @@ watch(
 const isSubmitting = ref(false)
 
 const handleSave = async () => {
+  if (isSubmitting.value) return
+  if (!productForm.value.slug.trim()) {
+    autoGenerateSlug()
+  }
   hasAttemptedSubmit.value = true
   isSubmitting.value = true
   try {
@@ -340,6 +344,10 @@ const handleSave = async () => {
 }
 
 const handleSaveDraft = async () => {
+  if (isSubmitting.value) return
+  if (!productForm.value.slug.trim()) {
+    autoGenerateSlug()
+  }
   hasAttemptedSubmit.value = true
   isSubmitting.value = true
   try {
@@ -1216,7 +1224,8 @@ const autoGenerateSlug = (force = false) => {
       <div class="flex items-center gap-2.5 ms-auto">
         <button
           type="button"
-          class="h-9.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
+          :disabled="isSubmitting"
+          class="h-9.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           @click="handleSaveDraft"
         >
           ذخیره پیش‌نویس
@@ -1225,11 +1234,13 @@ const autoGenerateSlug = (force = false) => {
         <button
           type="button"
           data-testid="save-product-btn"
-          class="h-9.5 px-6 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs transition-all"
+          :disabled="isSubmitting"
+          class="h-9.5 px-6 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs transition-all disabled:opacity-60 disabled:cursor-not-allowed"
           @click="handleSave"
         >
-          <Save class="w-4 h-4 text-amber-300" />
-          <span>ذخیره و انتشار محصول</span>
+          <Loader2 v-if="isSubmitting" class="w-4 h-4 animate-spin text-amber-300" />
+          <Save v-else class="w-4 h-4 text-amber-300" />
+          <span>{{ isSubmitting ? 'در حال ذخیره...' : 'ذخیره و انتشار محصول' }}</span>
         </button>
       </div>
     </div>

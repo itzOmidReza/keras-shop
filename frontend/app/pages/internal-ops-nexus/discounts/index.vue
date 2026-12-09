@@ -11,6 +11,7 @@ useSeoMeta({ title: 'تخفیف‌ها و کوپن‌ها | مدیریت آتل�
 const {
   filteredDiscounts,
   searchQuery,
+  isCreating,
   isCreateModalOpen,
   toggleDiscount,
   deleteDiscount,
@@ -69,6 +70,7 @@ const handleCreate = (couponData: Parameters<typeof createDiscount>[0]) => {
     <LazyAdminDiscountCreateModal
       v-if="isCreateModalOpen"
       :open="isCreateModalOpen"
+      :is-submitting="isCreating"
       @update:open="isCreateModalOpen = $event"
       @create="handleCreate"
     />
