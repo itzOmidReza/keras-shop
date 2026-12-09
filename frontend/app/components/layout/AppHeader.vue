@@ -42,7 +42,19 @@ const isDropdownActive = (href: string, children?: readonly { href: string }[]) 
   return Boolean(children?.some((child) => isLinkActive(child.href)))
 }
 
+let hoverOpenedAt = 0
+
+const openDropdown = (href: string) => {
+  if (openDropdownHref.value !== href) {
+    hoverOpenedAt = Date.now()
+    openDropdownHref.value = href
+  }
+}
+
 const toggleDropdown = (href: string) => {
+  if (openDropdownHref.value === href && Date.now() - hoverOpenedAt < 300) {
+    return
+  }
   openDropdownHref.value = openDropdownHref.value === href ? null : href
 }
 
@@ -187,7 +199,7 @@ onUnmounted(() => {
             v-for="link in headerNav"
             :key="link.href"
             class="relative"
-            @mouseenter="link.children?.length ? (openDropdownHref = link.href) : undefined"
+            @mouseenter="link.children?.length ? openDropdown(link.href) : undefined"
             @mouseleave="link.children?.length ? (openDropdownHref = null) : undefined"
           >
             <!-- لینک ساده -->

@@ -197,6 +197,7 @@ export function useCareers() {
   }
 
   const handleSubmitApplication = async () => {
+    if (isSubmitting.value) return
     if (!applicantName.value.trim()) {
       formError.value = 'لطفاً نام و نام خانوادگی خود را وارد فرمایید.'
       return
@@ -206,7 +207,8 @@ export function useCareers() {
       formError.value = 'لطفاً شماره موبایل معتبر ایران (مثال: ۰۹۱۲۳۴۵۶۷۸۹) وارد فرمایید.'
       return
     }
-    if (!applicantEmail.value.includes('@')) {
+    const email = toEn(applicantEmail.value.trim())
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       formError.value = 'لطفاً آدرس ایمیل معتبر وارد فرمایید.'
       return
     }
