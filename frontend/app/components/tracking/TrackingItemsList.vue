@@ -21,7 +21,7 @@ defineProps<{
           :key="item.title + item.size + idx"
           class="py-4 first:pt-2 last:pb-0 flex items-center justify-between gap-4"
         >
-          <div class="flex items-center gap-4">
+          <div class="flex items-center gap-4 min-w-0">
             <div class="w-14 h-18 rounded-xl overflow-hidden bg-sand/30 shrink-0 border border-sand/50">
               <NuxtImg
                 :src="item.image || '/placeholder.jpg'"
@@ -30,8 +30,8 @@ defineProps<{
               />
             </div>
 
-            <div class="space-y-1">
-              <h4 class="text-xs sm:text-sm font-bold text-ink">
+            <div class="space-y-1 min-w-0 flex-1">
+              <h4 class="text-xs sm:text-sm font-bold text-ink truncate">
                 {{ item.title }}
               </h4>
               <div class="flex items-center gap-2 text-2xs text-muted-foreground">

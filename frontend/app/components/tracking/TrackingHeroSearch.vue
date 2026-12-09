@@ -43,7 +43,7 @@ const searchQuery = defineModel<string>('searchQuery', { default: '' })
             type="text"
             dir="auto"
             placeholder="شماره سفارش (مثال: KERAS-208314) یا شماره همراه..."
-            class="w-full bg-transparent px-3 py-2.5 text-xs sm:text-sm text-ink placeholder:text-muted-foreground/60 focus:outline-none"
+            class="w-full min-w-0 bg-transparent px-3 py-2.5 text-xs sm:text-sm text-ink placeholder:text-muted-foreground/60 focus:outline-none"
           >
 
           <button
@@ -59,7 +59,7 @@ const searchQuery = defineModel<string>('searchQuery', { default: '' })
           <button
             type="submit"
             :disabled="isLoading"
-            class="px-6 py-2.5 rounded-xl bg-ink text-sand hover:bg-ink/90 font-bold text-xs sm:text-sm shrink-0 transition-colors disabled:opacity-50"
+            class="px-4 sm:px-6 py-2.5 rounded-xl bg-ink text-sand hover:bg-ink/90 font-bold text-xs sm:text-sm shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <span v-if="isLoading">در حال استعلام...</span>
             <span v-else>رهگیری</span>

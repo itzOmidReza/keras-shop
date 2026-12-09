@@ -17,11 +17,19 @@ const redirectUrl = computed(() => {
     target.startsWith('/') &&
     !target.startsWith('//') &&
     !target.startsWith('/\\') &&
-    !target.includes('\\')
+    !target.includes('\\') &&
+    !/[\r\n]/.test(target)
   ) {
     try {
-      if (new URL(target, 'https://local.invalid').origin === 'https://local.invalid') {
-        return target
+      const parsed = new URL(target, 'https://local.invalid')
+      const cleanPath = parsed.pathname.toLowerCase()
+      if (
+        parsed.origin === 'https://local.invalid' &&
+        !parsed.pathname.startsWith('//') &&
+        cleanPath !== '/login' &&
+        !cleanPath.startsWith('/login/')
+      ) {
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`
       }
     } catch {
       return '/account'
@@ -47,18 +55,22 @@ const {
 } = useAuthFlow({
   redirectUrl,
   requireTerms: true,
+  onSuccess: () => {
+    navigateTo(redirectUrl.value, { replace: true })
+  },
 })
 
 // هدایت خودکار در صورت لاگین بودن کاربر
-onMounted(() => {
+onMounted(async () => {
+  await authStore.ensureInitialized()
   if (authStore.isAuthenticated) {
-    navigateTo(redirectUrl.value)
+    navigateTo(redirectUrl.value, { replace: true })
   }
 })
 
 watch(() => authStore.isAuthenticated, (isAuth) => {
-  if (isAuth) {
-    navigateTo(redirectUrl.value)
+  if (isAuth && route.path === '/login') {
+    navigateTo(redirectUrl.value, { replace: true })
   }
 })
 </script>

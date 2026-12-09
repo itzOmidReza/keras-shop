@@ -58,8 +58,8 @@ const maskedPhone = computed(() => {
     <AppHeader @open-mobile-menu="isMobileNavOpen = true" />
 
     <main class="flex-1">
-      <!-- حالت مهمان: بدون سایدبار، اسلات در مرکز صفحه رندر می‌شود -->
-      <div v-if="!authStore.isAuthenticated" class="w-full">
+      <!-- حالت مهمان یا در حال هیدراتاسیون: بدون سایدبار، اسلات در مرکز صفحه رندر می‌شود -->
+      <div v-if="!authStore.isHydrated || !authStore.isAuthenticated" class="w-full">
         <slot />
       </div>
 

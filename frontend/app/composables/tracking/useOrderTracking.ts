@@ -74,33 +74,47 @@ export function useOrderTracking() {
     handleSearch(code)
   }
 
+  let copyTimer: ReturnType<typeof setTimeout> | null = null
+
   const copyTrackingCode = async () => {
     if (!orderData.value?.trackingCode) return
     try {
       await navigator.clipboard.writeText(orderData.value.trackingCode)
       isCopied.value = true
       toast.success('کد رهگیری پستی کپی شد.')
-      setTimeout(() => {
+      if (copyTimer) clearTimeout(copyTimer)
+      copyTimer = setTimeout(() => {
         isCopied.value = false
+        copyTimer = null
       }, 2500)
     } catch {
       toast.error('امکان کپی خودکار فراهم نشد.')
     }
   }
 
+  onUnmounted(() => {
+    if (copyTimer) {
+      clearTimeout(copyTimer)
+      copyTimer = null
+    }
+  })
+
   const syncFromRouteQuery = () => {
-    const rawParam = route.query.order ?? route.query.q
+    const rawParam = route.query.order ?? route.query.code ?? route.query.q
     const queryParam = Array.isArray(rawParam) ? rawParam[0] : rawParam
-    if (queryParam && typeof queryParam === 'string' && queryParam !== searchQuery.value) {
-      searchQuery.value = queryParam
-      handleSearch(queryParam)
+    if (queryParam && typeof queryParam === 'string') {
+      const normalized = toEn(queryParam).trim()
+      if (normalized && normalized !== searchQuery.value) {
+        searchQuery.value = normalized
+        handleSearch(normalized)
+      }
     }
   }
 
   onMounted(syncFromRouteQuery)
 
   watch(
-    () => [route.query.order, route.query.q],
+    () => [route.query.order, route.query.code, route.query.q],
     syncFromRouteQuery,
   )
 

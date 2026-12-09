@@ -62,13 +62,17 @@ export function useAccountDashboard() {
   const handleSaveProfile = async () => {
     const cleanName = profileForm.fullName.trim()
     const cleanEmail = profileForm.email.trim()
+    if (!cleanName || cleanName.length < 2) {
+      toast.error('نام و نام خانوادگی باید حداقل ۲ حرف باشد.')
+      return
+    }
     if (cleanEmail && !z.string().email().safeParse(cleanEmail).success) {
       toast.error('لطفاً یک نشانی ایمیل معتبر وارد کنید.')
       return
     }
     await authStore.updateProfile({
       fullName: cleanName,
-      email: cleanEmail || undefined,
+      email: cleanEmail,
     })
   }
 
@@ -87,6 +91,30 @@ export function useAccountDashboard() {
     isDefault: false,
   }))
   const addressFormError = useState<string>('account_address_form_error', () => '')
+
+  watch(
+    () => newAddressForm.value.phoneNumber,
+    (val) => {
+      if (val) {
+        const converted = toEn(val)
+        if (converted !== val) {
+          newAddressForm.value.phoneNumber = converted
+        }
+      }
+    },
+  )
+
+  watch(
+    () => newAddressForm.value.postalCode,
+    (val) => {
+      if (val) {
+        const converted = toEn(val)
+        if (converted !== val) {
+          newAddressForm.value.postalCode = converted
+        }
+      }
+    },
+  )
 
   const openNewAddressModal = () => {
     addressFormError.value = ''
