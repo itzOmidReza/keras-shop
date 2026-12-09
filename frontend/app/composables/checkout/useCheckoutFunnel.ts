@@ -175,7 +175,11 @@ export function useCheckoutFunnel() {
             },
           )
           toast.info('در حال انتقال به درگاه پرداخت اینترنتی شاپرک...')
-          await router.push(paymentRes.gatewayUrl)
+          if (/^https?:\/\//i.test(paymentRes.gatewayUrl)) {
+            await navigateTo(paymentRes.gatewayUrl, { external: true })
+          } else {
+            await router.push(paymentRes.gatewayUrl)
+          }
           return
         } catch (payErr) {
           console.error('Failed to initiate payment gateway:', payErr)

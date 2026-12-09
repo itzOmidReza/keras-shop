@@ -31,26 +31,48 @@ const errorMessage = ref<string>('')
 const isRetrying = ref(false)
 let redirectTimer: ReturnType<typeof setTimeout> | null = null
 
-const token = computed(() => {
-  const t = route.query.token
-  return (Array.isArray(t) ? t[0] : t) || ''
-})
+const getQueryParam = (keys: string[]): string => {
+  for (const key of keys) {
+    const val = route.query[key]
+    const single = Array.isArray(val) ? val[0] : val
+    if (single && String(single).trim() !== '') {
+      return String(single).trim()
+    }
+  }
+  return ''
+}
+
+const token = computed(() => getQueryParam(['token', 'Token']))
+const refNum = computed(() => getQueryParam(['RefNum', 'refNum']))
+const resNum = computed(() => getQueryParam(['ResNum', 'resNum']))
+const sepState = computed(() => getQueryParam(['State', 'state']))
+const sepStatus = computed(() => getQueryParam(['Status', 'status']))
+const traceNo = computed(() => getQueryParam(['TraceNo', 'traceNo', 'Rrn', 'rrn']))
 
 const action = computed(() => {
-  const a = route.query.action
-  return ((Array.isArray(a) ? a[0] : a) as 'success' | 'fail' | 'cancel') || 'success'
+  const explicitAction = getQueryParam(['action'])
+  if (explicitAction === 'success' || explicitAction === 'fail' || explicitAction === 'cancel') {
+    return explicitAction
+  }
+  if (sepState.value === 'CanceledByUser' || sepStatus.value === '1') {
+    return 'cancel'
+  }
+  if (sepState.value && sepState.value !== 'OK') {
+    return 'fail'
+  }
+  return 'success'
 })
 
 const cardNumber = computed(() => {
-  const c = route.query.card
-  return (Array.isArray(c) ? c[0] : c) || undefined
+  const c = getQueryParam(['card', 'SecurePan', 'MaskedPan'])
+  return c || undefined
 })
 
 // اجرای فرآیند تایید پرداخت در شاپرک
 const runVerification = async () => {
-  if (!token.value) {
+  if (!token.value && !resNum.value) {
     status.value = 'failed'
-    errorMessage.value = 'توکن پرداخت نامعتبر یا یافت نشد.'
+    errorMessage.value = 'اطلاعات تراکنش یا شماره سفارش در بازگشت از درگاه یافت نشد.'
     return
   }
 
@@ -60,9 +82,13 @@ const runVerification = async () => {
     const res = await $fetch<PaymentVerifyResponse>('/api/checkout/payment/verify', {
       method: 'POST',
       body: {
-        paymentToken: token.value,
+        paymentToken: token.value || undefined,
         action: action.value,
         cardNumber: cardNumber.value,
+        refNum: refNum.value || undefined,
+        resNum: resNum.value || undefined,
+        state: sepState.value || undefined,
+        status: sepStatus.value || undefined,
       },
     })
 
@@ -133,7 +159,11 @@ const handleRetryPayment = async () => {
       }
     )
 
-    router.push(initiateRes.gatewayUrl)
+    if (/^https?:\/\//i.test(initiateRes.gatewayUrl)) {
+      await navigateTo(initiateRes.gatewayUrl, { external: true })
+    } else {
+      await router.push(initiateRes.gatewayUrl)
+    }
   } catch {
     router.push('/checkout')
   } finally {
@@ -212,7 +242,7 @@ onUnmounted(() => {
         </div>
         <div class="flex items-center justify-between">
           <span class="text-muted-foreground">کد پیگیری تراکنش:</span>
-          <span class="font-mono font-bold text-ink">{{ toFa(verifyData?.transactionId || '') }}</span>
+          <span class="font-mono font-bold text-ink">{{ toFa(verifyData?.transactionId || traceNo || '') }}</span>
         </div>
       </div>
 
