@@ -1,6 +1,6 @@
 <!-- frontend/app/pages/products/[slug].vue -->
 <script setup lang="ts">
-import { ShoppingBag, Heart, Check } from '@lucide/vue'
+import { ShoppingBag, Heart, Check, Share2, ChevronLeft } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { DEFAULT_SWATCH_HEX, productContent, siteConfig } from '~/data'
 
@@ -247,6 +247,35 @@ const isWishlisted = computed(() => {
   return product.value ? wishlistStore.isInWishlist(product.value.id) : false
 })
 
+const selectedColorObj = computed(() =>
+  colorOptions.value.find((c) => c.name === selectedColor.value) ?? null,
+)
+
+const isSelectedColorInStock = computed(() => {
+  if (selectedColorObj.value) {
+    return selectedColorObj.value.inStock
+  }
+  return Boolean(product.value?.inStock)
+})
+
+const handleShareProduct = async () => {
+  if (!import.meta.client) return
+  try {
+    if (navigator.share && product.value) {
+      await navigator.share({
+        title: product.value.title,
+        text: product.value.description,
+        url: window.location.href,
+      })
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(window.location.href)
+      toast.success('لینک محصول در حافظه کپی شد.')
+    }
+  } catch {
+    // کاربر پنجره اشتراک‌گذاری را بسته است یا دسترسی کلیپ‌بورد مسدود است
+  }
+}
+
 const handleToggleWishlist = () => {
   if (product.value) {
     wishlistStore.toggleWishlist(product.value)
@@ -362,7 +391,20 @@ const handleSizeSelectedFromGuide = (size: string) => {
 </script>
 
 <template>
-  <div v-if="product" class="container mx-auto px-4 pt-8 pb-24 md:py-12 max-w-7xl">
+  <div v-if="product" class="container mx-auto px-4 pt-6 pb-24 md:py-10 max-w-7xl overflow-x-clip">
+    <!-- مسیر راهنما (Breadcrumb) -->
+    <nav aria-label="مسیر راهنما" class="flex items-center gap-1.5 text-xs text-muted-foreground mb-6 overflow-x-auto scrollbar-none whitespace-nowrap">
+      <NuxtLink to="/" class="hover:text-ink transition-colors">
+        صفحه اصلی
+      </NuxtLink>
+      <ChevronLeft class="w-3.5 h-3.5 shrink-0" />
+      <NuxtLink to="/shop" class="hover:text-ink transition-colors">
+        فروشگاه
+      </NuxtLink>
+      <ChevronLeft class="w-3.5 h-3.5 shrink-0" />
+      <span class="font-bold text-ink truncate">{{ product.title }}</span>
+    </nav>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
       <!-- ۱. گالری عمودی ادیتوریال -->
       <div class="lg:col-span-7">
@@ -384,7 +426,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
               کالکشن تخصصی کراس
             </span>
             <span
-              v-if="product.inStock"
+              v-if="isSelectedColorInStock"
               class="text-xs font-medium text-sage bg-sage/10 border border-sage/20 px-2 py-0.5 rounded-full flex items-center gap-1"
             >
               <Check class="w-3 h-3" /> موجود در انبار
@@ -429,30 +471,49 @@ const handleSizeSelectedFromGuide = (size: string) => {
         />
 
         <!-- اکشن اصلی خرید -->
-        <div class="flex items-center gap-3 pt-2">
+        <div class="flex items-center gap-2 sm:gap-3 pt-2 min-w-0">
           <Button
             size="lg"
-            class="flex-1 h-12 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+            data-testid="pdp-add-to-cart-btn"
+            class="flex-1 min-w-0 h-11 sm:h-12 px-3 sm:px-6 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
             :class="[
-              selectedSize
+              selectedSize && isSelectedColorInStock
                 ? 'bg-rose hover:bg-rose/90 text-white'
                 : 'bg-sand/60 text-muted-foreground hover:bg-sand/80 cursor-not-allowed',
             ]"
-            :disabled="!selectedSize"
+            :disabled="!selectedSize || !isSelectedColorInStock"
             @click="handleAddToCart"
           >
-            <ShoppingBag class="w-5 h-5 shrink-0" />
-            <span>{{ selectedSize ? productContent.actions.addToCart : productContent.actions.selectSizePrompt }}</span>
+            <ShoppingBag class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span class="truncate">
+              {{
+                !isSelectedColorInStock
+                  ? 'ناموجود در این رنگ'
+                  : (selectedSize ? productContent.actions.addToCart : productContent.actions.selectSizePrompt)
+              }}
+            </span>
           </Button>
 
           <Button
             variant="outline"
             size="lg"
-            class="h-12 w-12 rounded-xl border-sand hover:bg-sand/30 shrink-0 text-ink cursor-pointer transition-all active:scale-90"
+            data-testid="pdp-wishlist-btn"
+            class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl border-sand hover:bg-sand/30 shrink-0 text-ink cursor-pointer transition-all active:scale-90"
             :aria-label="isWishlisted ? productContent.actions.wishlistRemove : productContent.actions.wishlistAdd"
             @click="handleToggleWishlist"
           >
             <Heart class="w-5 h-5 transition-colors" :class="isWishlisted ? 'fill-rose text-rose' : 'text-ink'" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="lg"
+            data-testid="pdp-share-btn"
+            class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl border-sand hover:bg-sand/30 shrink-0 text-ink cursor-pointer transition-all active:scale-90"
+            aria-label="اشتراک‌گذاری یا کپی لینک محصول"
+            @click="handleShareProduct"
+          >
+            <Share2 class="w-4 h-4 text-ink" />
           </Button>
         </div>
 
@@ -467,7 +528,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
       :title="product.title"
       :description="product.description"
       :fabric="fabricData"
-      hydrate-on-visible
+      hydrate-on-idle
     />
 
     <!-- ۴. محصولات مکمل و تکمیل استایل (هدایت به کشف کالاها قبل از نظرات) -->
@@ -485,7 +546,7 @@ const handleSizeSelectedFromGuide = (size: string) => {
       :summary="reviewsData.summary"
       :product-title="product.title"
       :product-slug="product.slug"
-      hydrate-on-visible
+      hydrate-on-idle
     />
 
     <!-- نوار شناور موبایل -->
@@ -493,6 +554,8 @@ const handleSizeSelectedFromGuide = (size: string) => {
       :price="displayPrice"
       :compare-at-price="displayCompareAtPrice"
       :variants="product.variants"
+      :sizes="product.available_sizes"
+      :in-stock="product.inStock"
       :selected-color="selectedColor"
       :selected-size="selectedSize"
       @update:selected-size="selectedSize = $event"
