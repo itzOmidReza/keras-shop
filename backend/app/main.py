@@ -138,9 +138,14 @@ async def handle_contact_submission(payload: ContactFormPayload):
         logger.error(f"Failed connecting to support bot service on port 8081: {exc}")
         raise HTTPException(status_code=502, detail="سرویس پشتیبانی در دسترس نیست")
 
+import mimetypes
 from app.api.v1.router import api_v1_router, api_direct_router
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
+
+# Ensure modern image MIME types are registered in minimal Docker images (python:3.11-slim)
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/avif", ".avif")
 
 app.include_router(api_v1_router, prefix="/api")
 app.include_router(api_direct_router, prefix="/api")
