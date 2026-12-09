@@ -12,6 +12,7 @@ import {
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { normalizeMediaUrl } from '~/utils/image'
 import { optimizeImageForUpload, formatCompressionNotice } from '~/utils/imageOptimizer'
 
 const props = withDefaults(
@@ -130,7 +131,8 @@ const processFiles = async (files: FileList | File[]) => {
           headers,
         })
         if (res?.url) {
-          uploadedUrls.push(res.url)
+          const normalized = normalizeMediaUrl(res.url)
+          if (normalized) uploadedUrls.push(normalized)
         }
       } catch (uploadErr) {
         console.error('Storage upload endpoint returned error:', uploadErr)
@@ -180,7 +182,7 @@ const onFileInputChange = async (e: Event) => {
 }
 
 const handleAddUrl = () => {
-  const url = newImageUrl.value.trim()
+  const url = normalizeMediaUrl(newImageUrl.value)
   if (!url) return
 
   if (url.startsWith('data:image')) {
@@ -355,7 +357,7 @@ const handleClearAll = () => {
           class="relative rounded-2xl border border-slate-200 overflow-hidden group aspect-3/4 bg-slate-100 shadow-2xs transition-all hover:shadow-md"
         >
           <img
-            :src="img"
+            :src="normalizeMediaUrl(img)"
             alt="پیش‌نمایش گالری لباس"
             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103"
             loading="lazy"

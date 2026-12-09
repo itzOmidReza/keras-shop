@@ -10,6 +10,7 @@ import {
   ChevronLeft,
 } from '@lucide/vue'
 import { toFa, formatToman } from '~/utils/format'
+import { extractNormalizedImageUrl } from '~/utils/image'
 import type { ProductDetail } from '~/types/domain'
 
 const taxonomyStore = useTaxonomyStore()
@@ -96,8 +97,8 @@ const getCategoryLabel = (category: string) => {
             <td class="p-3.5">
               <div class="flex items-center gap-3">
                 <img
-                  v-if="product.images?.[0]"
-                  :src="typeof product.images[0] === 'string' ? product.images[0] : product.images[0]?.url"
+                  v-if="extractNormalizedImageUrl(product.images?.[0])"
+                  :src="extractNormalizedImageUrl(product.images?.[0])"
                   :alt="product.title"
                   class="w-11 h-14 rounded-lg object-cover border border-slate-200 shrink-0"
                 >

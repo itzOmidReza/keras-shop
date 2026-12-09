@@ -4,6 +4,7 @@ import type { ProductListItem } from '~/types/domain'
 import { Heart } from '@lucide/vue'
 import { DEFAULT_SWATCH_HEX, productContent, productLines } from '~/data'
 import { toFa } from '~/utils/format'
+import { extractNormalizedImageUrl, normalizeMediaUrl } from '~/utils/image'
 
 interface Props {
   product: ProductListItem
@@ -133,24 +134,14 @@ const quickAddSize = (size: string, event: Event) => {
   }, 1)
 }
 
-// استخراج تصویر اول و دوم برای هاور موشن مینیمال + تصویر اختصاصی رنگ منتخب
-const getImageUrl = (img: unknown): string => {
-  if (!img) return ''
-  if (typeof img === 'string') return img
-  if (typeof img === 'object' && img !== null && 'url' in img) {
-    return String((img as { url: unknown }).url || '')
-  }
-  return ''
-}
-
 const primaryImage = computed(() => {
   if (activeColorName.value && props.product.product_images?.length) {
     const colorImg = props.product.product_images.find(
       (img) => img.color_slug === activeColorName.value && img.url,
     )
-    if (colorImg?.url) return colorImg.url
+    if (colorImg?.url) return normalizeMediaUrl(colorImg.url)
   }
-  return getImageUrl(props.product.images?.[0]) || '/placeholder.jpg'
+  return extractNormalizedImageUrl(props.product.images?.[0]) || '/placeholder.jpg'
 })
 
 const hoverImage = computed(() => {
@@ -158,9 +149,9 @@ const hoverImage = computed(() => {
     const colorImgs = props.product.product_images.filter(
       (img) => img.color_slug === activeColorName.value && img.url,
     )
-    if (colorImgs.length > 1 && colorImgs[1]?.url) return colorImgs[1].url
+    if (colorImgs.length > 1 && colorImgs[1]?.url) return normalizeMediaUrl(colorImgs[1].url)
   }
-  return getImageUrl(props.product.images?.[1]) || primaryImage.value
+  return extractNormalizedImageUrl(props.product.images?.[1]) || primaryImage.value
 })
 
 const productBadge = computed(() => {

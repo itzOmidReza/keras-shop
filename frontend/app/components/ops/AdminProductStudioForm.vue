@@ -306,12 +306,25 @@ const syncFormForMode = async () => {
   }
 }
 
+if (props.mode !== 'edit') {
+  initNewProductForm()
+}
+
 onMounted(async () => {
-  await Promise.all([
-    taxonomyStore.fetchTaxonomy(),
-    fetchProducts(),
-  ])
-  await syncFormForMode()
+  if (props.mode === 'edit' && props.productId) {
+    await Promise.all([
+      taxonomyStore.fetchTaxonomy(),
+      fetchProducts(),
+    ])
+    await syncFormForMode()
+  } else {
+    hasAttemptedSubmit.value = false
+    showResetConfirmBanner.value = false
+    await Promise.all([
+      taxonomyStore.fetchTaxonomy(),
+      fetchProducts(),
+    ])
+  }
 })
 
 watch(

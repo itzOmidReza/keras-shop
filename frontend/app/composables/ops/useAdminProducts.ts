@@ -1,6 +1,7 @@
 // frontend/app/composables/ops/useAdminProducts.ts
 import { toast } from 'vue-sonner'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { normalizeMediaUrl } from '~/utils/image'
 import type { ProductDetail, ProductSeason, Variant } from '~/types/domain'
 
 export interface AdminProductVariant {
@@ -764,7 +765,9 @@ export function useAdminProducts() {
     const rawProductImages = product.product_images && product.product_images.length > 0
       ? product.product_images
       : product.images
-    const galleryImages = rawProductImages.map((img) => img.url)
+    const galleryImages = rawProductImages
+      .map((img) => normalizeMediaUrl(typeof img === 'string' ? img : img.url))
+      .filter(Boolean)
     const variantColorById: Record<string, string> = {}
     for (const v of product.variants || []) {
       variantColorById[String(v.id)] = v.color || ''
@@ -774,9 +777,10 @@ export function useAdminProducts() {
     }
     const galleryImageColors: Record<string, string> = {}
     for (const img of product.product_images || []) {
+      const normalizedUrl = normalizeMediaUrl(img.url)
       const resolved = img.color_slug || (img.variant_id ? variantColorById[String(img.variant_id)] : '')
-      if (resolved) {
-        galleryImageColors[img.url] = resolved
+      if (resolved && normalizedUrl) {
+        galleryImageColors[normalizedUrl] = resolved
       }
     }
 
@@ -827,7 +831,7 @@ export function useAdminProducts() {
       basePrice: resolvedSellingPrice,
       salePrice: resolvedDiscountPrice,
       hasCustomVariantPricing: hasCustomPricing,
-      mainImage: galleryImages[0] || product.images[0]?.url || '',
+      mainImage: galleryImages[0] || normalizeMediaUrl(product.images[0]?.url) || '',
       galleryImages,
       galleryImageColors,
       selectedColors: colors,
