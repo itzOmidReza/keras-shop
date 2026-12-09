@@ -471,10 +471,18 @@ export interface SearchSuggestionsResponse {
 // Shaparak IPG Payment Gateway Contracts (FastAPI-Ready)
 // -------------------------------------------------------------
 
+export interface SettlementIBANInfo {
+  IBAN: string;
+  Amount: number;
+  PurchaseId?: string;
+}
+
 export interface PaymentInitiateRequest {
   orderNumber: string;
   amount: number;
-  callbackUrl: string;
+  callbackUrl?: string;
+  tranType?: string;
+  settlementIbanInfo?: SettlementIBANInfo[];
 }
 
 export interface PaymentInitiateResponse {
@@ -483,9 +491,13 @@ export interface PaymentInitiateResponse {
 }
 
 export interface PaymentVerifyRequest {
-  paymentToken: string;
+  paymentToken?: string;
   cardNumber?: string;
-  action: 'success' | 'fail' | 'cancel';
+  action?: 'success' | 'fail' | 'cancel';
+  refNum?: string;
+  resNum?: string;
+  state?: string;
+  status?: string;
 }
 
 export interface PaymentVerifyResponse {

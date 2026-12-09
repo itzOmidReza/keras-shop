@@ -89,13 +89,13 @@ export function useJournalArticles() {
   }
 
   const fetchArticleBySlug = async (slug: string): Promise<JournalArticle | null> => {
-    const cached = sharedJournalArticles.value.find(a => a.slug === slug)
+    const cached = sharedJournalArticles.value.find(a => a.slug === slug && a.status === 'published')
     if (cached && cached.sections && cached.sections.length > 0 && cached.linkedProducts !== undefined) {
       return cached
     }
 
     try {
-      const article = await $fetch<JournalArticle>(`/api/articles/${slug}`)
+      const article = await $fetch<JournalArticle>(`/api/articles/${encodeURIComponent(slug)}`)
       if (article) {
         const idx = sharedJournalArticles.value.findIndex(
           a => a.slug === slug || String(a.id) === String(article.id),

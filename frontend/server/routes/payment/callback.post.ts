@@ -1,7 +1,7 @@
 // Nuxt Nitro POST-to-GET bridge for SEP (Saman Electronic Payment) callback on /payment/callback.
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
-  let body: Record<string, unknown> = {}
+  let body: Record<string, unknown>
   try {
     body = (await readBody<Record<string, unknown>>(event)) || {}
   } catch {

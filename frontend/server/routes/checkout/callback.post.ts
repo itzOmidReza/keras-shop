@@ -3,7 +3,7 @@
 // merges form body + query params and 302-redirects to the SPA callback page.
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
-  let body: Record<string, unknown> = {}
+  let body: Record<string, unknown>
   try {
     body = (await readBody<Record<string, unknown>>(event)) || {}
   } catch {
