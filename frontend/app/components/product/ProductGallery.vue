@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import type { ProductImage } from '~/types/domain'
 import { Eye, Maximize2, X, ChevronRight, ChevronLeft } from '@lucide/vue'
+import { extractNormalizedImageUrl } from '~/utils/image'
 
 const props = defineProps<{
   images: ProductImage[]
@@ -81,20 +82,13 @@ watch(
   },
 )
 
-const getImageUrl = (img: unknown): string => {
-  if (!img) return ''
-  if (typeof img === 'string') return img
-  if (typeof img === 'object' && img !== null && 'url' in img) {
-    return String((img as { url: unknown }).url || '')
-  }
-  return ''
-}
-
 const currentImage = computed(() => {
   if (failedIndices.value.has(activeIndex.value)) {
     return '/placeholder.jpg'
   }
-  const candidate = getImageUrl(props.images[activeIndex.value]) || getImageUrl(props.images[0])
+  const candidate =
+    extractNormalizedImageUrl(props.images[activeIndex.value]) ||
+    extractNormalizedImageUrl(props.images[0])
   return candidate || '/placeholder.jpg'
 })
 
@@ -133,7 +127,7 @@ const displayBadge = computed(() => {
     >
       <button
         v-for="(img, idx) in images"
-        :key="img.id || getImageUrl(img) || idx"
+        :key="img.id || extractNormalizedImageUrl(img) || idx"
         type="button"
         :aria-label="`نمایش تصویر ${idx + 1} از ${title}`"
         class="relative w-16 h-20 md:w-20 md:h-24 rounded-xl overflow-hidden border-2 transition-all cursor-pointer bg-sand/30 shrink-0"
@@ -141,7 +135,7 @@ const displayBadge = computed(() => {
         @click="activeIndex = idx"
       >
         <NuxtImg
-          :src="failedIndices.has(idx) ? '/placeholder.jpg' : (getImageUrl(img) || '/placeholder.jpg')"
+          :src="failedIndices.has(idx) ? '/placeholder.jpg' : (extractNormalizedImageUrl(img) || '/placeholder.jpg')"
           :alt="img.alt || title"
           width="80"
           height="96"

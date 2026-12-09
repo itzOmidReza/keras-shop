@@ -36,7 +36,7 @@ async function loginAsSuperAdmin(page: Page, redirectUrl = '/internal-ops-nexus'
     await page.waitForTimeout(staggerMs)
   }
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     await page.goto(`/login?redirect=${encodeURIComponent(redirectUrl)}`, { waitUntil: 'domcontentloaded' })
 
     // Skip if already redirected cleanly into target route
@@ -65,12 +65,12 @@ async function loginAsSuperAdmin(page: Page, redirectUrl = '/internal-ops-nexus'
     }
 
     try {
-      await page.waitForURL((url) => url.pathname.startsWith(redirectUrl), { timeout: 12000 })
+      await page.waitForURL((url) => url.pathname.startsWith(redirectUrl), { timeout: 6000 })
       return
     } catch {
       if (new URL(page.url()).pathname.startsWith(redirectUrl)) return
       // Retry on parallel project OTP collision for shared dev super_admin phone
-      await page.waitForTimeout(400 + attempt * 350)
+      await page.waitForTimeout(300 + attempt * 500 + Math.floor(Math.random() * 400))
     }
   }
   await page.waitForURL((url) => url.pathname.startsWith(redirectUrl), { timeout: 12000 })
@@ -216,6 +216,19 @@ test.describe('Module 6: Admin Operations Studio (/internal-ops-nexus/**)', () =
     expect(uploadRes.status()).toBe(200)
     const uploadJson = await uploadRes.json()
     expect(String(uploadJson.url)).toMatch(/\.webp$/i)
+
+    // Verify preview image actually renders in browser (naturalWidth > 0 and Content-Type: image/webp)
+    const previewImg = page.locator('img[alt="پیش‌نمایش گالری لباس"]').first()
+    await expect(previewImg).toBeVisible({ timeout: 8000 })
+    await expect
+      .poll(async () => previewImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), {
+        timeout: 10000,
+      })
+      .toBe(true)
+    const uploadedSrc = await previewImg.getAttribute('src')
+    const imgHttpRes = await page.request.get(uploadedSrc!)
+    expect(imgHttpRes.status()).toBe(200)
+    expect(imgHttpRes.headers()['content-type'] || '').toContain('image/webp')
 
     const imgColorSelect = page.locator('select[aria-label="رنگ مرتبط با تصویر"]').first()
     await expect(imgColorSelect).toBeVisible({ timeout: 5000 })

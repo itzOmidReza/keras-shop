@@ -140,7 +140,7 @@ export async function optimizeImageForUpload(
     ctx.drawImage(source, 0, 0, targetWidth, targetHeight)
 
     const blob = await canvasToWebpBlob(canvas, quality)
-    if (!blob || blob.type !== 'image/webp' || blob.size >= originalSize) {
+    if (!blob || blob.size <= 0 || blob.type !== 'image/webp' || blob.size >= originalSize) {
       return fallback
     }
 
