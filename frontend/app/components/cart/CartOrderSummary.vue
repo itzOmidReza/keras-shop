@@ -8,6 +8,7 @@ import {
 } from '@lucide/vue'
 import type { CouponValidationResponse } from '~/types/domain'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { toEn } from '~/utils/format'
 import { toast } from 'vue-sonner'
 
 const cartStore = useCartStore()
@@ -18,7 +19,7 @@ const couponInput = ref('')
 const isValidatingCoupon = ref(false)
 
 const handleApplyCoupon = async () => {
-  const code = couponInput.value.trim()
+  const code = toEn(couponInput.value.trim())
   if (!code) {
     toast.error('لطفاً ابتدا کد تخفیف را وارد کنید.')
     return
@@ -33,6 +34,11 @@ const handleApplyCoupon = async () => {
         subtotal: cartStore.subtotal,
       },
     })
+
+    if (!res?.valid) {
+      toast.error(res?.message || 'کد تخفیف معتبر نمی‌باشد.')
+      return
+    }
 
     cartStore.applyCoupon({
       code: res.code,

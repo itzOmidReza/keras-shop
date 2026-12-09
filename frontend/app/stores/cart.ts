@@ -39,11 +39,13 @@ export const useCartStore = defineStore('cart', () => {
   }
 
 
+  let hasClearedBeforeHydrate = false
+
   // ۱. بازیابی و ذخیره‌سازی امن در localStorage/sessionStorage برای جلوگیری از عدم تطابق هیدریشن SSR
   if (import.meta.client) {
     const hydrate = () => {
       try {
-        if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        if (!hasClearedBeforeHydrate && typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
           const savedItems = window.localStorage.getItem('keras_cart_items')
           if (savedItems) {
             items.value = JSON.parse(savedItems)
@@ -406,8 +408,19 @@ export const useCartStore = defineStore('cart', () => {
 
   function clearCart(options?: { silent?: boolean }) {
     cancelPendingCouponRevalidation()
+    if (!isHydrated.value) {
+      hasClearedBeforeHydrate = true
+    }
     items.value = []
     appliedCoupon.value = null
+    if (import.meta.client && typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      try {
+        window.localStorage.setItem('keras_cart_items', '[]')
+        window.localStorage.removeItem('keras_cart_coupon')
+      } catch {
+        // نادیده گرفتن محدودیت‌های استوریج
+      }
+    }
     if (!options?.silent) {
       toast.info('سبد خرید شما خالی شد.')
     }

@@ -175,6 +175,7 @@ const captchaInput = defineModel<string>('captchaInput', { default: '' })
           >
           <!-- باکس تصویر کپچا -->
           <div
+            data-testid="gateway-captcha-value"
             class="select-none bg-sand/50 border border-sand rounded-xl px-4 py-2 font-mono font-bold tracking-widest text-lg text-ink line-through decoration-rose/50"
           >
             {{ captchaValue }}

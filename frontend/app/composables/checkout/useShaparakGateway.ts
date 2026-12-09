@@ -97,6 +97,7 @@ export function useShaparakGateway() {
   }
 
   const submitPayment = (action: 'success' | 'fail' | 'cancel', isSimulated = false) => {
+    if (isSubmitting.value) return
     if (action !== 'cancel') {
       if (isSimulated && (!cardNumber.value || toEn(cardNumber.value.replace(/\s+/g, '')).length < 16)) {
         fillTestCard('6104 33')

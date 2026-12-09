@@ -120,6 +120,7 @@ export function useCheckoutFunnel() {
   }
 
   const executeOrderCreation = async () => {
+    if (isSubmittingOrder.value) return
     if (isHolidayMode.value) {
       toast.warning(holidayNoticeText.value || 'فروشگاه در حالت تعطیلات است و امکان ثبت سفارش جدید وجود ندارد.')
       return
@@ -127,6 +128,9 @@ export function useCheckoutFunnel() {
     if (cartStore.subtotal < minCartTotal.value) {
       toast.warning(`حداقل مبلغ سفارش برای تسویه حساب ${formatToman(minCartTotal.value)} است.`)
       return
+    }
+    if (import.meta.client) {
+      sessionStorage.removeItem('keras_last_payment_rrn')
     }
 
     isSubmittingOrder.value = true
@@ -208,6 +212,7 @@ export function useCheckoutFunnel() {
 
   // ثبت نهایی سفارش
   const handleFinalSubmit = async () => {
+    if (isSubmittingOrder.value) return
     if (isHolidayMode.value) {
       toast.warning(holidayNoticeText.value || 'فروشگاه در حالت تعطیلات است و امکان ثبت سفارش جدید وجود ندارد.')
       return
