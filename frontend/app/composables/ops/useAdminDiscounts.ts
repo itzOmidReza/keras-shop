@@ -27,6 +27,7 @@ export function useAdminDiscounts() {
   const isLoading = useState<boolean>('admin_discounts_loading', () => false)
   const error = useState<string | null>('admin_discounts_error', () => null)
   const isCreateModalOpen = useState<boolean>('admin_discounts_create_modal_open', () => false)
+  const isCreating = useState<boolean>('admin_discounts_creating', () => false)
   const searchQuery = useState<string>('admin_discounts_search', () => '')
 
   const fetchDiscounts = async () => {
@@ -96,17 +97,19 @@ export function useAdminDiscounts() {
   }
 
   const createDiscount = async (data: Partial<AdminDiscountCoupon>) => {
+    if (isCreating.value) return null
     if (!data.code) {
       toast.error('کد کوپن الزامی است.')
       return null
     }
 
-    const code = data.code.trim().toUpperCase()
+    const code = toEn(data.code).trim().toUpperCase()
     if (discountsList.value.some((d) => d.code === code)) {
       toast.error('این کد تخفیف قبلاً ایجاد شده است.')
       return null
     }
 
+    isCreating.value = true
     try {
       const rawExpires = data.expiresAt?.trim() || ''
       const normalizedExpires = rawExpires
@@ -134,6 +137,8 @@ export function useAdminDiscounts() {
       console.error('Failed to create coupon:', err)
       toast.error(extractApiErrorMessage(err, 'خطا در ایجاد کد تخفیف جدید.'))
       return null
+    } finally {
+      isCreating.value = false
     }
   }
 
@@ -142,6 +147,7 @@ export function useAdminDiscounts() {
     filteredDiscounts,
     searchQuery,
     isLoading,
+    isCreating,
     error,
     isCreateModalOpen,
     toggleDiscount,

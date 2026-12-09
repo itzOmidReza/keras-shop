@@ -198,6 +198,15 @@ const breadcrumb = computed(() => {
   if (path.startsWith('/internal-ops-nexus/articles')) {
     return 'مجله و مقالات'
   }
+  if (path.startsWith('/internal-ops-nexus/reviews')) {
+    return 'نظرات و دیدگاه‌ها'
+  }
+  if (path.startsWith('/internal-ops-nexus/taxonomy')) {
+    return 'ویژگی‌ها و دسته‌بندی'
+  }
+  if (path.startsWith('/internal-ops-nexus/settings')) {
+    return 'تنظیمات فروشگاه'
+  }
   return 'پیشخوان و آمار'
 })
 </script>

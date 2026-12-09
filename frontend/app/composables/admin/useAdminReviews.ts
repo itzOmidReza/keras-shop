@@ -168,7 +168,7 @@ export function useAdminReviews() {
 
   if (import.meta.client) {
     onMounted(() => {
-      if (!isInitialized.value && authStore.isAuthenticated) {
+      if (!isInitialized.value && authStore.isAuthenticated && authStore.user?.role === 'super_admin') {
         fetchReviews()
       }
     })

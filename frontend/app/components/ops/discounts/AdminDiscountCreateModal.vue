@@ -2,10 +2,11 @@
 <script setup lang="ts">
 import { Tag, X } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { formatDate } from '~/utils/format'
+import { formatDate, toEn } from '~/utils/format'
 
 const props = defineProps<{
   open: boolean
+  isSubmitting?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -48,18 +49,25 @@ const formattedExpiresPreview = computed(() => {
 })
 
 const handleCreate = () => {
-  if (!newCoupon.value.code.trim()) {
+  if (props.isSubmitting) return
+  const cleanCode = toEn(newCoupon.value.code).trim().toUpperCase()
+  if (!cleanCode) {
     toast.error('لطفاً کد کوپن تخفیف را وارد کنید.')
     return
   }
-  if (!newCoupon.value.value || newCoupon.value.value <= 0) {
+  const numericVal = Number(newCoupon.value.value)
+  if (!numericVal || numericVal <= 0) {
     toast.error('لطفاً مقدار تخفیف معتبر (بزرگتر از صفر) وارد کنید.')
+    return
+  }
+  if (newCoupon.value.type === 'percent' && numericVal > 100) {
+    toast.error('درصد تخفیف نمی‌تواند بیشتر از ۱۰۰٪ باشد.')
     return
   }
   emit('create', {
     ...newCoupon.value,
-    code: newCoupon.value.code.trim(),
-    value: Number.isFinite(Number(newCoupon.value.value)) ? Number(newCoupon.value.value) : 0,
+    code: cleanCode,
+    value: Number.isFinite(numericVal) ? numericVal : 0,
     minOrder: Number.isFinite(Number(newCoupon.value.minOrder)) && Number(newCoupon.value.minOrder) >= 0 ? Number(newCoupon.value.minOrder) : 0,
     maxDiscount: Number.isFinite(Number(newCoupon.value.maxDiscount)) && Number(newCoupon.value.maxDiscount) >= 0 ? Number(newCoupon.value.maxDiscount) : 0,
     limit: Number.isFinite(Number(newCoupon.value.limit)) && Number(newCoupon.value.limit) >= 0 ? Number(newCoupon.value.limit) : 0,
@@ -74,6 +82,7 @@ const handleCreate = () => {
       v-if="open"
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs font-sans"
       role="dialog"
+      @click.self="emit('update:open', false)"
     >
       <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-slate-200">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -186,7 +195,8 @@ const handleCreate = () => {
           </button>
           <button
             type="button"
-            class="h-9 px-5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-bold cursor-pointer shadow-2xs"
+            :disabled="isSubmitting"
+            class="h-9 px-5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-bold cursor-pointer shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed"
             @click="handleCreate"
           >
             ثبت کوپن
