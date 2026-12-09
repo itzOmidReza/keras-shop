@@ -40,7 +40,7 @@ const emit = defineEmits<{
             </button>
           </div>
 
-          <div class="font-mono text-sm sm:text-base font-bold tracking-wider text-ink text-center py-1 bg-white rounded-xl border border-sand/40 select-all">
+          <div class="font-mono text-sm sm:text-base font-bold tracking-wider text-ink text-center py-1 px-2 bg-white rounded-xl border border-sand/40 select-all break-all">
             {{ orderData.trackingCode }}
           </div>
         </div>

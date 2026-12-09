@@ -208,8 +208,9 @@ export async function useShopCatalog() {
   const totalPages = computed(() => Math.max(1, Math.ceil(totalItems.value / ITEMS_PER_PAGE)))
 
   watch(
-    [() => route.query.page, totalPages],
+    [() => route.query.page, totalPages, pending],
     () => {
+      if (pending.value) return
       const p = parsePageFromQuery()
       currentPage.value = Math.min(Math.max(1, p), totalPages.value)
     },
@@ -276,6 +277,22 @@ export async function useShopCatalog() {
     filters.value.brand = null
   }
 
+  const apparelCount = computed(
+    () => products.value.filter(p => p.division === 'apparel').length,
+  )
+  const accessoriesCount = computed(
+    () => products.value.filter(p => p.division === 'accessories').length,
+  )
+  const categoryCounts = computed<Record<string, number>>(() => {
+    const counts: Record<string, number> = {}
+    for (const p of products.value) {
+      if (p.category) {
+        counts[p.category] = (counts[p.category] || 0) + 1
+      }
+    }
+    return counts
+  })
+
   const availableColors = computed(() => {
     const map = new Map<string, { name: string; hex: string }>()
     for (const p of products.value || []) {
@@ -288,6 +305,11 @@ export async function useShopCatalog() {
         if (c.name && c.name !== 'پیش‌فرض' && !map.has(c.name)) {
           map.set(c.name, { name: c.name, hex: c.hex || '#1C1917' })
         }
+      }
+    }
+    for (const c of taxonomyStore.colors || []) {
+      if (c.name && c.name !== 'پیش‌فرض' && !map.has(c.name)) {
+        map.set(c.name, { name: c.name, hex: c.hex || '#1C1917' })
       }
     }
     return Array.from(map.values())
@@ -323,6 +345,9 @@ export async function useShopCatalog() {
     startIndex,
     endIndex,
     paginatedProducts,
+    apparelCount,
+    accessoriesCount,
+    categoryCounts,
     availableColors,
     activeFilterCount,
     paginationPages,

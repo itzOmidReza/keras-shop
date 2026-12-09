@@ -54,12 +54,12 @@ export const useWishlistStore = defineStore('wishlist', () => {
   const itemCount = computed(() => (items.value || []).length)
 
   const isInWishlist = (productId: number | string): boolean => {
-    return items.value.some((item) => item.id === productId)
+    return items.value.some((item) => String(item.id) === String(productId))
   }
 
   // ۳. اکشن‌ها (Actions)
   function toggleWishlist(product: ProductListItem | ProductDetail | WishlistItem) {
-    const existingIndex = items.value.findIndex((item) => item.id === product.id)
+    const existingIndex = items.value.findIndex((item) => String(item.id) === String(product.id))
 
     if (existingIndex > -1) {
       items.value.splice(existingIndex, 1)
@@ -109,8 +109,8 @@ export const useWishlistStore = defineStore('wishlist', () => {
   }
 
   function removeItem(productId: number | string) {
-    const target = items.value.find((item) => item.id === productId)
-    items.value = items.value.filter((item) => item.id !== productId)
+    const target = items.value.find((item) => String(item.id) === String(productId))
+    items.value = items.value.filter((item) => String(item.id) !== String(productId))
     if (target) {
       toast.info(`«${target.title}» از لیست علاقه‌مندی‌ها حذف شد.`)
     }

@@ -1,7 +1,7 @@
 <!-- frontend/app/components/product/ProductGallery.vue -->
 <script setup lang="ts">
 import type { ProductImage } from '~/types/domain'
-import { Eye } from '@lucide/vue'
+import { Eye, Maximize2, X, ChevronRight, ChevronLeft } from '@lucide/vue'
 
 const props = defineProps<{
   images: ProductImage[]
@@ -15,6 +15,33 @@ const activeIndex = ref(0)
 const isImageLoading = ref(true)
 const failedIndices = ref<Set<number>>(new Set())
 const mainImgRef = ref<{ $el?: Element } | HTMLImageElement | null>(null)
+const isZoomOpen = ref(false)
+
+const stepImage = (delta: number) => {
+  if (props.images.length <= 1) return
+  activeIndex.value = (activeIndex.value + delta + props.images.length) % props.images.length
+}
+
+const handleGalleryKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && isZoomOpen.value) {
+    isZoomOpen.value = false
+    return
+  }
+  if (!isZoomOpen.value) return
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    stepImage(1)
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    stepImage(-1)
+  }
+}
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    document.removeEventListener('keydown', handleGalleryKeydown)
+  }
+})
 
 const syncCachedImageState = () => {
   const instance = mainImgRef.value
@@ -32,6 +59,9 @@ const syncCachedImageState = () => {
 
 onMounted(() => {
   syncCachedImageState()
+  if (typeof window !== 'undefined') {
+    document.addEventListener('keydown', handleGalleryKeydown)
+  }
 })
 
 watch(activeIndex, async () => {
@@ -138,6 +168,7 @@ const displayBadge = computed(() => {
         <div class="w-8 h-8 rounded-full border-2 border-sand border-t-rose/70 animate-spin opacity-40" />
       </div>
 
+      <!-- تصویر اصلی بزرگ ادیتوریال (قابل کلیک برای بزرگنمایی) -->
       <NuxtImg
         ref="mainImgRef"
         :src="currentImage"
@@ -147,10 +178,21 @@ const displayBadge = computed(() => {
         priority
         :fetchpriority="activeIndex === 0 ? 'high' : undefined"
         decoding="async"
-        class="w-full h-full object-cover object-center transition-all duration-300 relative z-1"
+        class="w-full h-full object-cover object-center transition-all duration-300 relative z-1 cursor-zoom-in"
         @load="onMainImageLoad"
         @error="handleMainImageError"
+        @click="isZoomOpen = true"
       />
+
+      <button
+        type="button"
+        data-testid="gallery-zoom-btn"
+        aria-label="بزرگنمایی تصویر محصول"
+        class="absolute bottom-4 inset-e-4 z-2 w-9 h-9 rounded-full bg-paper/90 hover:bg-white text-ink shadow-xs border border-sand/60 flex items-center justify-center transition-colors cursor-pointer"
+        @click="isZoomOpen = true"
+      >
+        <Maximize2 class="w-4 h-4" />
+      </button>
 
       <!-- بج کالکشن / فصل -->
       <span
@@ -169,5 +211,53 @@ const displayBadge = computed(() => {
         <span>تست عدم عبور نور (Squat-Proof)</span>
       </div>
     </div>
+
+    <!-- مودال بزرگنمایی گالری (Lightbox) -->
+    <Teleport to="body">
+      <div
+        v-if="isZoomOpen"
+        data-testid="gallery-lightbox"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="`نمایش بزرگ ${title}`"
+        class="fixed inset-0 z-50 bg-ink/90 backdrop-blur-xs flex items-center justify-center p-4"
+        @click.self="isZoomOpen = false"
+      >
+        <button
+          type="button"
+          aria-label="بستن بزرگنمایی"
+          class="absolute top-4 inset-e-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+          @click="isZoomOpen = false"
+        >
+          <X class="w-5 h-5" />
+        </button>
+
+        <button
+          v-if="images.length > 1"
+          type="button"
+          aria-label="تصویر قبلی"
+          class="absolute inset-s-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+          @click="stepImage(-1)"
+        >
+          <ChevronRight class="w-5 h-5" />
+        </button>
+
+        <img
+          :src="currentImage"
+          :alt="title"
+          class="max-h-[88vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+        >
+
+        <button
+          v-if="images.length > 1"
+          type="button"
+          aria-label="تصویر بعدی"
+          class="absolute inset-e-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+          @click="stepImage(1)"
+        >
+          <ChevronLeft class="w-5 h-5" />
+        </button>
+      </div>
+    </Teleport>
   </div>
 </template>

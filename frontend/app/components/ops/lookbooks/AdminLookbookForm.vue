@@ -22,6 +22,7 @@ import {
 import { toast } from 'vue-sonner'
 import { extractApiErrorMessage } from '~/utils/apiError'
 import { toFa, formatToman } from '~/utils/format'
+import { optimizeImageForUpload, formatCompressionNotice } from '~/utils/imageOptimizer'
 import type { Product, StyleLookbook } from '~/types/domain'
 
 const props = defineProps<{
@@ -226,14 +227,22 @@ const handleCoverFile = async (file: File) => {
     return
   }
 
-  if (file.size > 10 * 1024 * 1024) {
+  isUploadingCover.value = true
+  const { file: optimizedFile, optimized, originalSize, optimizedSize } = await optimizeImageForUpload(file)
+
+  if (optimizedFile.size > 10 * 1024 * 1024) {
+    isUploadingCover.value = false
     toast.error('حجم تصویر کاور نباید بیش از ۱۰ مگابایت باشد.')
     return
   }
 
-  pendingCoverFile.value = file
+  if (optimized) {
+    toast.info(formatCompressionNotice(originalSize, optimizedSize))
+  }
 
-  const url = await uploadFileToServer(file)
+  pendingCoverFile.value = optimizedFile
+
+  const url = await uploadFileToServer(optimizedFile)
   if (url) {
     coverPreview.value = url
     pendingCoverFile.value = null

@@ -79,6 +79,7 @@ const fitLabelMap: Record<string, string> = {
 }
 
 const handleSubmitReview = async () => {
+  if (isSubmitting.value) return
   if (!newComment.value.trim()) {
     toast.error('لطفاً نظر و تجربه استفاده خود را بنویسید.')
     return
@@ -155,8 +156,9 @@ const handleSubmitReview = async () => {
           <form class="space-y-4 pt-2" @submit.prevent="handleSubmitReview">
             <!-- نام خریدار -->
             <div class="space-y-1.5 text-start">
-              <label class="text-xs font-bold text-ink">نام یا نام مستعار</label>
+              <label for="review-author" class="text-xs font-bold text-ink">نام یا نام مستعار</label>
               <input
+                id="review-author"
                 v-model="newAuthor"
                 type="text"
                 placeholder="مثلاً: سارا م."
@@ -237,8 +239,9 @@ const handleSubmitReview = async () => {
 
             <!-- متن دیدگاه -->
             <div class="space-y-1.5 text-start">
-              <label class="text-xs font-bold text-ink">متن دیدگاه و تجربه استفاده</label>
+              <label for="review-comment" class="text-xs font-bold text-ink">متن دیدگاه و تجربه استفاده</label>
               <textarea
+                id="review-comment"
                 v-model="newComment"
                 rows="3"
                 required
@@ -261,9 +264,10 @@ const handleSubmitReview = async () => {
               <Button
                 type="submit"
                 size="sm"
-                class="bg-rose text-white hover:bg-rose/90 rounded-xl text-xs font-bold px-5 cursor-pointer"
+                :disabled="isSubmitting"
+                class="bg-rose text-white hover:bg-rose/90 rounded-xl text-xs font-bold px-5 cursor-pointer disabled:opacity-50"
               >
-                ارسال دیدگاه
+                {{ isSubmitting ? 'در حال ارسال...' : 'ارسال دیدگاه' }}
               </Button>
             </div>
           </form>

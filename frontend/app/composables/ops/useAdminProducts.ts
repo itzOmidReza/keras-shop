@@ -578,6 +578,20 @@ export function useAdminProducts() {
   watch(() => productForm.value.basePrice, (n, o) => cascadeProductPriceToVariants('sellingPrice', n, o))
   watch(() => productForm.value.salePrice, (n, o) => cascadeProductPriceToVariants('discountPrice', n, o))
 
+  const buildSafeVariantSku = (rawSlug: string, size: string, colorIdx: number): string => {
+    const asciiSlug = rawSlug
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 20)
+    const fallbackTag = import.meta.client ? Date.now().toString(36).slice(-4).toUpperCase() : 'NEW'
+    const slugPart = asciiSlug || `PRD-${fallbackTag}`
+    const sizePart = size.replace(/[^a-zA-Z0-9]+/g, '').toUpperCase().slice(0, 8) || 'STD'
+    return `KRS-${slugPart}-${sizePart}-C${colorIdx + 1}`.slice(0, 48)
+  }
+
   // تولید خودکار جدول تنوع‌ها
   const regenerateVariants = () => {
     const colors = productForm.value.selectedColors
@@ -592,6 +606,7 @@ export function useAdminProducts() {
     const defaultSell = parseOptionalPrice(productForm.value.basePrice)
     const defaultDisc = parseOptionalPrice(productForm.value.salePrice)
 
+    const rawSlug = productForm.value.slug.trim()
     const newVariants: AdminProductVariant[] = []
     colors.forEach((color, colorIdx) => {
       for (const size of sizes) {
@@ -599,7 +614,6 @@ export function useAdminProducts() {
         const existing = productForm.value.variants.find(
           (v) => v.color === color.name && v.size === size,
         )
-        const cleanSlug = (productForm.value.slug || 'ITEM').trim()
         newVariants.push({
           adminVariantId: existing?.adminVariantId,
           color: color.name,
@@ -609,7 +623,7 @@ export function useAdminProducts() {
           costPrice: existing ? existing.costPrice : defaultCost,
           sellingPrice: existing ? existing.sellingPrice : defaultSell,
           discountPrice: existing ? existing.discountPrice : defaultDisc,
-          sku: existing?.sku || `KRS-${cleanSlug}-${size}-C${colorIdx + 1}`,
+          sku: existing?.sku || buildSafeVariantSku(rawSlug, size, colorIdx),
         })
       }
     })
@@ -888,7 +902,7 @@ export function useAdminProducts() {
       const safeStock = Math.max(0, Math.round(Number(v.stock) || 0))
       return {
         id: v.adminVariantId || (9000 + i),
-        sku: v.sku,
+        sku: v.adminVariantId ? v.sku : v.sku.slice(0, 48),
         color: v.color,
         color_hex: v.colorHex,
         size: v.size,

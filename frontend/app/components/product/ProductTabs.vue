@@ -85,30 +85,30 @@ const careInstructions = productContent.tabs.careInstructions.map((item, idx) =>
 </script>
 
 <template>
-  <section class="mt-16 pt-10 border-t border-sand" aria-label="اطلاعات و نقد و بررسی محصول">
-    <Tabs default-value="description" class="w-full">
+  <section class="mt-16 pt-10 border-t border-sand overflow-x-clip" aria-label="اطلاعات و نقد و بررسی محصول">
+    <Tabs default-value="description" class="w-full min-w-0">
       <!-- منوی تب‌ها با تفکیک کامل توضیحات کلی و مشخصات فنی -->
       <TabsList
         class="bg-transparent border-b border-sand w-full justify-start rounded-none h-auto p-0 gap-6 sm:gap-10 overflow-x-auto scrollbar-none">
         <TabsTrigger
 value="description"
           class="data-[state=active]:border-b-2 data-[state=active]:border-rose data-[state=active]:text-ink text-muted-foreground pb-3 text-sm font-bold rounded-none bg-transparent shadow-none transition-colors shrink-0">
-          <h2>بررسی تخصصی و توضیحات</h2>
+          <span>بررسی تخصصی و توضیحات</span>
         </TabsTrigger>
         <TabsTrigger
 value="specs"
           class="data-[state=active]:border-b-2 data-[state=active]:border-rose data-[state=active]:text-ink text-muted-foreground pb-3 text-sm font-bold rounded-none bg-transparent shadow-none transition-colors shrink-0">
-          <h2>مشخصات فنی و دوخت</h2>
+          <span>مشخصات فنی و دوخت</span>
         </TabsTrigger>
         <TabsTrigger
           value="materials"
           class="data-[state=active]:border-b-2 data-[state=active]:border-rose data-[state=active]:text-ink text-muted-foreground pb-3 text-sm font-bold rounded-none bg-transparent shadow-none transition-colors shrink-0">
-          <h2>مشخصات کلیدی و نگهداری</h2>
+          <span>مشخصات کلیدی و نگهداری</span>
         </TabsTrigger>
         <TabsTrigger
 value="care"
           class="data-[state=active]:border-b-2 data-[state=active]:border-rose data-[state=active]:text-ink text-muted-foreground pb-3 text-sm font-bold rounded-none bg-transparent shadow-none transition-colors shrink-0">
-          <h2>دستورالعمل نگهداری</h2>
+          <span>دستورالعمل نگهداری</span>
         </TabsTrigger>
       </TabsList>
 

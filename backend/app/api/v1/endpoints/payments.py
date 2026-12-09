@@ -32,8 +32,8 @@ class PaymentVerifyBody(BaseModel):
     authority: Optional[str] = None
     ref_num: Optional[str] = Field(default=None, alias="RefNum")
     res_num: Optional[str] = Field(default=None, alias="ResNum")
-    state: str = Field(default="OK", alias="State")
-    status: Optional[str] = Field(default=None)
+    state: Optional[str] = Field(default=None, alias="State")
+    status: Optional[str] = Field(default=None, alias="Status")
 
 
 class PaymentVerifyResponse(BaseModel):
@@ -75,7 +75,10 @@ async def request_payment(
             status_code=400,
         )
 
-    callback_url = f"{settings.FRONTEND_URL.rstrip('/')}/payment/callback?order_id={order.id}"
+    callback_url = settings.SEP_REDIRECT_URL.strip() or f"{settings.FRONTEND_URL.rstrip('/')}/payment/callback?order_id={order.id}"
+    if settings.SEP_REDIRECT_URL.strip() and "order_id=" not in callback_url:
+        sep = "&" if "?" in callback_url else "?"
+        callback_url = f"{callback_url}{sep}order_id={order.id}"
     token, payment_url = await payment_service.request_payment(
         amount_rial=order.total_amount_rial,
         res_num=order.order_number,
@@ -120,7 +123,8 @@ async def verify_payment(
     current_user: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaymentVerifyResponse:
-    resolved_state = payload.state or ("OK" if payload.status == "OK" else "NOK")
+    is_ok = (payload.state == "OK") or (str(payload.status or "").strip() in ("2", "OK"))
+    resolved_state = "OK" if is_ok else (payload.state or payload.status or "NOK")
     if resolved_state != "OK":
         if not current_user:
             raise DomainException(

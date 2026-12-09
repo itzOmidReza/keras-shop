@@ -12,6 +12,7 @@ import {
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { optimizeImageForUpload, formatCompressionNotice } from '~/utils/imageOptimizer'
 
 const props = withDefaults(
   defineProps<{
@@ -96,13 +97,8 @@ const processFiles = async (files: FileList | File[]) => {
     return
   }
 
-  // بررسی حجم فایل‌ها (حداکثر ۱۰ مگابایت برای هر فایل)
+  // بررسی حجم فایل‌ها (حداکثر ۱۰ مگابایت پس از بهینه‌سازی)
   const MAX_SIZE = 10 * 1024 * 1024
-  const oversized = imageFiles.find((f) => f.size > MAX_SIZE)
-  if (oversized) {
-    toast.error(`حجم تصویر «${oversized.name}» بیش از حد مجاز (۱۰ مگابایت) است.`)
-    return
-  }
 
   isProcessing.value = true
   emit('filesSelected', imageFiles)
@@ -111,8 +107,20 @@ const processFiles = async (files: FileList | File[]) => {
     const authStore = useAuthStore()
     const headers = authStore.getAuthHeaders()
     const uploadedUrls: string[] = []
+    let optimizedOriginalTotal = 0
+    let optimizedFinalTotal = 0
 
-    for (const file of imageFiles) {
+    for (const rawFile of imageFiles) {
+      const { file, optimized, originalSize, optimizedSize } = await optimizeImageForUpload(rawFile)
+      if (file.size > MAX_SIZE) {
+        toast.error(`حجم تصویر «${file.name}» بیش از حد مجاز (۱۰ مگابایت) است.`)
+        continue
+      }
+      if (optimized) {
+        optimizedOriginalTotal += originalSize
+        optimizedFinalTotal += optimizedSize
+      }
+
       const formData = new FormData()
       formData.append('file', file)
       try {
@@ -128,6 +136,10 @@ const processFiles = async (files: FileList | File[]) => {
         console.error('Storage upload endpoint returned error:', uploadErr)
         toast.error(extractApiErrorMessage(uploadErr, `خطا در آپلود تصویر «${file.name}» روی سرور`))
       }
+    }
+
+    if (optimizedOriginalTotal > optimizedFinalTotal) {
+      toast.info(formatCompressionNotice(optimizedOriginalTotal, optimizedFinalTotal))
     }
 
     if (uploadedUrls.length > 0) {

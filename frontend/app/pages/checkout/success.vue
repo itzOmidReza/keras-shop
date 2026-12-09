@@ -37,15 +37,16 @@ const loadSuccessOrder = async () => {
   const orderNum = Array.isArray(rawOrder) ? rawOrder[0] : rawOrder
 
   const rawRrn = route.query.rrn
-  if (rawRrn && typeof rawRrn === 'string') {
-    rrn.value = rawRrn
-  } else if (import.meta.client) {
-    rrn.value = sessionStorage.getItem('keras_last_payment_rrn')
-  }
+  const explicitRrn = rawRrn && typeof rawRrn === 'string' ? rawRrn : null
 
   if (orderNum) {
     if (lastReceipt && lastReceipt.orderNumber === orderNum) {
       order.value = lastReceipt
+      rrn.value = explicitRrn || (
+        lastReceipt.paymentMethod === 'online_gateway' && import.meta.client
+          ? sessionStorage.getItem('keras_last_payment_rrn')
+          : null
+      )
       return
     }
     try {
@@ -55,6 +56,11 @@ const loadSuccessOrder = async () => {
       })
       if (fetched && fetched.orderNumber) {
         order.value = fetched
+        rrn.value = explicitRrn || (
+          fetched.paymentMethod === 'online_gateway' && import.meta.client
+            ? sessionStorage.getItem('keras_last_payment_rrn')
+            : null
+        )
         return
       }
     } catch {
@@ -64,6 +70,11 @@ const loadSuccessOrder = async () => {
   }
 
   order.value = lastReceipt
+  rrn.value = explicitRrn || (
+    lastReceipt?.paymentMethod === 'online_gateway' && import.meta.client
+      ? sessionStorage.getItem('keras_last_payment_rrn')
+      : null
+  )
 }
 
 onMounted(() => {

@@ -14,6 +14,9 @@ defineProps<{
   totalItems: number
   minPrice: number
   maxPrice: number
+  apparelCount?: number
+  accessoriesCount?: number
+  categoryCounts?: Record<string, number>
   availableColors?: { name: string; hex: string }[]
 }>()
 
@@ -40,6 +43,9 @@ const emit = defineEmits<{
       <FilterPanel
         :model-value="modelValue"
         :available-colors="availableColors"
+        :apparel-count="apparelCount"
+        :accessories-count="accessoriesCount"
+        :category-counts="categoryCounts"
         :total-items="totalItems"
         :min-price="minPrice"
         :max-price="maxPrice"

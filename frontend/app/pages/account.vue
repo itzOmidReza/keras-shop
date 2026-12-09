@@ -29,11 +29,10 @@ const {
   recentOrder,
 } = useAccountDashboard()
 
-// تازه نگه‌داشتن داده‌های حساب کاربری
 onMounted(async () => {
+  await authStore.ensureInitialized()
   if (authStore.isAuthenticated) {
     await Promise.all([
-      authStore.fetchProfile(),
       authStore.fetchAddresses(),
       authStore.fetchOrders(),
     ])
@@ -50,7 +49,7 @@ watch(() => authStore.isAuthenticated, (isAuth) => {
 </script>
 
 <template>
-  <div :class="authStore.isAuthenticated ? 'w-full' : 'container mx-auto px-4 py-8 lg:py-12 max-w-5xl'">
+  <div :class="(authStore.isHydrated && authStore.isAuthenticated) ? 'w-full' : 'container mx-auto px-4 py-8 lg:py-12 max-w-5xl'">
     <!-- وضعیت در حال هیدراتاسیون اولیه -->
     <div v-if="!authStore.isHydrated" class="py-24 text-center space-y-3">
       <div class="w-10 h-10 border-2 border-sand border-t-rose rounded-full animate-spin mx-auto" />

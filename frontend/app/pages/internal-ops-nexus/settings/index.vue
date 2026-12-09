@@ -34,6 +34,12 @@ const tabs = [
   { id: 'integrations', label: 'سئو و ابزارها', icon: Cpu, color: 'text-clay' },
 ]
 
+onMounted(() => {
+  if (!settingsStore.isLoading) {
+    void settingsStore.fetchSettings()
+  }
+})
+
 const handleSave = () => settingsStore.updateSettings(form.value)
 const handleReset = async () => {
   await settingsStore.resetSettings()

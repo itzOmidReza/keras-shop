@@ -40,6 +40,9 @@ const {
   totalItems,
   totalPages,
   paginatedProducts,
+  apparelCount,
+  accessoriesCount,
+  categoryCounts,
   availableColors,
   activeFilterCount,
   paginationPages,
@@ -97,6 +100,7 @@ const resetPrice = () => {
           <div class="flex items-center gap-3">
             <Button
               variant="outline"
+              data-testid="open-filters-btn"
               class="h-10 px-4 gap-2 text-xs font-bold rounded-xl border-sand bg-white text-ink hover:bg-sand/30 hover:border-sand/90 cursor-pointer shadow-2xs transition-all active:scale-98"
               @click="isFilterDrawerOpen = true"
             >
@@ -188,6 +192,9 @@ const resetPrice = () => {
       v-model:open="isFilterDrawerOpen"
       v-model="filters"
       :available-colors="availableColors"
+      :apparel-count="apparelCount"
+      :accessories-count="accessoriesCount"
+      :category-counts="categoryCounts"
       :total-items="totalItems"
       :min-price="DEFAULT_MIN_PRICE"
       :max-price="DEFAULT_MAX_PRICE"
