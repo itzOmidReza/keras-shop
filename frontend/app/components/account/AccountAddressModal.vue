@@ -20,7 +20,7 @@ const {
 
 <template>
   <Dialog :open="isAddressModalOpen" @update:open="(val: boolean) => isAddressModalOpen = val">
-    <DialogContent class="max-w-lg w-[calc(100%-2rem)] rounded-3xl border border-sand bg-paper p-6 sm:p-8 shadow-xl text-ink" dir="rtl">
+    <DialogContent class="max-w-lg w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto rounded-3xl border border-sand bg-paper p-6 sm:p-8 shadow-xl text-ink" dir="rtl">
       <button
         type="button"
         class="absolute inset-e-4 top-4 w-8 h-8 rounded-full bg-sand/30 hover:bg-sand/60 text-ink/70 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
@@ -97,7 +97,7 @@ const {
               v-model="newAddressForm.province"
               class="w-full h-10 rounded-xl border border-sand bg-white px-3 text-xs text-ink focus:border-rose focus:outline-none"
             >
-              <option value="" disabled selected>انتخاب استان...</option>
+              <option value="" disabled>انتخاب استان...</option>
               <option v-for="prov in IRAN_PROVINCES" :key="prov" :value="prov">
                 {{ prov }}
               </option>

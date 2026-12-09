@@ -15,7 +15,7 @@ const emit = defineEmits<{
 
 <template>
   <div class="space-y-6">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-base font-bold text-ink">نشانی‌های ثبت‌شده</h2>
         <p class="text-xs text-muted-foreground mt-0.5">آدرس‌های ذخیره شده جهت تسریع در فرآیند ثبت سفارش</p>
@@ -38,7 +38,7 @@ const emit = defineEmits<{
         class="rounded-3xl border bg-white p-5 space-y-3 transition-all relative"
         :class="addr.isDefault ? 'border-rose shadow-xs ring-1 ring-rose/20' : 'border-sand shadow-2xs'"
       >
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-ink">{{ addr.title }}</span>
             <span

@@ -49,7 +49,7 @@ const getStepIcon = (index: number) => {
         
         <div
           v-for="(event, idx) in props.timeline"
-          :key="event.title"
+          :key="`${event.status}-${idx}`"
           class="relative z-10 flex flex-col items-center text-center max-w-[200px]"
         >
           <!-- دایره وضعیت مرحله -->
@@ -102,7 +102,7 @@ const getStepIcon = (index: number) => {
 
       <div
         v-for="(event, idx) in props.timeline"
-        :key="event.title"
+        :key="`${event.status}-mobile-${idx}`"
         class="relative space-y-1.5"
       >
         <!-- نشانگر دایره‌ای روی خط عمودی -->
