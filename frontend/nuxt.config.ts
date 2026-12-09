@@ -132,6 +132,7 @@ export default defineNuxtConfig({
     '/_nuxt/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     '/fonts/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     '/images/**': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
+    '/uploads/**': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
 
     // مسیرهای خصوصی و تراکنشی بدون کش سروری یا مرورگر
     '/cart': { ssr: false, robots: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } },
