@@ -86,7 +86,7 @@ class Settings(BaseSettings):
     STORAGE_USERNAME: str = ""
     STORAGE_PASSWORD: str = ""
     STORAGE_BASE_PATH: str = "public_html/products"
-    STORAGE_CDN_URL: str = "https://dl.kerass.ir"
+    STORAGE_CDN_URL: str = "/media"
 
 
     model_config = SettingsConfigDict(
