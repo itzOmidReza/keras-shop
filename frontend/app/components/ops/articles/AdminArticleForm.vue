@@ -23,6 +23,7 @@ import {
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { extractApiErrorMessage } from '~/utils/apiError'
+import { optimizeImageForUpload, formatCompressionNotice } from '~/utils/imageOptimizer'
 import { toEn } from '~/utils/format'
 import type { ArticleCategory, ArticleSection, LinkedGarment, ProductListItem } from '~/types/domain'
 
@@ -116,15 +117,19 @@ const uploadCoverFile = async (file: File) => {
     return
   }
 
-  if (file.size > 10 * 1024 * 1024) {
-    toast.error('حجم تصویر کاور نباید بیش از ۱۰ مگابایت باشد.')
-    return
-  }
-
   isUploadingCover.value = true
   try {
+    const { file: optimizedFile, optimized, originalSize, optimizedSize } = await optimizeImageForUpload(file)
+    if (optimizedFile.size > 10 * 1024 * 1024) {
+      toast.error('حجم تصویر کاور نباید بیش از ۱۰ مگابایت باشد.')
+      return
+    }
+    if (optimized) {
+      toast.info(formatCompressionNotice(originalSize, optimizedSize))
+    }
+
     const formData = new FormData()
-    formData.append('file', file)
+    formData.append('file', optimizedFile)
     const res = await $fetch<{ url: string }>('/api/admin/products/upload', {
       method: 'POST',
       body: formData,
