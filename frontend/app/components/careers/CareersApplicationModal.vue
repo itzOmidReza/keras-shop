@@ -2,7 +2,7 @@
 import { X, Upload, Send } from '@lucide/vue'
 import type { JobPosition } from '~/composables/careers/useCareers'
 
-defineProps<{
+const props = defineProps<{
   activeJob: JobPosition | null
   isOpen: boolean
   resumeFileName: string | null
@@ -13,6 +13,24 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'close' | 'fileSimulate' | 'submit'): void
 }>()
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (props.isOpen && e.key === 'Escape') {
+    emit('close')
+  }
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined') {
+    document.addEventListener('keydown', handleKeydown)
+  }
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    document.removeEventListener('keydown', handleKeydown)
+  }
+})
 
 const applicantName = defineModel<string>('applicantName', { default: '' })
 const applicantPhone = defineModel<string>('applicantPhone', { default: '' })

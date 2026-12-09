@@ -20,10 +20,17 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const route = useRoute()
 const wishlistStore = useWishlistStore()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
 const { settings, brandNameFa } = useSiteSettings()
+
+watch(() => route.fullPath, () => {
+  if (props.isOpen) {
+    emit('close')
+  }
+})
 
 defineOptions({
   inheritAttrs: false,

@@ -68,7 +68,7 @@ const fetchSuggestions = async (searchVal: string) => {
 
   try {
     const data = await $fetch<SearchSuggestionsResponse>('/api/search/suggestions', {
-      query: { q: searchVal.trim() },
+      query: { q: normalized },
       signal: controller.signal,
     })
     if (seq !== requestSeq || controller.signal.aborted) return
@@ -93,7 +93,10 @@ const fetchSuggestions = async (searchVal: string) => {
 watch(query, (newVal) => {
   if (debounceTimer) clearTimeout(debounceTimer)
 
-  if (newVal.trim().length < 2) {
+  if (toEn(newVal.trim()).length < 2) {
+    requestSeq++
+    activeAbortController?.abort()
+    activeAbortController = null
     suggestions.value = null
     isLoading.value = false
     isOpen.value = false
@@ -108,8 +111,12 @@ watch(query, (newVal) => {
 
 // پاکسازی ورودی جست‌وجو
 const clearQuery = () => {
+  requestSeq++
+  activeAbortController?.abort()
+  activeAbortController = null
   query.value = ''
   suggestions.value = null
+  isLoading.value = false
   isOpen.value = false
   highlightedIndex.value = -1
   inputRef.value?.focus()
@@ -117,12 +124,12 @@ const clearQuery = () => {
 
 // ناوبری و انتخاب‌ها
 const executeFullSearch = () => {
-  if (!query.value.trim()) return
-  const q = query.value.trim()
+  const normalizedQuery = toEn(query.value.trim())
+  if (!normalizedQuery) return
   isOpen.value = false
   emit('select')
   emit('close')
-  navigateTo(`/shop?q=${encodeURIComponent(q)}`)
+  navigateTo(`/shop?q=${encodeURIComponent(normalizedQuery)}`)
 }
 
 const selectCategory = (category: SearchCategorySuggestion) => {
@@ -247,6 +254,7 @@ onUnmounted(() => {
         :id="inputId"
         ref="inputRef"
         v-model="query"
+        data-testid="search-autocomplete-input"
         type="text"
         :placeholder="placeholder"
         autocomplete="off"
@@ -286,6 +294,7 @@ onUnmounted(() => {
     <!-- دراپ‌داون نتایج شناور (Autocomplete Popover) -->
     <div
       v-if="isOpen && (suggestions || isLoading)"
+      data-testid="search-autocomplete-dropdown"
       class="absolute inset-x-0 top-full mt-2 z-50 rounded-2xl border border-sand/60 bg-paper/95 backdrop-blur-md shadow-xl overflow-hidden max-h-[75vh] flex flex-col"
       dir="rtl"
     >
