@@ -164,6 +164,13 @@ export function useCatalogFilters(options: UseCatalogFiltersOptions) {
   // ویرایشگرهای فیلدها در پیش‌نویس
   const setDivision = (val: ProductDivision | null) => {
     draftFilters.value.division = val
+    if (val === 'apparel') {
+      const accessorySlugs = new Set<string>(ACCESSORY_CATEGORIES.map(c => c.slug))
+      draftFilters.value.categories = draftFilters.value.categories.filter(c => !accessorySlugs.has(c))
+    } else if (val === 'accessories') {
+      const apparelSlugs = new Set<string>(APPAREL_CATEGORIES.map(c => c.slug))
+      draftFilters.value.categories = draftFilters.value.categories.filter(c => !apparelSlugs.has(c))
+    }
   }
 
   const setCategories = (val: ProductCategory[]) => {
