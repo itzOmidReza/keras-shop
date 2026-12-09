@@ -44,7 +44,7 @@ const handleRemove = () => {
     </NuxtLink>
 
     <!-- جزئیات محصول و قیمت -->
-    <div class="flex-1 min-w-0 flex flex-col justify-between h-20 py-0.5">
+    <div class="flex-1 min-w-0 flex flex-col justify-between min-h-20 py-0.5 gap-1">
       <div>
         <div class="flex items-start justify-between gap-2">
           <NuxtLink
