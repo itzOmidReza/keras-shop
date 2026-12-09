@@ -74,7 +74,7 @@ services:
       STORAGE_USERNAME: ${STORAGE_USERNAME:-}
       STORAGE_PASSWORD: ${STORAGE_PASSWORD:-}
       STORAGE_BASE_PATH: ${STORAGE_BASE_PATH:-public_html/products}
-      STORAGE_CDN_URL: ${STORAGE_CDN_URL:-https://dl.kerass.ir}
+      STORAGE_CDN_URL: ${STORAGE_CDN_URL:-/media}
       FARAZSMS_API_KEY: ${FARAZSMS_API_KEY:-}
       FARAZSMS_ORIGINATOR: ${FARAZSMS_ORIGINATOR:-90008361}
       FARAZSMS_PATTERN_CODE: ${FARAZSMS_PATTERN_CODE:-}
@@ -111,8 +111,9 @@ services:
       PORT: 3000
       BACKEND_URL: http://backend:8000
       NUXT_BACKEND_URL: http://backend:8000
+      NUXT_MINIO_URL: http://minio:9000
       NUXT_PUBLIC_SITE_URL: ${FRONTEND_URL:-http://localhost:3000}
-      NUXT_PUBLIC_CDN_URL: ${STORAGE_CDN_URL:-https://dl.kerass.ir}
+      NUXT_PUBLIC_CDN_URL: ${STORAGE_CDN_URL:-/media}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     healthcheck:
