@@ -101,7 +101,9 @@ function toggleCategory(slug: ProductCategory) {
         @click="emit('update:division', division === div.id ? null : div.id)"
       >
         <span>{{ div.label }}</span>
-        <span class="text-[10px] text-neutral-400 font-mono">({{ toFa(div.count) }})</span>
+        <span class="text-[10px] text-neutral-400 font-mono">
+          ({{ toFa(div.id === 'apparel' ? apparelCount : accessoriesCount) }})
+        </span>
       </button>
     </div>
 

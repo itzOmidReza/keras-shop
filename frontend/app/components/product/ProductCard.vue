@@ -89,6 +89,14 @@ const cardCompareAtPrice = computed(() => {
   return undefined
 })
 
+const isSizeInStock = (size: string): boolean => {
+  const activeVariants = (props.product.variants || []).filter((v) => v.is_active !== false)
+  if (activeVariants.length === 0) return props.product.inStock !== false
+  const chosenColor = activeColorObj.value?.name
+  const match = activeVariants.find((v) => v.size === size && (!chosenColor || v.color === chosenColor))
+  return Boolean(match && match.stock - match.reserved > 0)
+}
+
 const quickAddSize = (size: string, event: Event) => {
   event.stopPropagation()
   event.preventDefault()
@@ -255,8 +263,14 @@ const handleImageError = (event: Event | string) => {
             v-for="s in availableSizes"
             :key="s"
             type="button"
-            class="px-2 py-0.5 text-[10px] font-bold rounded-md border border-sand bg-paper hover:bg-ink hover:text-paper hover:border-ink text-ink transition-colors cursor-pointer active:scale-95"
-            @click.stop.prevent="quickAddSize(s, $event)"
+            :disabled="!isSizeInStock(s)"
+            class="px-2 py-0.5 text-[10px] font-bold rounded-md border border-sand transition-colors"
+            :class="
+              isSizeInStock(s)
+                ? 'bg-paper hover:bg-ink hover:text-paper hover:border-ink text-ink cursor-pointer active:scale-95'
+                : 'bg-sand/30 text-muted-foreground/60 line-through cursor-not-allowed opacity-60'
+            "
+            @click.stop.prevent="isSizeInStock(s) && quickAddSize(s, $event)"
           >
             {{ s }}
           </button>
