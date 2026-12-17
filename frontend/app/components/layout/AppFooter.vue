@@ -100,16 +100,30 @@ const iconMap = {
             </form>
 
             <!-- نمادهای اعتماد الکترونیکی و مجوزها -->
-            <div
-              v-if="settings.integrations.enamadCode || settings.integrations.samandehiCode"
-              class="flex flex-wrap items-center gap-2 pt-3"
-            >
+            <div class="flex flex-wrap items-center gap-3 pt-3">
               <div
-                v-if="settings.integrations.enamadCode"
-                class="px-2.5 py-1 rounded-lg border border-sand bg-sand/20 text-[10px] text-muted-foreground flex items-center gap-1.5 font-bold"
+                class="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-sand bg-white p-1.5 transition-colors hover:border-rose/40"
               >
-                <ShieldCheck class="w-3.5 h-3.5 text-sage" />
-                <span>اینماد: {{ settings.integrations.enamadCode }}</span>
+                <a
+                  referrerpolicy="origin"
+                  target="_blank"
+                  href="https://trustseal.enamad.ir/?id=9177074&Code=MrUcF0WhpsY6Lkyx8DyGZAoAIHpX7Bfn"
+                  aria-label="نماد اعتماد الکترونیکی (اینماد) کراس"
+                  class="flex h-full w-full items-center justify-center"
+                >
+                  <img
+                    referrerpolicy="origin"
+                    src="https://trustseal.enamad.ir/logo.aspx?id=9177074&Code=MrUcF0WhpsY6Lkyx8DyGZAoAIHpX7Bfn"
+                    alt="نماد اعتماد الکترونیکی کراس"
+                    loading="lazy"
+                    decoding="async"
+                    width="80"
+                    height="80"
+                    style="cursor: pointer"
+                    code="MrUcF0WhpsY6Lkyx8DyGZAoAIHpX7Bfn"
+                    class="h-full w-full object-contain"
+                  >
+                </a>
               </div>
               <div
                 v-if="settings.integrations.samandehiCode"
