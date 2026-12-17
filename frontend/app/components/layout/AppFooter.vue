@@ -99,8 +99,8 @@ const iconMap = {
               </button>
             </form>
 
-            <!-- نمادهای اعتماد الکترونیکی و مجوزها -->
-            <div class="flex flex-wrap items-center gap-3 pt-3">
+            <!-- نماد اعتماد الکترونیکی (اینماد) -->
+            <div class="flex items-center justify-center sm:justify-start pt-3">
               <div
                 class="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-sand bg-white p-1.5 transition-colors hover:border-rose/40"
               >
@@ -124,13 +124,6 @@ const iconMap = {
                     class="h-full w-full object-contain"
                   >
                 </a>
-              </div>
-              <div
-                v-if="settings.integrations.samandehiCode"
-                class="px-2.5 py-1 rounded-lg border border-sand bg-sand/20 text-[10px] text-muted-foreground flex items-center gap-1.5 font-bold"
-              >
-                <ShieldCheck class="w-3.5 h-3.5 text-sage" />
-                <span>ساماندهی: {{ settings.integrations.samandehiCode }}</span>
               </div>
             </div>
           </div>
