@@ -16,12 +16,14 @@ export interface OptimizeImageResult {
 }
 
 const SKIPPED_MIME_TYPES = new Set(['image/svg+xml', 'image/gif'])
+const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|avif|bmp)$/i
 const DEFAULT_MAX_DIMENSION = 1400
 const DEFAULT_WEBP_QUALITY = 0.84
 
-function toWebpFilename(originalName: string): string {
+function toOptimizedFilename(originalName: string, mimeType: string): string {
   const base = originalName.replace(/\.[^/.]+$/, '').trim() || 'image'
-  return `${base}.webp`
+  const ext = mimeType === 'image/jpeg' ? 'jpg' : 'webp'
+  return `${base}.${ext}`
 }
 
 async function decodeWithImageElement(file: File): Promise<HTMLImageElement> {
@@ -38,9 +40,9 @@ async function decodeWithImageElement(file: File): Promise<HTMLImageElement> {
   }
 }
 
-function canvasToWebpBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: number): Promise<Blob | null> {
   return new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), 'image/webp', quality)
+    canvas.toBlob((blob) => resolve(blob), mimeType, quality)
   })
 }
 
@@ -80,10 +82,11 @@ export async function optimizeImageForUpload(
     optimizedSize: originalSize,
   }
 
+  const isImageMimeOrExt = file.type.startsWith('image/') || (!file.type && IMAGE_EXT_REGEX.test(file.name))
   if (
     !import.meta.client ||
     typeof document === 'undefined' ||
-    !file.type.startsWith('image/') ||
+    !isImageMimeOrExt ||
     SKIPPED_MIME_TYPES.has(file.type.toLowerCase())
   ) {
     return fallback
@@ -139,13 +142,20 @@ export async function optimizeImageForUpload(
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(source, 0, 0, targetWidth, targetHeight)
 
-    const blob = await canvasToWebpBlob(canvas, quality)
-    if (!blob || blob.size <= 0 || blob.type !== 'image/webp' || blob.size >= originalSize) {
+    let blob = await canvasToBlob(canvas, 'image/webp', quality)
+    let outputMime = 'image/webp'
+    // Fallback to JPEG for browsers like Safari/iOS that return image/png for webp
+    if (!blob || blob.type !== 'image/webp') {
+      blob = await canvasToBlob(canvas, 'image/jpeg', quality)
+      outputMime = 'image/jpeg'
+    }
+
+    if (!blob || blob.size <= 0 || blob.size >= originalSize) {
       return fallback
     }
 
-    const optimizedFile = new File([blob], toWebpFilename(file.name), {
-      type: 'image/webp',
+    const optimizedFile = new File([blob], toOptimizedFilename(file.name, outputMime), {
+      type: outputMime,
       lastModified: file.lastModified,
     })
 

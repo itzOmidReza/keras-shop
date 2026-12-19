@@ -55,3 +55,16 @@ async def test_minio_upload_success(monkeypatch):
     assert calls["make_bucket"] == "keras-media"
     assert calls["put_object"] == ("keras-media", "products/coat.webp", 10, "image/webp")
 
+
+def test_optimize_image_bytes_skips_svg_and_falls_back_safely():
+    service = StorageService()
+    svg_bytes = b"<svg></svg>"
+    out_bytes, out_name = service.optimize_image_bytes(svg_bytes, "logo.svg")
+    assert out_bytes == svg_bytes
+    assert out_name == "logo.svg"
+
+    raw_bytes = b"not-a-real-image"
+    out_bytes2, out_name2 = service.optimize_image_bytes(raw_bytes, "photo.jpg")
+    assert out_bytes2 == raw_bytes
+    assert out_name2 == "photo.jpg"
+
