@@ -7,6 +7,7 @@ import mimetypes
 from pathlib import Path
 import re
 import time
+from typing import Tuple
 import uuid
 
 try:
@@ -47,6 +48,58 @@ class StorageService:
         safe_stem = re.sub(r"-+", "-", safe_stem).strip("-") or default_stem
         unique_suffix = f"{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}"
         return f"{safe_stem}-{unique_suffix}{ext}"
+
+    def optimize_image_bytes(
+        self,
+        file_content: bytes,
+        filename: str,
+        max_dimension: int = 1600,
+        quality: int = 82,
+    ) -> Tuple[bytes, str]:
+        """
+        Server-side image normalization & compression to WebP using Pillow.
+        Ensures heavy client uploads (e.g. 2MB+ photos or Safari uploads) are
+        resized and compressed regardless of browser support.
+        """
+        ext = Path(filename).suffix.lower()
+        if ext in (".svg", ".gif"):
+            return file_content, filename
+
+        try:
+            from PIL import Image, ImageOps
+        except ImportError:
+            logger.warning("Pillow not installed; skipping server-side image compression.")
+            return file_content, filename
+
+        try:
+            with Image.open(io.BytesIO(file_content)) as img:
+                img = ImageOps.exif_transpose(img)
+                if img.mode in ("P", "LA"):
+                    img = img.convert("RGBA")
+                elif img.mode not in ("RGB", "RGBA"):
+                    img = img.convert("RGB")
+
+                width, height = img.size
+                longest = max(width, height)
+                if longest > max_dimension:
+                    scale = max_dimension / float(longest)
+                    new_size = (max(1, int(round(width * scale))), max(1, int(round(height * scale))))
+                    img = img.resize(new_size, Image.Resampling.LANCZOS)
+
+                out = io.BytesIO()
+                img.save(out, format="WEBP", quality=quality, method=4)
+                compressed = out.getvalue()
+
+                if 0 < len(compressed) < len(file_content) or ext != ".webp":
+                    webp_name = f"{Path(filename).stem}.webp"
+                    logger.info(
+                        f"Compressed {filename} ({len(file_content)} -> {len(compressed)} bytes)"
+                    )
+                    return compressed, webp_name
+        except Exception as exc:
+            logger.warning(f"Server-side image compression failed for {filename}: {exc}")
+
+        return file_content, filename
 
     def _sync_ftp_upload(self, file_content: bytes, filename: str, subfolder: str = "products") -> str:
         """Synchronous worker that connects to FTP and writes file."""
