@@ -194,10 +194,15 @@ const uploadFileToServer = async (file: File): Promise<string | null> => {
   isUploadingCover.value = true
   uploadCoverError.value = null
   try {
+    const { file: optimizedFile, optimized, originalSize, optimizedSize } = await optimizeImageForUpload(file)
+    if (optimized) {
+      toast.info(formatCompressionNotice(originalSize, optimizedSize))
+    }
+
     const authStore = useAuthStore()
     const headers = authStore.getAuthHeaders()
     const formData = new FormData()
-    formData.append('file', file)
+    formData.append('file', optimizedFile)
 
     const res = await $fetch<{ url: string }>('/api/admin/products/upload', {
       method: 'POST',

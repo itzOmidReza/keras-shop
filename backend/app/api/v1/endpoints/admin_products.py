@@ -1,3 +1,4 @@
+import asyncio
 import json
 import math
 import re
@@ -302,7 +303,10 @@ async def upload_admin_product_image(
         )
 
     content = await file.read()
-    filename = storage_service.generate_safe_filename(file.filename, default_stem="product")
-    url = await storage_service.upload_file(content, filename, subfolder="products")
+    optimized_content, optimized_name = await asyncio.to_thread(
+        storage_service.optimize_image_bytes, content, file.filename
+    )
+    filename = storage_service.generate_safe_filename(optimized_name, default_stem="product")
+    url = await storage_service.upload_file(optimized_content, filename, subfolder="products")
 
     return {"url": url}
