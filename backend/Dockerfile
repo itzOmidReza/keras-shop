@@ -8,14 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install system dependencies required for native wheels, database drivers, and health checks
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    libpq-dev \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install Python dependencies (cached via BuildKit mount for fast rebuilds)
+# Install Python dependencies (cached via BuildKit mount for fast rebuilds; all deps ship manylinux wheels)
 COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install -r requirements.txt
@@ -31,9 +24,9 @@ RUN chmod +x /app/entrypoint.sh
 
 EXPOSE 8000
 
-# Container healthcheck
+# Container healthcheck using Python stdlib (avoids apt-get/curl dependency)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -f http://localhost:8000/api/health || exit 1
+    CMD python -c "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health').status == 200 else 1)"
 
 ENTRYPOINT ["/app/entrypoint.sh"]
 
