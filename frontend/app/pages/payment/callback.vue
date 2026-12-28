@@ -48,6 +48,7 @@ const getQueryParam = (keys: string[]): string => {
 }
 
 const orderId = computed(() => getQueryParam(['order_id', 'orderId']))
+const cbSig = computed(() => getQueryParam(['cb_sig']))
 const authority = computed(() => getQueryParam(['authority', 'token', 'Token']))
 const refNum = computed(() => getQueryParam(['RefNum', 'refNum']))
 const resNum = computed(() => getQueryParam(['ResNum', 'resNum']))
@@ -70,6 +71,7 @@ const runVerification = async () => {
       headers: authStore.getAuthHeaders(),
       body: {
         order_id: orderId.value || undefined,
+        cb_sig: cbSig.value || undefined,
         authority: authority.value || undefined,
         RefNum: refNum.value || undefined,
         ResNum: resNum.value || undefined,

@@ -30,11 +30,24 @@ logger = logging.getLogger("sage.main")
 
 async def expired_orders_cleanup_worker():
     """Periodically marks uncompleted orders as CANCELLED and restores reserved inventory."""
+    from app.api.deps import get_redis
+
     while True:
         try:
-            await asyncio.sleep(300)  # Check every 5 minutes
+            await asyncio.sleep(60)
+            acquired = True
+            try:
+                redis = get_redis()
+                acquired = bool(await redis.set("lock:expired_orders_cleanup", "1", nx=True, ex=55))
+            except Exception:
+                # Proceed if Redis is unavailable in single-instance dev/test
+                acquired = True
+
+            if not acquired:
+                continue
+
             async with AsyncSessionLocal() as session:
-                cancelled = await order_service.cancel_expired_pending_orders(session, older_than_minutes=30)
+                cancelled = await order_service.cancel_expired_pending_orders(session, older_than_minutes=15)
                 if cancelled > 0:
                     logger.info(f"🧹 Released stock for {cancelled} expired order(s).")
         except asyncio.CancelledError:
