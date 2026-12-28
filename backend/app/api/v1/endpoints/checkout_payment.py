@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.session import get_db
 from app.models.order import Order, PaymentTransaction
@@ -18,6 +19,7 @@ from app.schemas.payment import (
 )
 from app.core.config import settings
 from app.core.exceptions import DomainException
+from app.services.order import OrderService
 from app.services.payment import payment_service
 
 router = APIRouter(prefix="/checkout/payment", tags=["Payment Gateway"])
@@ -280,7 +282,12 @@ async def verify_payment(
             status_code=404,
         )
 
-    order_res = await db.execute(select(Order).where(Order.id == tx.order_id).with_for_update())
+    order_res = await db.execute(
+        select(Order)
+        .where(Order.id == tx.order_id)
+        .options(selectinload(Order.items))
+        .with_for_update()
+    )
     order = order_res.scalar_one_or_none()
     order_num = order.order_number if order else ""
 
@@ -299,9 +306,12 @@ async def verify_payment(
             tx.ref_id = payload.refNum or str(uuid.uuid4().int)[:12]
             tx.card_pan = payload.cardNumber or "6037-99**-****-1234"
             if order:
+                was_unpaid = order.payment_status != PaymentStatus.PAID
                 order.payment_status = PaymentStatus.PAID
                 order.status = OrderStatus.PROCESSING
                 order.status_label = "پرداخت موفق، در حال آماده‌سازی و بسته‌بندی"
+                if was_unpaid:
+                    await OrderService.deduct_stock_for_paid_order(db, order)
             await db.commit()
             return PaymentVerifyResponse(
                 success=True,
@@ -360,9 +370,12 @@ async def verify_payment(
     if masked_pan:
         tx.card_pan = str(masked_pan)
     if order:
+        was_unpaid = order.payment_status != PaymentStatus.PAID
         order.payment_status = PaymentStatus.PAID
         order.status = OrderStatus.PROCESSING
         order.status_label = "پرداخت موفق، در حال آماده‌سازی و بسته‌بندی"
+        if was_unpaid:
+            await OrderService.deduct_stock_for_paid_order(db, order)
     await db.commit()
 
     return PaymentVerifyResponse(

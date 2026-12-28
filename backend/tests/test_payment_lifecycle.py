@@ -10,7 +10,8 @@ from app.core.exceptions import DomainException
 from app.core.security import generate_sep_callback_signature
 from app.db.base import Base
 from app.models.enums import OrderStatus, PaymentStatus
-from app.models.order import Order, PaymentTransaction
+from app.models.order import Order, OrderItem, PaymentTransaction
+from app.models.product import Product, ProductVariant
 from app.models.user import User
 from app.schemas.payment import PaymentInitiateRequest
 from app.services.order import order_service
@@ -257,6 +258,98 @@ class PaymentLifecycleTests(unittest.IsolatedAsyncioTestCase):
             cancelled_order = await order_service.cancel_pending_order_by_user(db, user, order_id)
             self.assertEqual(cancelled_order.status, OrderStatus.CANCELLED)
             self.assertEqual(cancelled_order.payment_status, PaymentStatus.FAILED)
+
+    async def test_stock_not_reduced_until_payment_verified(self):
+        async with self.sessions() as db:
+            user = User(phone="09120000001")
+            db.add(user)
+            product = Product(
+                title="Test Shoe",
+                slug="test-shoe",
+                description="Test desc",
+                images="[]",
+                base_price_rial=1_000_000,
+                is_active=True,
+            )
+            db.add(product)
+            await db.flush()
+            variant = ProductVariant(
+                product_id=product.id,
+                title="Size 42",
+                sku="SKU-42",
+                stock=1,
+                price_rial=1_000_000,
+            )
+            db.add(variant)
+            await db.flush()
+
+            order = Order(
+                order_number="ORD-STOCK-1",
+                user_id=user.id,
+                customer_name="Test User",
+                phone_number=user.phone,
+                subtotal_amount_rial=1_000_000,
+                discount_amount_rial=0,
+                shipping_cost_rial=0,
+                total_amount_rial=1_000_000,
+                status=OrderStatus.PENDING,
+                payment_status=PaymentStatus.PENDING,
+                shipping_method="standard",
+            )
+            db.add(order)
+            await db.flush()
+            db.add(
+                OrderItem(
+                    order_id=order.id,
+                    variant_id=variant.id,
+                    product_title=product.title,
+                    variant_title=variant.title,
+                    quantity=1,
+                    unit_price_rial=1_000_000,
+                    total_price_rial=1_000_000,
+                )
+            )
+            db.add(
+                PaymentTransaction(
+                    order_id=order.id,
+                    authority="tok-stock-1",
+                    amount_rial=1_000_000,
+                    status=PaymentStatus.PENDING,
+                )
+            )
+            await db.commit()
+            order_id = order.id
+            order_number = order.order_number
+            variant_id = variant.id
+
+        cb_sig = generate_sep_callback_signature(order_id, order_number)
+        async with self.sessions() as db:
+            # Unpaid NOK callback: stock stays 1
+            await order_service.verify_payment_callback(
+                db=db, order_id=order_id, state="NOK", cb_sig=cb_sig
+            )
+            v = await db.get(ProductVariant, variant_id)
+            self.assertEqual(v.stock, 1)
+
+            # Verified payment: stock becomes 0
+            with patch(
+                "app.services.order.payment_service.verify_payment",
+                new=AsyncMock(
+                    return_value=SEPVerifyResult(
+                        status="verified",
+                        ref_num="ref-stock-1",
+                        raw_response={"ResultCode": 0, "Success": True},
+                    )
+                ),
+            ):
+                res = await order_service.verify_payment_callback(
+                    db=db, order_id=order_id, ref_num="ref-stock-1", state="OK", cb_sig=cb_sig
+                )
+            self.assertTrue(res["success"])
+
+        async with self.sessions() as db:
+            v = await db.get(ProductVariant, variant_id)
+            self.assertEqual(v.stock, 0)
 
 
 if __name__ == "__main__":
