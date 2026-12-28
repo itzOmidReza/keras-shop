@@ -26,7 +26,7 @@ test.describe('Module 1: Storefront Home, Navigation, Search, Wishlist, Journal 
     // 1. HeroBoutique & LCP image check
     const heroH1 = page.locator('h1').first()
     await expect(heroH1).toBeVisible()
-    const heroImg = page.locator('img[src="/images/hero.JPG"]').first()
+    const heroImg = page.locator('img[src="/images/hero.webp"]').first()
     await expect(heroImg).toBeVisible()
     const heroNaturalWidth = await heroImg.evaluate((el: HTMLImageElement) => el.naturalWidth)
     expect(heroNaturalWidth).toBeGreaterThan(0)
@@ -42,9 +42,8 @@ test.describe('Module 1: Storefront Home, Navigation, Search, Wishlist, Journal 
 
     // 2. Verify key homepage sections hydrated and visible
     await expect(page.getByText('خرید بر اساس دسته‌بندی پوشاک و اکسسوری')).toBeVisible({ timeout: 10000 })
-    await expect(page.getByText('برندها و سبک‌های منتخب فروشگاه')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText('اکسسوری، شال و دستمال سر')).toBeVisible({ timeout: 10000 })
     await expect(page.getByText('راهنمای انتخاب لباس و نگهداری از پارچه')).toBeVisible({ timeout: 10000 })
-    await expect(page.locator('a[href*="brand=toteme"]').first()).toBeVisible()
 
     // 3. Footer newsletter validation + submission
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))

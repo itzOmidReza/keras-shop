@@ -191,7 +191,7 @@ async def create_article(
         read_time=f"{payload.get('readTimeMinutes', 5)} دقیقه" if isinstance(payload.get('readTimeMinutes'), (int, float)) else str(payload.get("readTime", "۵ دقیقه")),
         date=payload.get("date", "امروز"),
         author={"name": author_name, "role": author_role, "avatar": None},
-        cover_image=payload.get("coverImage") or "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80",
+        cover_image=payload.get("coverImage") or "/images/hero.webp",
         excerpt=payload.get("excerpt", "").strip(),
         featured=bool(payload.get("featured", False)),
         status=payload.get("status", "published"),
