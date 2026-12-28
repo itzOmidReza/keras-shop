@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from typing import Optional, Dict
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -22,6 +23,8 @@ from app.services.payment import payment_service
 router = APIRouter(prefix="/checkout/payment", tags=["Payment Gateway"])
 
 _TOMAN = 10
+_RESERVING_PREFIX = "RESERVING-"
+_RESERVATION_STALE_SECONDS = 30
 
 
 @router.post(
@@ -34,7 +37,9 @@ async def initiate_payment(
     payload: PaymentInitiateRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    res = await db.execute(select(Order).where(Order.order_number == payload.orderNumber))
+    res = await db.execute(
+        select(Order).where(Order.order_number == payload.orderNumber).with_for_update()
+    )
     order = res.scalar_one_or_none()
 
     if not order:
@@ -52,32 +57,141 @@ async def initiate_payment(
         )
 
     callback_path = payload.callbackUrl or "/checkout/callback"
-    if payment_service._is_mock_enabled():
-        token = f"keras_pay_{uuid.uuid4().hex}"
-        gateway_url = f"/checkout/gateway?token={token}"
-    else:
-        full_callback = (
-            callback_path
-            if callback_path.startswith("http")
-            else f"{settings.FRONTEND_URL.rstrip('/')}/{callback_path.lstrip('/')}"
-        )
-        token, gateway_url = await payment_service.request_payment(
-            amount_rial=order.total_amount_rial,
-            res_num=order.order_number,
-            callback_url=full_callback,
-            cell_number=order.phone_number,
-            tran_type=payload.tranType,
-            settlement_iban_info=payload.settlementIbanInfo,
-        )
+    is_mock = payment_service._is_mock_enabled()
 
-    tx = PaymentTransaction(
+    existing_tx = (
+        await db.execute(
+            select(PaymentTransaction)
+            .where(
+                PaymentTransaction.order_id == order.id,
+                PaymentTransaction.status == PaymentStatus.PENDING,
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+
+    now = datetime.now(timezone.utc)
+    if existing_tx:
+        if existing_tx.ref_id:
+            raise DomainException(
+                message="در حال بررسی تراکنش قبلی هستیم. لطفاً کمی صبر کنید.",
+                code="PAYMENT_VERIFICATION_IN_PROGRESS",
+                status_code=409,
+            )
+        if existing_tx.authority.startswith(_RESERVING_PREFIX):
+            created_at = existing_tx.created_at
+            if created_at is not None and created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=timezone.utc)
+            age_seconds = (now - created_at).total_seconds() if created_at else 0
+            if age_seconds < _RESERVATION_STALE_SECONDS:
+                raise DomainException(
+                    message="درخواست پرداخت در حال پردازش است.",
+                    code="PAYMENT_REQUEST_IN_PROGRESS",
+                    status_code=409,
+                )
+            existing_tx.status = PaymentStatus.FAILED
+            await db.flush()
+        else:
+            reused_token = existing_tx.authority
+            gateway_url = (
+                f"/checkout/gateway?token={reused_token}"
+                if is_mock
+                else payment_service.build_payment_url(reused_token)
+            )
+            await db.commit()
+            return PaymentInitiateResponse(
+                paymentToken=reused_token,
+                gatewayUrl=gateway_url,
+            )
+
+    placeholder_authority = f"{_RESERVING_PREFIX}{uuid.uuid4().hex}"
+    placeholder_tx = PaymentTransaction(
         order_id=order.id,
-        authority=token,
+        authority=placeholder_authority,
         amount_rial=order.total_amount_rial,
         status=PaymentStatus.PENDING,
         callback_url=callback_path,
     )
-    db.add(tx)
+    db.add(placeholder_tx)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise DomainException(
+            message="درخواست پرداخت در حال پردازش است.",
+            code="PAYMENT_REQUEST_IN_PROGRESS",
+            status_code=409,
+        )
+
+    order_id = str(order.id)
+    order_number = order.order_number
+    amount_rial = int(order.total_amount_rial)
+    phone_number = order.phone_number
+
+    try:
+        if is_mock:
+            token = f"keras_pay_{uuid.uuid4().hex}"
+            gateway_url = f"/checkout/gateway?token={token}"
+        else:
+            full_callback = (
+                callback_path
+                if callback_path.startswith("http")
+                else f"{settings.FRONTEND_URL.rstrip('/')}/{callback_path.lstrip('/')}"
+            )
+            token, gateway_url = await payment_service.request_payment(
+                amount_rial=amount_rial,
+                res_num=order_number,
+                callback_url=full_callback,
+                cell_number=phone_number,
+                tran_type=payload.tranType,
+                settlement_iban_info=payload.settlementIbanInfo,
+            )
+    except Exception:
+        stale_tx = (
+            await db.execute(
+                select(PaymentTransaction).where(PaymentTransaction.authority == placeholder_authority)
+            )
+        ).scalar_one_or_none()
+        if stale_tx and stale_tx.status == PaymentStatus.PENDING:
+            stale_tx.status = PaymentStatus.FAILED
+            await db.commit()
+        raise
+
+    db.expire_all()
+    order_locked = (
+        await db.execute(
+            select(Order)
+            .where(Order.id == order_id)
+            .execution_options(populate_existing=True)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    tx_locked = (
+        await db.execute(
+            select(PaymentTransaction)
+            .where(PaymentTransaction.authority == placeholder_authority)
+            .execution_options(populate_existing=True)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+
+    if (
+        not order_locked
+        or order_locked.status != OrderStatus.PENDING
+        or not tx_locked
+        or tx_locked.status != PaymentStatus.PENDING
+    ):
+        if tx_locked and tx_locked.status == PaymentStatus.PENDING:
+            tx_locked.status = PaymentStatus.FAILED
+            await db.commit()
+        raise DomainException(
+            message="این سفارش دیگر در انتظار پرداخت نیست.",
+            code="ORDER_NOT_PENDING",
+            status_code=409,
+        )
+
+    tx_locked.authority = token
+    order_locked.zarinpal_authority = token
     await db.commit()
 
     return PaymentInitiateResponse(
