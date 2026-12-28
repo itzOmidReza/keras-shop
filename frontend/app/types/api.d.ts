@@ -4086,7 +4086,7 @@ export interface components {
             logoUrl: string;
             /**
              * Faviconurl
-             * @default /favicon.ico
+             * @default /favicon/favicon.ico
              */
             faviconUrl: string;
             /**
@@ -4220,7 +4220,7 @@ export interface components {
             bottomBadgeText: string;
             /**
              * Imageurl
-             * @default https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80
+             * @default /images/hero.webp
              */
             imageUrl: string;
             /**
@@ -4281,7 +4281,7 @@ export interface components {
              *       "tagline": "زیبایی در سادگی، آزادی در حرکت",
              *       "subTagline": "پوشاک تخصصی تمرین و روزمره زنانه",
              *       "logoUrl": "/logo.svg",
-             *       "faviconUrl": "/favicon.ico",
+             *       "faviconUrl": "/favicon/favicon.ico",
              *       "metaDescription": "پوشاک تخصصی زنانه کراس - بافت‌های بدون درز، راحتی و آزادی حرکت"
              *     }
              */
@@ -4352,7 +4352,7 @@ export interface components {
              *       "secondaryCtaText": "اکسسوری و شال‌ها",
              *       "secondaryCtaLink": "/shop?division=accessories",
              *       "bottomBadgeText": "کالکشن دست‌دوز استودیو کراس • نسخه محدود پاییز ۱۴۰۵",
-             *       "imageUrl": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80",
+             *       "imageUrl": "/images/hero.webp",
              *       "imageAlt": "مدل کالکشن پاییز ۱۴۰۵ کراس با پالتوی پشمی و بافت لوکس",
              *       "imageBadgeLabel": "طراحی کپسولی",
              *       "imageBadgeValue": "پاییز ۱۴۰۵ • Fall Drop"

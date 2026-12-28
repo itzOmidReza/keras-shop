@@ -63,14 +63,14 @@
       "images": [
         {
           "id": 101,
-          "url": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Shirt-and-paper.webp",
           "alt": "شومیز لینن اسلپ مدل کارن رنگ شنی نچرال نمای روبرو",
           "kind": "photo",
           "position": 1
         },
         {
           "id": 102,
-          "url": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/hero.webp",
           "alt": "شومیز کارن در استایل خیابانی پاییزه",
           "kind": "motion",
           "position": 2
@@ -282,7 +282,7 @@
       "images": [
         {
           "id": 201,
-          "url": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Shirt-and-paper.webp",
           "alt": "پیراهن اورسایز کتان شسته سبز مریم‌گلی",
           "kind": "photo",
           "position": 1
@@ -452,7 +452,7 @@
       "images": [
         {
           "id": 301,
-          "url": "https://images.unsplash.com/photo-1551803091-e20673f15770?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "شومیز کرپ حریر پاییزی رز کراس",
           "kind": "photo",
           "position": 1
@@ -617,7 +617,7 @@
       "images": [
         {
           "id": 401,
-          "url": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Shirt-and-paper.webp",
           "alt": "پیراهن دکمه‌دار مینیمال عاجی روشن",
           "kind": "photo",
           "position": 1
@@ -760,7 +760,7 @@
       "images": [
         {
           "id": 501,
-          "url": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Knitwear-and-Pullovers.webp",
           "alt": "پلیور بافت کرکی یقه اسکی عاجی روشن",
           "kind": "photo",
           "position": 1
@@ -931,7 +931,7 @@
       "images": [
         {
           "id": 601,
-          "url": "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Knitwear-and-Pullovers.webp",
           "alt": "ژاکت جلو باز بافت کشمیر شنی نچرال",
           "kind": "photo",
           "position": 1
@@ -1095,7 +1095,7 @@
       "images": [
         {
           "id": 701,
-          "url": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "پلیور بافت ژاکارد بوکله خاک رس",
           "kind": "photo",
           "position": 1
@@ -1238,7 +1238,7 @@
       "images": [
         {
           "id": 801,
-          "url": "https://images.unsplash.com/photo-1578587018452-892bacefd3f2?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Knitwear-and-Pullovers.webp",
           "alt": "کراپ بافت پاییزه رز کراس",
           "kind": "photo",
           "position": 1
@@ -1408,7 +1408,7 @@
       "images": [
         {
           "id": 901,
-          "url": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/hero.webp",
           "alt": "پالتو فوتر پشمی بلند آستردار مشکی موکا",
           "kind": "photo",
           "position": 1
@@ -1575,7 +1575,7 @@
       "images": [
         {
           "id": 1001,
-          "url": "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "کاپشن کراپ اورسایز بادگیر سبز مریم‌گلی",
           "kind": "photo",
           "position": 1
@@ -1741,7 +1741,7 @@
       "images": [
         {
           "id": 1101,
-          "url": "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "ترنچ کت بارانی پاییزه دو ردیف دکمه شنی نچرال",
           "kind": "photo",
           "position": 1
@@ -1914,7 +1914,7 @@
       "images": [
         {
           "id": 1201,
-          "url": "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "شلوار واید لینن پاییزه شنی نچرال",
           "kind": "photo",
           "position": 1
@@ -2098,7 +2098,7 @@
       "images": [
         {
           "id": 1301,
-          "url": "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "شلوار راسته فاستونی پشمی مشکی موکا",
           "kind": "photo",
           "position": 1
@@ -2262,7 +2262,7 @@
       "images": [
         {
           "id": 1401,
-          "url": "https://images.unsplash.com/photo-1552902865-b72c031ac5ea?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "شلوار جاگر پنبه‌ای سنگشور خاک رس",
           "kind": "photo",
           "position": 1
@@ -2453,7 +2453,7 @@
       "images": [
         {
           "id": 1501,
-          "url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "تیشرت نخی پنبه سوپر شانه عاجی روشن",
           "kind": "photo",
           "position": 1
@@ -2642,7 +2642,7 @@
       "images": [
         {
           "id": 1601,
-          "url": "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "بادی کبریتی آستین بلند خاک رس",
           "kind": "photo",
           "position": 1
@@ -2805,7 +2805,7 @@
       "images": [
         {
           "id": 1701,
-          "url": "https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "اسکرانچی ابریشم طبیعی پالت پاییزه رز کراس",
           "kind": "photo",
           "position": 1
@@ -2893,7 +2893,7 @@
       "images": [
         {
           "id": 1801,
-          "url": "https://images.unsplash.com/photo-1596704017254-9b121068fb31?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "گیره مو ارگانیک سلولز مدل لونا شنی نچرال",
           "kind": "photo",
           "position": 1
@@ -2972,7 +2972,7 @@
       "images": [
         {
           "id": 1901,
-          "url": "https://images.unsplash.com/photo-1535295972055-1c762f4483e5?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "کش موی بافت پشمی ست خاک رس و عاجی",
           "kind": "photo",
           "position": 1
@@ -3039,7 +3039,7 @@
       "images": [
         {
           "id": 2001,
-          "url": "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "دستمال سر ژاکارد نخ پنبه سبز مریم‌گلی",
           "kind": "photo",
           "position": 1
@@ -3115,7 +3115,7 @@
       "images": [
         {
           "id": 2101,
-          "url": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "باندانا ساتن طرح ژئومتریک رز کراس",
           "kind": "photo",
           "position": 1
@@ -3191,7 +3191,7 @@
       "images": [
         {
           "id": 2201,
-          "url": "https://images.unsplash.com/photo-1520006403909-838d6b92c22e?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "دستمال سر طرح‌دار خنثی شنی نچرال",
           "kind": "photo",
           "position": 1
@@ -3271,7 +3271,7 @@
       "images": [
         {
           "id": 2301,
-          "url": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Daily.webp",
           "alt": "اسکارف مینی ابریشمی دور دست‌دوز عاجی روشن",
           "kind": "photo",
           "position": 1
@@ -3350,7 +3350,7 @@
       "images": [
         {
           "id": 2401,
-          "url": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=800&q=80",
+          "url": "/images/Headscarf.webp",
           "alt": "شال بلند پشمی بافت ضخیم مشکی موکا",
           "kind": "photo",
           "position": 1
@@ -3720,7 +3720,7 @@
       "secondaryCtaText": "اکسسوری و شال‌ها",
       "secondaryCtaLink": "/shop?division=accessories",
       "bottomBadgeText": "کالکشن دست‌دوز استودیو کراس • نسخه محدود پاییز ۱۴۰۵",
-      "imageUrl": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80",
+      "imageUrl": "/images/hero.webp",
       "imageAlt": "مدل کالکشن پاییز ۱۴۰۵ کراس با پالتوی پشمی و بافت لوکس",
       "imageBadgeLabel": "طراحی کپسولی",
       "imageBadgeValue": "پاییز ۱۴۰۵ • Fall Drop"
@@ -3732,7 +3732,7 @@
       "id": 1,
       "productSlug": "karen-slub-linen-blouse",
       "productTitle": "شومیز لنین اسلپ کارن",
-      "productThumbnail": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?q=80&w=800",
+      "productThumbnail": "/images/Shirt-and-paper.webp",
       "authorName": "سارا ملکی",
       "author": "سارا ملکی",
       "rating": 5,
@@ -3755,7 +3755,7 @@
       "id": 2,
       "productSlug": "karen-slub-linen-blouse",
       "productTitle": "شومیز لنین اسلپ کارن",
-      "productThumbnail": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?q=80&w=800",
+      "productThumbnail": "/images/Shirt-and-paper.webp",
       "authorName": "نگار رادمهر",
       "author": "نگار رادمهر",
       "rating": 5,
@@ -3773,7 +3773,7 @@
       "id": 3,
       "productSlug": "karen-slub-linen-blouse",
       "productTitle": "شومیز لنین اسلپ کارن",
-      "productThumbnail": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?q=80&w=800",
+      "productThumbnail": "/images/Shirt-and-paper.webp",
       "authorName": "مهسا کاظمی",
       "author": "مهسا کاظمی",
       "rating": 4,
@@ -3791,7 +3791,7 @@
       "id": 4,
       "productSlug": "karen-slub-linen-blouse",
       "productTitle": "شومیز لنین اسلپ کارن",
-      "productThumbnail": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?q=80&w=800",
+      "productThumbnail": "/images/Shirt-and-paper.webp",
       "authorName": "پریا دادخواه",
       "author": "پریا دادخواه",
       "rating": 5,
@@ -3808,7 +3808,7 @@
       "id": 5,
       "productSlug": "oversized-washed-cotton-shirt",
       "productTitle": "پیراهن نخ پنبه واش‌شده اورسایز",
-      "productThumbnail": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?q=80&w=800",
+      "productThumbnail": "/images/Daily.webp",
       "authorName": "شیدا انوری",
       "author": "شیدا انوری",
       "rating": 5,
@@ -3831,7 +3831,7 @@
       "id": 6,
       "productSlug": "oversized-washed-cotton-shirt",
       "productTitle": "پیراهن نخ پنبه واش‌شده اورسایز",
-      "productThumbnail": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?q=80&w=800",
+      "productThumbnail": "/images/Daily.webp",
       "authorName": "الهام توکلی",
       "author": "الهام توکلی",
       "rating": 3,
@@ -3849,7 +3849,7 @@
       "id": 7,
       "productSlug": "fluffy-turtleneck-knit-sweater",
       "productTitle": "پلیور یقه اسکی بافت موهر",
-      "productThumbnail": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?q=80&w=800",
+      "productThumbnail": "/images/Knitwear-and-Pullovers.webp",
       "authorName": "کیمیا افشار",
       "author": "کیمیا افشار",
       "rating": 5,
@@ -3867,7 +3867,7 @@
       "id": 8,
       "productSlug": "fluffy-turtleneck-knit-sweater",
       "productTitle": "پلیور یقه اسکی بافت موهر",
-      "productThumbnail": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?q=80&w=800",
+      "productThumbnail": "/images/Knitwear-and-Pullovers.webp",
       "authorName": "مریم بهرامی",
       "author": "مریم بهرامی",
       "rating": 2,
@@ -3884,7 +3884,7 @@
       "id": 9,
       "productSlug": "cashmere-open-front-cardigan",
       "productTitle": "کاردیگان جلوباز پشمی با کشمیر",
-      "productThumbnail": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?q=80&w=800",
+      "productThumbnail": "/images/Daily.webp",
       "authorName": "نازنین صفوی",
       "author": "نازنین صفوی",
       "rating": 5,
@@ -3902,7 +3902,7 @@
       "id": 10,
       "productSlug": "calm-seamless-leggings-black",
       "productTitle": "لگینگ ورزشی سیم‌لس مشکی کالم",
-      "productThumbnail": "https://images.unsplash.com/photo-1506619216599-9d16d0903dfd?q=80&w=800",
+      "productThumbnail": "/images/Daily.webp",
       "authorName": "سمیرا نادری",
       "author": "سمیرا نادری",
       "rating": 5,
@@ -3920,7 +3920,7 @@
       "id": 11,
       "productSlug": "calm-seamless-leggings-black",
       "productTitle": "لگینگ ورزشی سیم‌لس مشکی کالم",
-      "productThumbnail": "https://images.unsplash.com/photo-1506619216599-9d16d0903dfd?q=80&w=800",
+      "productThumbnail": "/images/Daily.webp",
       "authorName": "رویا قاسم‌پور",
       "author": "رویا قاسم‌پور",
       "rating": 4,
@@ -3947,9 +3947,9 @@
       "author": {
         "name": "سارا کیانی",
         "role": "سرپرست استایلینگ آتلیه کراس",
-        "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
+        "avatar": "/images/hero.webp"
       },
-      "coverImage": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80",
+      "coverImage": "/images/hero.webp",
       "excerpt": "هنر چیدمان لایه‌های پاییزی با ترکیب دقیق شومیز لینن اسلپ، بافت یقه اسکی آلپاکا و پالتوی فوتر پشمی برای خلق سیلوئتی کشیده، اصیل و متناسب.",
       "featured": true,
       "status": "published",
@@ -3962,7 +3962,7 @@
         {
           "heading": "قاعده ۳ لایه طلایی: پایه، عایق و پوشش بیرونی",
           "content": "برای رسیدن به ظاهری پالوده و عاری از پف غیرضروری، حفظ تعادل میان وزن منسوجات حیاتی است. لایه نخست باید سبک و تنفس‌پذیر باشد (نظیر شومیز لینن اسلپ کارن). لایه میانی نقش عایق حرارتی با حفظ آزادی حرکت را دارد (پلیور کشمیر یا بافت مرینوس). در نهایت، لایه رویین مانند ترنچ‌کت پشمی خطوط ساختاری و سیلوئت کشیده شما را تعریف می‌کند.",
-          "image": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
+          "image": "/images/Daily.webp",
           "imageCaption": "ترکیب لایه‌بندی رنگ‌های مونوکروم خنثی با ترنچ‌کت و بافت کشمیر در نور پاییزی"
         },
         {
@@ -3981,7 +3981,7 @@
           "title": "شومیز لینن اسلپ مدل کارن",
           "slug": "karen-slub-linen-blouse",
           "price": 1850000,
-          "image": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Shirt-and-paper.webp",
           "badge": "جدید"
         },
         {
@@ -3989,7 +3989,7 @@
           "title": "پلیور بافت یقه اسکی موهر کرکی",
           "slug": "fluffy-turtleneck-knit-sweater",
           "price": 2450000,
-          "image": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Knitwear-and-Pullovers.webp",
           "badge": "پرفروش"
         },
         {
@@ -3997,7 +3997,7 @@
           "title": "پالتو فوتر پشمی بلند آستردار",
           "slug": "long-lined-wool-fouter-coat",
           "price": 4650000,
-          "image": "https://images.unsplash.com/photo-1544923246-77307dd654cb?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Daily.webp",
           "badge": "دست‌دوز"
         }
       ]
@@ -4013,9 +4013,9 @@
       "author": {
         "name": "مهندس نوید کاوه",
         "role": "متخصص نساجی و الیاف طبیعی",
-        "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80"
+        "avatar": "/images/hero.webp"
       },
-      "coverImage": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1200&q=80",
+      "coverImage": "/images/Knitwear-and-Pullovers.webp",
       "excerpt": "راز لطافت ابریشمی و ماندگاری دهه‌ها در شست‌وشوی دستی با آب سرد، خشک کردن افقی با دانه‌های چوب سدر و حفظ بافت طبیعی و متراکم منسوجات دست‌بافت.",
       "featured": false,
       "status": "published",
@@ -4028,7 +4028,7 @@
         {
           "heading": "آداب شست‌وشوی دستی با شامپوی مخصوص",
           "content": "پوشاک کشمیر را در تشت آب ولرم متمایل به سرد همراه با مقدار اندکی شامپوی کراتینه یا شوینده بدون آنزیم ملایم قرار دهید. به مدت ۵ دقیقه به آرامی ماساژ دهید و هرگز آن را نچلانید. برای آبکشی، لباس را میان یک حوله پنبه‌ای ضخیم لوله کنید تا رطوبت اضافه جذب شود.",
-          "image": "https://images.unsplash.com/photo-1520006403909-838d6b92c22e?auto=format&fit=crop&w=1200&q=80",
+          "image": "/images/Daily.webp",
           "imageCaption": "خشک کردن افقی روی سطح توری در سایه برای پیشگیری از تغییر شکل قواره"
         },
         {
@@ -4046,7 +4046,7 @@
           "title": "پلیور بافت یقه اسکی موهر کرکی",
           "slug": "fluffy-turtleneck-knit-sweater",
           "price": 2450000,
-          "image": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Knitwear-and-Pullovers.webp",
           "badge": "پرفروش"
         },
         {
@@ -4054,7 +4054,7 @@
           "title": "کاردیگان جلوباز بافت کشمیر طبیعی",
           "slug": "cashmere-open-front-cardigan",
           "price": 3200000,
-          "image": "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Knitwear-and-Pullovers.webp",
           "badge": "لوکس"
         }
       ]
@@ -4070,9 +4070,9 @@
       "author": {
         "name": "بهرام شمس",
         "role": "مدیر ارشد خلاقیت کراس",
-        "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80"
+        "avatar": "/images/hero.webp"
       },
-      "coverImage": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80",
+      "coverImage": "/images/Daily.webp",
       "excerpt": "چگونه تیم طراحی کراس پس از شش ماه مطالعه آناتومی و تنفس الیاف، فرم‌هایی خلق کرد که بدون ایجاد محدودیت فیزیکی، وقار آتلیه‌ای را به خیابان می‌آورند.",
       "featured": false,
       "status": "published",
@@ -4085,7 +4085,7 @@
         {
           "heading": "توسعه پارچه‌های اختصاصی اسلپ و میکرو-مدال",
           "content": "ما با همکاری کارگاه‌های نساجی بومی، فرمولاسیون اختصاصی از لینن سنگین‌بافت با نخ‌های اسلپ بافت نامتقارن تولید کردیم. این بافت در عین ایستایی مجلل، جریان آزاد هوای پاییزی را تضمین می‌کند و چروک‌پذیری مهارشده‌ای دارد که به وقار آن می‌افزاید.",
-          "image": "https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1200&q=80",
+          "image": "/images/Daily.webp",
           "imageCaption": "فرآیند برش دستی الگوها در استودیوی مرکزی کراس"
         },
         {
@@ -4103,7 +4103,7 @@
           "title": "شومیز لینن اسلپ مدل کارن",
           "slug": "karen-slub-linen-blouse",
           "price": 1850000,
-          "image": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Shirt-and-paper.webp",
           "badge": "جدید"
         },
         {
@@ -4111,7 +4111,7 @@
           "title": "پیراهن کتان شسته‌شده قواره آزاد",
           "slug": "oversized-washed-cotton-shirt",
           "price": 1720000,
-          "image": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Shirt-and-paper.webp",
           "badge": "پرفروش"
         }
       ]
@@ -4127,9 +4127,9 @@
       "author": {
         "name": "نیلوفر امینی",
         "role": "ادیتور اکسسوری و مد کراس",
-        "avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80"
+        "avatar": "/images/hero.webp"
       },
-      "coverImage": "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=1200&q=80",
+      "coverImage": "/images/Hair-Accessories.webp",
       "excerpt": "تکنیک‌های جذاب گره زدن اسکارف تویل ابریشمی، استایل کردن دستمال سر ژاکارد و اکسسوری مو برای روح بخشیدن به آرام‌ترین ست‌های تک‌رنگ مونوکروم.",
       "featured": false,
       "status": "published",
@@ -4153,7 +4153,7 @@
           "title": "اسکارف مینی ابریشمی دور دست‌دوز",
           "slug": "hand-rolled-silk-mini-scarf",
           "price": 890000,
-          "image": "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Hair-Accessories.webp",
           "badge": "پیش‌نمایش"
         }
       ]
@@ -4169,9 +4169,9 @@
       "author": {
         "name": "مهندس نوید کاوه",
         "role": "متخصص نساجی و الیاف طبیعی",
-        "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80"
+        "avatar": "/images/hero.webp"
       },
-      "coverImage": "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=1200&q=80",
+      "coverImage": "/images/Daily.webp",
       "excerpt": "بررسی علمی ساختار الیاف استحصال‌شده از درخت راش اتریشی؛ چرا منسوجات لاین Calm پس از صدها بار پوشش همچنان درخشندگی و لطافت اولیه را حفظ می‌کنند.",
       "featured": false,
       "status": "published",
@@ -4190,7 +4190,7 @@
           "title": "شومیز لینن اسلپ مدل کارن",
           "slug": "karen-slub-linen-blouse",
           "price": 1850000,
-          "image": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Shirt-and-paper.webp",
           "badge": "جدید"
         }
       ]
@@ -4206,9 +4206,9 @@
       "author": {
         "name": "سارا کیانی",
         "role": "سرپرست استایلینگ آتلیه کراس",
-        "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
+        "avatar": "/images/hero.webp"
       },
-      "coverImage": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
+      "coverImage": "/images/Daily.webp",
       "excerpt": "چگونه با حذف شلوغی‌های بصری کمد و سرمایه‌گذاری بر روی برش‌های بی‌زمان و پارچه‌های اعلا، همیشه آراسته، خلاق و متمایز به نظر برسیم.",
       "featured": false,
       "status": "draft",
@@ -4228,7 +4228,7 @@
           "title": "پیراهن کتان شسته‌شده قواره آزاد",
           "slug": "oversized-washed-cotton-shirt",
           "price": 1720000,
-          "image": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80",
+          "image": "/images/Shirt-and-paper.webp",
           "badge": "پرفروش"
         }
       ]

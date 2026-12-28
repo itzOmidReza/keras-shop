@@ -12,7 +12,7 @@ export const defaultSiteSettings: SiteSettings = {
     tagline: siteConfig.slogan,
     subTagline: siteConfig.subSlogan,
     logoUrl: siteConfig.logo,
-    faviconUrl: '/favicon.ico',
+    faviconUrl: '/favicon/favicon.ico',
     metaDescription: siteConfig.seo.defaultDescription,
   },
   contact: {

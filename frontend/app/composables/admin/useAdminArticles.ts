@@ -12,28 +12,28 @@ export const ADMIN_ARTICLE_CATEGORIES: { id: ArticleCategory; label: string }[] 
 
 export const PRESET_ARTICLE_COVERS = [
   {
-    title: 'استایل ادیتوریال پاییز',
-    url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80',
+    title: 'استایل روزمره و فصلی کراس',
+    url: '/images/hero.webp',
   },
   {
-    title: 'بافت لوکس و کشمیر',
-    url: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1200&q=80',
+    title: 'کلکسیون کت و وست روزمره',
+    url: '/images/Daily.webp',
   },
   {
-    title: 'آتلیه و طراحی لباس',
-    url: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80',
+    title: 'بافت و پلیورهای پاییزی',
+    url: '/images/Knitwear-and-Pullovers.webp',
   },
   {
-    title: 'اکسسوری و ابریشم',
-    url: 'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=1200&q=80',
+    title: 'شومیز و پیراهن‌های طرح‌دار',
+    url: '/images/Shirt-and-paper.webp',
   },
   {
-    title: 'ورزش و ریکاوری آرامش',
-    url: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80',
+    title: 'شال، اسکارف و دستمال سر',
+    url: '/images/Headscarf.webp',
   },
   {
-    title: 'کمد کپسولی مینیمال',
-    url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80',
+    title: 'اکسسوری مو و جزئیات استایل',
+    url: '/images/Hair-Accessories.webp',
   },
 ]
 

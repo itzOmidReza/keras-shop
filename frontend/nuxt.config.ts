@@ -78,7 +78,7 @@ export default defineNuxtConfig({
   },
 
   image: {
-    domains: ['images.unsplash.com', 'dl.kerass.ir', '3264450144.cloudydl.com'],
+    domains: ['dl.kerass.ir', '3264450144.cloudydl.com'],
     provider: 'none',
   },
   // خاموش کردن چک آنلاین فونت یا رندرهای خارجی سئو در محیط لوکال و حذف تگ‌های منسوخ توییتر
@@ -115,6 +115,7 @@ export default defineNuxtConfig({
     '/products': { redirect: { to: '/shop', statusCode: 301 } },
     '/blog': { redirect: { to: '/journal', statusCode: 301 } },
     '/blog/**': { redirect: { to: '/journal', statusCode: 301 } },
+    '/favicon.ico': { redirect: { to: '/favicon/favicon.ico', statusCode: 301 } },
 
     // صفحات عمومی با محتوای نسبتاً ایستا
     '/about': { swr: 3600 },
@@ -131,6 +132,7 @@ export default defineNuxtConfig({
     // کش طولانی‌مدت بدون تغییر برای باندل‌ها و فونت‌های میزبانی‌شده
     '/_nuxt/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     '/fonts/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
+    '/favicon/**': { headers: { 'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400' } },
     '/images/**': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
     '/uploads/**': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
 
@@ -151,7 +153,11 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'fa', dir: 'rtl' },
       meta: [{ name: 'theme-color', content: '#FBF6F1' }],
       link: [
-        { rel: 'icon', href: '/favicon.ico' },
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon/favicon.ico' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon/favicon-32x32.png' },
+        { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon/favicon-16x16.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/favicon/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/favicon/site.webmanifest' },
         {
           rel: 'preload',
           as: 'font',

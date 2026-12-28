@@ -8,7 +8,15 @@ import { homeContent } from '~/data'
 
 const settingsStore = useSettingsStore()
 
-const LEGACY_UNSPLASH_HERO = 'photo-1539109136881-3be0616acf4b'
+const LEGACY_HERO_IMAGE_TOKENS = [
+  'photo-1539109136881-3be0616acf4b',
+  '/images/hero.JPG',
+]
+
+const isLegacyHeroImage = (url: string | undefined): boolean => {
+  if (!url) return true
+  return LEGACY_HERO_IMAGE_TOKENS.some((token) => url.includes(token))
+}
 
 const isLegacyText = (val: string | undefined): boolean => {
   if (!val) return true
@@ -27,9 +35,9 @@ const hero = computed(() => {
   const remote = settingsStore.settings.homeHero
   const rawImage = remote?.imageUrl
   const fallbackHero = homeContent.hero
-  const imageUrl = !rawImage || rawImage.includes(LEGACY_UNSPLASH_HERO)
+  const imageUrl = isLegacyHeroImage(rawImage)
     ? fallbackHero.imageUrl
-    : rawImage
+    : rawImage!
 
   const hasLegacyHeadline =
     !remote?.titlePrefix ||
@@ -110,7 +118,7 @@ const hero = computed(() => {
                 :src="hero.imageUrl"
                 :alt="hero.imageAlt"
                 width="900"
-                height="1313"
+                height="1371"
                 sizes="(max-width: 640px) 380px, 430px"
                 class="w-full h-full object-cover object-top transition-transform duration-700 hover:scale-[1.03]"
                 loading="eager"

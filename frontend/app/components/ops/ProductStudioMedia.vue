@@ -319,7 +319,7 @@ const handleClearAll = () => {
           <input
             v-model="newImageUrl"
             type="url"
-            placeholder="https://images.unsplash.com/..."
+            placeholder="https://dl.kerass.ir/products/image.webp"
             dir="ltr"
             class="w-full h-9.5 px-3 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-ink text-start"
             @keydown.enter.prevent="handleAddUrl"

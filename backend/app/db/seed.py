@@ -335,7 +335,7 @@ async def seed_data():
                 "title": "استایل ادیتوریال پاییزه",
                 "tagline": "کالکشن جدید — پاییز ۱۴۰۵",
                 "description": "ترکیب شومیز لینن اسلپ مدل کارن، شلوار واید لینن پاییزه و دستمال سر ژاکارد؛ هارمونی چشم‌نواز تنالیته شنی و خاکی برای استایل روزمره ادیتوریال.",
-                "cover_image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80",
+                "cover_image": "/images/Daily.webp",
                 "discount_percent": 10,
                 "display_order": 1,
                 "items": [
@@ -348,7 +348,7 @@ async def seed_data():
                 "title": "استایل لایه‌لایه گرم زمستانه",
                 "tagline": "کالکشن زمستان ۱۴۰۵",
                 "description": "هارمونی شیک پالتو فوتر پشمی آستردار با پلیور بافت کرکی یقه اسکی و شال پشمی ضخیم؛ گرما، راحتی و وقار مینیمال در روزهای خنک.",
-                "cover_image": "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=1000&q=80",
+                "cover_image": "/images/Knitwear-and-Pullovers.webp",
                 "discount_percent": 10,
                 "display_order": 2,
                 "items": [
@@ -361,7 +361,7 @@ async def seed_data():
                 "title": "ست اکسسوری و شال مکمل",
                 "tagline": "اکسسوری‌های دست‌ساز کراس",
                 "description": "هماهنگی شال بلند پشمی بافت ضخیم، اسکرانچی ابریشم طبیعی و دستمال سر ژاکارد برای تکمیل استایل‌های پاییزی و روزمره.",
-                "cover_image": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1000&q=80",
+                "cover_image": "/images/Headscarf.webp",
                 "discount_percent": 10,
                 "display_order": 3,
                 "items": [

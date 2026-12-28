@@ -97,8 +97,8 @@ const { badge, title, viewAllLabel, featuredCard, smallCards } = homeContent.ben
               </div>
             </div>
 
-            <!-- تصویر محصول گوشه پایین کارت به سبک رفرنس Luxora -->
-            <div class="absolute bottom-2 inset-e-2 w-32 h-32 sm:w-36 sm:h-36 rounded-2xl overflow-hidden pointer-events-none">
+            <!-- تصویر محصول گوشه پایین کارت -->
+            <div class="absolute bottom-2 inset-e-2 w-32 h-32 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border border-sand/50 shadow-2xs pointer-events-none">
               <NuxtImg
                 :src="card.image"
                 :alt="card.title"
