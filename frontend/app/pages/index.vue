@@ -60,7 +60,7 @@ const { data: featuredProducts } = await useAsyncData(
     <LazyShopTheLookSlider hydrate-on-visible />
 
     <!-- بخش ۷: نوار برندها و سبک‌های منتخب -->
-    <LazyBrandLogosMarquee hydrate-on-visible />
+    <!-- <LazyBrandLogosMarquee hydrate-on-visible /> -->
 
     <!-- بخش ۸: شبکه مقالات مجله استایل -->
     <LazyStoreJournalGrid hydrate-on-visible />

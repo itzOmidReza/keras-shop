@@ -717,7 +717,7 @@ const handleSubmit = async () => {
               <input
                 v-model="coverImage"
                 type="url"
-                placeholder="https://images.unsplash.com/photo-..."
+                placeholder="https://dl.kerass.ir/lookbooks/cover.webp"
                 class="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all font-mono"
                 data-testid="lookbook-cover-input"
                 @input="onUrlInput"

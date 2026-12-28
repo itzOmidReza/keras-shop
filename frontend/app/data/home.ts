@@ -58,8 +58,8 @@ export const homeContent = {
     secondaryCtaText: 'مشاهده پوشاک',
     secondaryCtaLink: '/shop?division=apparel',
     bottomBadgeText: 'تضمین کیفیت دوخت و پارچه • تعویض آسان سایز تا ۷ روز کاری',
-    imageUrl: '/images/hero.JPG',
-    imageAlt: 'استایل پاییزه با کت کوتاه، بلوز دانتل و کیف دوشی کرم از فروشگاه پوشاک کراس',
+    imageUrl: '/images/hero.webp',
+    imageAlt: 'استایل روزمره با کت کوتاه، بلوز دانتل و کیف دوشی کرم از فروشگاه پوشاک کراس',
     imageBadgeLabel: 'انتخاب فصل',
     imageBadgeValue: 'کت کوتاه و استایل روزمره کراس',
   } satisfies HomeHeroContent,
@@ -85,8 +85,8 @@ export const homeContent = {
         'کت و بارانی، شومیزهای سبک، بافت و شلوارهای خوش‌فرم برای استفاده روزمره و استایل چهارفصل.',
       ctaText: 'مشاهده همه پوشاک',
       href: '/shop?division=apparel',
-      image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80',
-      alt: 'پوشاک روزمره و فصلی فروشگاه کراس',
+      image: '/images/Daily.webp',
+      alt: 'کلکسیون پوشاک روزمره، کت و وست فروشگاه کراس',
     },
     smallCards: [
       {
@@ -95,7 +95,7 @@ export const homeContent = {
         subtitle: 'لینن و کتان سبک',
         ctaText: 'خرید شومیز',
         href: '/shop?category=shirts-blouses',
-        image: 'https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=600&q=80',
+        image: '/images/Shirt-and-paper.webp',
         bgClass: 'bg-sand/30 border-sand/70',
       },
       {
@@ -104,7 +104,7 @@ export const homeContent = {
         subtitle: 'گرم، لطیف و روزمره',
         ctaText: 'مشاهده بافت‌ها',
         href: '/shop?category=knitwear',
-        image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80',
+        image: '/images/Knitwear-and-Pullovers.webp',
         bgClass: 'bg-paper border-sand/80',
       },
       {
@@ -113,7 +113,7 @@ export const homeContent = {
         subtitle: 'شال، روسری و طرح‌های منتخب',
         ctaText: 'خرید اسکارف',
         href: '/shop?category=scarves',
-        image: 'https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=600&q=80',
+        image: '/images/Headscarf.webp',
         bgClass: 'bg-sand/20 border-sand/60',
       },
       {
@@ -122,7 +122,7 @@ export const homeContent = {
         subtitle: 'اسکرانچی و گیره مو',
         ctaText: 'مشاهده اکسسوری مو',
         href: '/shop?category=hair-accessories',
-        image: 'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=600&q=80',
+        image: '/images/Hair-Accessories.webp',
         bgClass: 'bg-rose/5 border-rose/20',
       },
     ] satisfies BentoCardContent[],
@@ -142,7 +142,7 @@ export const homeContent = {
           'کت‌های کوتاه و پالتوهای گرم در کنار شومیز و بارانی‌های خوش‌فرم برای روزهای خنک.',
         badge: 'منتخب فصل',
         href: '/shop?season=fall-1405',
-        image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+        image: '/images/Daily.webp',
       },
       {
         id: 'winter-1405',
@@ -151,7 +151,7 @@ export const homeContent = {
         description: 'پلیورهای نرم و گرم، بافت‌های راحت و کاپشن‌های سبک برای هوای سرد.',
         badge: 'گرم و راحت',
         href: '/shop?season=winter-1405',
-        image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80',
+        image: '/images/Knitwear-and-Pullovers.webp',
       },
       {
         id: 'spring-1406',
@@ -160,7 +160,7 @@ export const homeContent = {
         description: 'شومیزهای نخی، تیشرت و شلوارهای راحت برای استایل روزمره در تمام طول سال.',
         badge: 'چهارفصل',
         href: '/shop?season=spring-1406',
-        image: 'https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=800&q=80',
+        image: '/images/Shirt-and-paper.webp',
       },
       {
         id: 'accessories-capsule',
@@ -169,7 +169,7 @@ export const homeContent = {
         description: 'اسکارف، شال، دستمال سر و اکسسوری مو برای کامل کردن تیپ روزمره و مهمانی.',
         badge: 'تنوع بالا',
         href: '/shop?division=accessories',
-        image: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=800&q=80',
+        image: '/images/Headscarf.webp',
       },
     ] satisfies SeasonalCardContent[],
   },

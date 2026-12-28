@@ -7,8 +7,8 @@ class SiteBrandingSettings(BaseModel):
     brandNameEn: str = "Keras"
     tagline: str = "زیبایی در سادگی، آزادی در حرکت"
     subTagline: str = "پوشاک تخصصی تمرین و روزمره زنانه"
-    logoUrl: str = "/logo.svg"
-    faviconUrl: str = "/favicon.ico"
+    logoUrl: str = "/logo.jpg"
+    faviconUrl: str = "/favicon/favicon.ico"
     metaDescription: str = "پوشاک تخصصی زنانه کراس - بافت‌های بدون درز، راحتی و آزادی حرکت"
 
 
@@ -67,7 +67,7 @@ class SiteHomeHeroSettings(BaseModel):
     secondaryCtaText: str = "اکسسوری و شال‌ها"
     secondaryCtaLink: str = "/shop?division=accessories"
     bottomBadgeText: str = "کالکشن دست‌دوز استودیو کراس • نسخه محدود پاییز ۱۴۰۵"
-    imageUrl: str = "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80"
+    imageUrl: str = "/images/hero.webp"
     imageAlt: str = "مدل کالکشن پاییز ۱۴۰۵ کراس با پالتوی پشمی و بافت لوکس"
     imageBadgeLabel: str = "طراحی کپسولی"
     imageBadgeValue: str = "پاییز ۱۴۰۵ • Fall Drop"

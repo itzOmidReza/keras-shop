@@ -61,7 +61,7 @@ class LookbookContractTests(unittest.TestCase):
             "title": "ست آزمایشی بهاره آتلیه",
             "tagline": "پیش‌نمایش اختصاصی بهار",
             "description": "تلفیقی از شومیز لینن و اکسسوری‌های مدرن.",
-            "cover_image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80",
+            "cover_image": "/images/Daily.webp",
             "discount_percent": 15,
             "is_active": True,
             "display_order": 99,

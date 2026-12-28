@@ -7,26 +7,14 @@ import {
   Image as ImageIcon,
 } from '@lucide/vue'
 import type { SiteBrandingSettings, SiteIntegrationsSettings, SiteHomeHeroSettings } from '~/types/domain'
+import { homeContent } from '~/data'
 
 const branding = defineModel<SiteBrandingSettings>('branding', { required: true })
 const integrations = defineModel<SiteIntegrationsSettings>('integrations', { required: true })
 const homeHero = defineModel<SiteHomeHeroSettings>('homeHero')
 
 const DEFAULT_HOME_HERO: SiteHomeHeroSettings = {
-  badgeText: 'طراحی اختصاصی • تیراژ محدود پاییز ۱۴۰۵',
-  titlePrefix: 'استایل منحصربه‌فرد',
-  titleHighlight: 'پاییز',
-  titleSuffix: 'خود را بسازید',
-  description: 'تلفیق پارچه‌های الیاف طبیعی، بافت‌های مرینوس و ابریشم خالص با الگوهای مدرن برای بانوان آگاه.',
-  primaryCtaText: 'مشاهده کالکشن پاییز',
-  primaryCtaLink: '/shop?season=fall-1405',
-  secondaryCtaText: 'اکسسوری و شال‌ها',
-  secondaryCtaLink: '/shop?division=accessories',
-  bottomBadgeText: 'کالکشن دست‌دوز استودیو کراس • نسخه محدود پاییز ۱۴۰۵',
-  imageUrl: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=80',
-  imageAlt: 'مدل کالکشن پاییز ۱۴۰۵ کراس با پالتوی پشمی و بافت لوکس',
-  imageBadgeLabel: 'طراحی کپسولی',
-  imageBadgeValue: 'پاییز ۱۴۰۵ • Fall Drop',
+  ...homeContent.hero,
 }
 
 const resolvedHomeHero = computed<SiteHomeHeroSettings>(() => homeHero.value ?? DEFAULT_HOME_HERO)
@@ -140,7 +128,7 @@ const updateHeroField = <K extends keyof SiteHomeHeroSettings>(
             v-model="branding.faviconUrl"
             type="text"
             dir="ltr"
-            placeholder="/favicon.ico"
+            placeholder="/favicon/favicon.ico"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all text-start"
           >
         </div>
@@ -370,7 +358,7 @@ const updateHeroField = <K extends keyof SiteHomeHeroSettings>(
             :value="resolvedHomeHero.imageUrl"
             type="text"
             dir="ltr"
-            placeholder="https://images.unsplash.com/..."
+            placeholder="/images/hero.webp"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all text-start"
             @input="updateHeroField('imageUrl', ($event.target as HTMLInputElement).value)"
           >

@@ -161,7 +161,7 @@ describe('Full-Stack Contract & Real Backend Integration Suite', () => {
           price: 1350000,
           quantity: 1,
           maxStock: 10,
-          image: 'https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?w=800',
+          image: '/images/Headscarf.webp',
         },
       ],
       shippingAddress: {

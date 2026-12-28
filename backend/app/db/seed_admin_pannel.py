@@ -149,8 +149,8 @@ async def seed_data():
                 "category_slug": "rings",
                 "base_price_rial": 8900000,
                 "images": json.dumps([
-                    "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=700&q=80",
-                    "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?w=700&q=80",
+                    "/images/Hair-Accessories.webp",
+                    "/images/Hair-Accessories.webp",
                 ]),
                 "variants": [
                     {"title": "سایز ۵۴ / نقره‌ای مات", "sku": "RNG-AUR-54", "price_rial": 8900000, "stock": 14},
@@ -165,7 +165,7 @@ async def seed_data():
                 "category_slug": "bracelets",
                 "base_price_rial": 12500000,
                 "images": json.dumps([
-                    "https://images.unsplash.com/photo-1611591475152-473523dd66c6?w=700&q=80",
+                    "/images/Hair-Accessories.webp",
                 ]),
                 "variants": [
                     {"title": "مشکی ذغالی / ۱۹ سانتی‌متر", "sku": "BRC-LTR-BLK-19", "price_rial": 12500000, "stock": 20},
@@ -179,7 +179,7 @@ async def seed_data():
                 "category_slug": "necklaces",
                 "base_price_rial": 14800000,
                 "images": json.dumps([
-                    "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=700&q=80",
+                    "/images/Hair-Accessories.webp",
                 ]),
                 "variants": [
                     {"title": "طلایی / ۴۵+۵ سانتی‌متر", "sku": "NCK-SNK-GLD-45", "price_rial": 14800000, "stock": 11},
@@ -193,7 +193,7 @@ async def seed_data():
                 "category_slug": "lifestyle",
                 "base_price_rial": 19500000,
                 "images": json.dumps([
-                    "https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=700&q=80",
+                    "/images/Daily.webp",
                 ]),
                 "variants": [
                     {"title": "سایز ۱۱۰ سانتی‌متر / مشکی", "sku": "BLT-NRD-110", "price_rial": 19500000, "stock": 5},
