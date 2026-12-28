@@ -1,7 +1,8 @@
+from dataclasses import dataclass
 import logging
 import re
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 import httpx
 
 from app.core.config import settings
@@ -14,10 +15,24 @@ _NORMAL_PURCHASE_ID = "0" * 30
 _MAX_SETTLEMENT_ACCOUNTS = 9
 _IBAN_REGEX = re.compile(r"^IR\d{24}$")
 
+SEPVerifyStatus = Literal["verified", "ambiguous", "failed"]
+SEPReverseStatus = Literal["succeeded", "failed", "ambiguous"]
+
+
+@dataclass(frozen=True)
+class SEPVerifyResult:
+    status: SEPVerifyStatus
+    ref_num: str
+    raw_response: Dict[str, Any]
+
+    @property
+    def is_verified(self) -> bool:
+        return self.status == "verified"
+
 
 class SEPPaymentService:
     """
-    Saman Electronic Payment (SEP / سپ) REST integration driver.
+    Saman Electronic Payment (SEP / سپ) v3.6 REST integration driver.
     Supports:
       - Standard Token-based IPG flow
       - Multi-Account Settlement (`SettlementIbanInfo`, max 9 IBANs, 30-zero PurchaseId for normal IBANs in mixed splits)
@@ -25,6 +40,7 @@ class SEPPaymentService:
     Documentation specs:
       - Token URL: https://sep.shaparak.ir/OnlinePG/OnlinePG
       - Verify URL: https://sep.shaparak.ir/verifyTxnRandomSessionkey/ipg/VerifyTransaction
+      - Reverse URL: https://sep.shaparak.ir/verifyTxnRandomSessionkey/ipg/ReverseTransaction
       - GET Redirect: https://sep.shaparak.ir/OnlinePG/SendToken?token={token}
     """
 
@@ -38,11 +54,14 @@ class SEPPaymentService:
         self.is_dev = settings.ENVIRONMENT == "development"
 
     def _is_mock_enabled(self) -> bool:
-        if settings.USE_MOCK_PAYMENT:
+        if settings.USE_MOCK_PAYMENT and settings.ENVIRONMENT != "production":
             return True
         if self.is_dev and (not self.terminal_id or self.terminal_id.startswith("your_")):
             return True
         return False
+
+    def build_payment_url(self, token: str) -> str:
+        return f"{self.GET_PAYMENT_URL}?token={token}"
 
     @staticmethod
     def _build_settlement_payload(
@@ -175,8 +194,7 @@ class SEPPaymentService:
 
                 if data.get("status") == 1 and "token" in data:
                     token = str(data["token"])
-                    redirect_url = f"{self.GET_PAYMENT_URL}?token={token}"
-                    return token, redirect_url
+                    return token, self.build_payment_url(token)
 
                 error_desc = data.get("errorDesc") or "خطا در برقراری ارتباط با درگاه پرداخت سپ"
                 logger.error(f"❌ SEP Token Request Rejected: {data}")
@@ -199,77 +217,152 @@ class SEPPaymentService:
         self,
         ref_num: str,
         expected_amount_rial: int,
-    ) -> Tuple[bool, str, Dict[str, Any]]:
+    ) -> SEPVerifyResult:
         """
         Verifies transaction using SEP VerifyTransaction endpoint.
-        Returns: (is_success, ref_num, raw_response)
+        Classifies outcome into 'verified', 'ambiguous', or 'failed'.
         """
+        clean_ref = (ref_num or "").strip()
+        if not clean_ref:
+            return SEPVerifyResult(status="failed", ref_num="", raw_response={"error": "MISSING_REF_NUM"})
+
         if self._is_mock_enabled():
-            return True, ref_num, {"mock": True, "ResultCode": 0}
+            return SEPVerifyResult(
+                status="verified",
+                ref_num=clean_ref,
+                raw_response={"mock": True, "ResultCode": 0, "Success": True},
+            )
 
         if not self.terminal_id:
-            raise DomainException(
-                message="درگاه پرداخت سپ تنظیم نشده است.",
-                code="PAYMENT_NOT_CONFIGURED",
-                status_code=500,
+            return SEPVerifyResult(
+                status="ambiguous",
+                ref_num=clean_ref,
+                raw_response={"error": "PAYMENT_NOT_CONFIGURED"},
             )
 
         payload = {
-            "RefNum": ref_num,
+            "RefNum": clean_ref,
             "TerminalNumber": int(self.terminal_id) if self.terminal_id.isdigit() else self.terminal_id,
         }
 
         try:
             async with httpx.AsyncClient(timeout=25.0) as client:
                 response = await client.post(self.VERIFY_URL, json=payload)
-                data = response.json()
-
-                result_code = data.get("ResultCode")
-                is_success = response.status_code == 200 and (result_code == 0 or result_code == "0")
-
-                tx_detail = data.get("TransactionDetail") or {}
-                original_amount = tx_detail.get("OrginalAmount") or tx_detail.get("AffectiveAmount")
-                if is_success and original_amount:
-                    if int(original_amount) != int(expected_amount_rial):
-                        logger.error(
-                            f"❌ SEP Amount Mismatch: expected {expected_amount_rial}, got {original_amount}"
-                        )
-                        return False, ref_num, {**data, "mismatch": True}
-
-                return is_success, ref_num, data
+        except (httpx.TimeoutException, httpx.RequestError) as exc:
+            logger.warning(f"⚠️ SEP VerifyTransaction network/timeout (ambiguous): {exc}")
+            return SEPVerifyResult(status="ambiguous", ref_num=clean_ref, raw_response={"error": str(exc)})
         except Exception as exc:
-            logger.critical(f"❌ SEP Verification Exception: {exc}")
-            return False, ref_num, {"error": str(exc)}
+            logger.critical(f"❌ SEP Verification unexpected exception: {exc}")
+            return SEPVerifyResult(status="ambiguous", ref_num=clean_ref, raw_response={"error": str(exc)})
 
-    async def reverse_payment(
+        if response.status_code >= 500:
+            logger.warning(f"⚠️ SEP VerifyTransaction HTTP {response.status_code} (ambiguous)")
+            return SEPVerifyResult(
+                status="ambiguous",
+                ref_num=clean_ref,
+                raw_response={"http_status": response.status_code},
+            )
+
+        try:
+            data = response.json()
+            if not isinstance(data, dict):
+                raise ValueError("SEP response JSON is not an object")
+        except Exception as exc:
+            logger.warning(f"⚠️ SEP VerifyTransaction invalid JSON (ambiguous): {exc}")
+            return SEPVerifyResult(
+                status="ambiguous",
+                ref_num=clean_ref,
+                raw_response={"error": "INVALID_JSON", "http_status": response.status_code},
+            )
+
+        if response.status_code != 200:
+            return SEPVerifyResult(status="failed", ref_num=clean_ref, raw_response=data)
+
+        result_code = data.get("ResultCode")
+        success_flag = data.get("Success") is True
+        code_ok = isinstance(result_code, int) and not isinstance(result_code, bool) and result_code == 0
+
+        tx_detail = data.get("TransactionDetail")
+        if not (success_flag and code_ok and isinstance(tx_detail, dict)):
+            return SEPVerifyResult(status="failed", ref_num=clean_ref, raw_response=data)
+
+        detail_ref = tx_detail.get("RefNum")
+        if detail_ref is not None and str(detail_ref).strip() != clean_ref:
+            logger.error(f"❌ SEP RefNum mismatch: expected {clean_ref}, got {detail_ref}")
+            return SEPVerifyResult(status="failed", ref_num=clean_ref, raw_response={**data, "mismatch": "ref_num"})
+
+        detail_terminal = tx_detail.get("TerminalNumber")
+        if detail_terminal is not None and str(detail_terminal).strip() != self.terminal_id:
+            logger.error(f"❌ SEP TerminalNumber mismatch: expected {self.terminal_id}, got {detail_terminal}")
+            return SEPVerifyResult(status="failed", ref_num=clean_ref, raw_response={**data, "mismatch": "terminal"})
+
+        try:
+            original_amount = tx_detail.get("OrginalAmount")
+            affective_amount = tx_detail.get("AffectiveAmount")
+            if original_amount is None or int(original_amount) != int(expected_amount_rial):
+                logger.error(f"❌ SEP OrginalAmount mismatch: expected {expected_amount_rial}, got {original_amount}")
+                return SEPVerifyResult(status="failed", ref_num=clean_ref, raw_response={**data, "mismatch": "amount"})
+            if affective_amount is not None and int(affective_amount) != int(expected_amount_rial):
+                logger.error(f"❌ SEP AffectiveAmount mismatch: expected {expected_amount_rial}, got {affective_amount}")
+                return SEPVerifyResult(
+                    status="failed",
+                    ref_num=clean_ref,
+                    raw_response={**data, "mismatch": "affective_amount"},
+                )
+        except (TypeError, ValueError):
+            return SEPVerifyResult(status="failed", ref_num=clean_ref, raw_response={**data, "mismatch": "invalid_amount"})
+
+        return SEPVerifyResult(status="verified", ref_num=clean_ref, raw_response=data)
+
+    async def reverse_transaction(
         self,
         ref_num: str,
-    ) -> Tuple[bool, Dict[str, Any]]:
+    ) -> Tuple[SEPReverseStatus, Dict[str, Any]]:
         """
-        Reverses a verified SEP transaction if local DB commit/fulfillment fails.
-        Returns: (is_reversed, raw_response)
+        Reverses a verified SEP transaction (for admin refund workflows).
+        Returns: ('succeeded' | 'failed' | 'ambiguous', raw_response)
         """
+        clean_ref = (ref_num or "").strip()
+        if not clean_ref:
+            return "failed", {"error": "MISSING_REF_NUM"}
+
         if self._is_mock_enabled():
-            return True, {"mock": True, "ResultCode": 0}
+            return "succeeded", {"mock": True, "ResultCode": 0, "Success": True}
 
         if not self.terminal_id:
-            return False, {"error": "PAYMENT_NOT_CONFIGURED"}
+            return "ambiguous", {"error": "PAYMENT_NOT_CONFIGURED"}
 
         payload = {
-            "RefNum": ref_num,
+            "RefNum": clean_ref,
             "TerminalNumber": int(self.terminal_id) if self.terminal_id.isdigit() else self.terminal_id,
         }
 
         try:
             async with httpx.AsyncClient(timeout=25.0) as client:
                 response = await client.post(self.REVERSE_URL, json=payload)
-                data = response.json()
-                result_code = data.get("ResultCode")
-                is_reversed = response.status_code == 200 and (result_code == 0 or result_code == "0")
-                return is_reversed, data
+        except (httpx.TimeoutException, httpx.RequestError) as exc:
+            logger.warning(f"⚠️ SEP ReverseTransaction network/timeout (ambiguous): {exc}")
+            return "ambiguous", {"error": str(exc)}
         except Exception as exc:
-            logger.critical(f"❌ SEP ReverseTransaction Exception: {exc}")
-            return False, {"error": str(exc)}
+            logger.critical(f"❌ SEP ReverseTransaction unexpected exception: {exc}")
+            return "ambiguous", {"error": str(exc)}
+
+        if response.status_code >= 500:
+            return "ambiguous", {"http_status": response.status_code}
+
+        try:
+            data = response.json()
+            if not isinstance(data, dict):
+                raise ValueError("SEP reverse response is not an object")
+        except Exception as exc:
+            return "ambiguous", {"error": "INVALID_JSON", "detail": str(exc)}
+
+        result_code = data.get("ResultCode")
+        success_flag = data.get("Success") is True
+        code_ok = isinstance(result_code, int) and not isinstance(result_code, bool) and result_code == 0
+        if response.status_code == 200 and success_flag and code_ok:
+            return "succeeded", data
+        return "failed", data
 
 
 payment_service = SEPPaymentService()

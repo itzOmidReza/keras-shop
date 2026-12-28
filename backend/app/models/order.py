@@ -1,5 +1,5 @@
 from typing import List, Optional
-from sqlalchemy import String, Text, BigInteger, Integer, ForeignKey, Enum as SQLEnum, JSON
+from sqlalchemy import String, Text, BigInteger, Integer, ForeignKey, Enum as SQLEnum, JSON, Index, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -95,6 +95,15 @@ class InventoryMovement(Base):
 
 class PaymentTransaction(Base):
     __tablename__ = "payment_transactions"
+    __table_args__ = (
+        Index(
+            "uq_payment_transactions_one_pending_per_order",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status = 'PENDING'"),
+            sqlite_where=text("status = 'PENDING'"),
+        ),
+    )
 
     order_id: Mapped[str] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False, index=True)
     provider: Mapped[PaymentProvider] = mapped_column(
@@ -109,7 +118,7 @@ class PaymentTransaction(Base):
         nullable=False,
     )
     authority: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
-    ref_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    ref_id: Mapped[Optional[str]] = mapped_column(String(100), unique=True, index=True, nullable=True)
     card_pan: Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Masked card number
     raw_response: Mapped[Optional[str]] = mapped_column(Text, nullable=True) # Gateway payload audit log
     expires_at: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)

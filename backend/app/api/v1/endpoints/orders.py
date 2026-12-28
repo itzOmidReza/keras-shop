@@ -844,3 +844,24 @@ async def create_checkout(
     )
 
     return PaymentInitResponse(**result)
+
+
+@router.post(
+    "/{order_id}/cancel",
+    response_model=OrderResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Cancel Unpaid Pending Order",
+)
+async def cancel_pending_order(
+    order_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not _is_valid_uuid(order_id):
+        raise DomainException(
+            message="Order not found.", code="ORDER_NOT_FOUND", status_code=404
+        )
+    order = await order_service.cancel_pending_order_by_user(
+        db=db, user=current_user, order_id=order_id
+    )
+    return OrderResponse.model_validate(order)

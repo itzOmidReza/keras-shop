@@ -2,13 +2,15 @@ import json
 import logging
 import uuid
 from typing import Any, Dict, Optional
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.exceptions import DomainException
-from app.models.enums import OrderStatus, PaymentProvider, PaymentStatus
+from app.core.security import generate_sep_callback_signature, verify_sep_callback_signature
+from app.models.enums import OrderStatus, PaymentProvider, PaymentStatus, UserRole
 from app.models.order import Order, OrderItem, PaymentTransaction, InventoryMovement
 from app.models.product import ProductVariant
 from app.models.user import Address, User
@@ -191,9 +193,10 @@ class OrderService:
                     )
                 )
 
-        # Build clean callback without double question marks
+        # Build clean signed callback without double question marks
         clean_base = base_callback_url.split("?")[0].rstrip("/")
-        final_callback_url = f"{clean_base}?order_id={order.id}"
+        cb_sig = generate_sep_callback_signature(str(order.id), order.order_number)
+        final_callback_url = f"{clean_base}?order_id={order.id}&cb_sig={cb_sig}"
 
         # Request payment token from SEP
         token, payment_url = await payment_service.request_payment(
@@ -231,11 +234,14 @@ class OrderService:
         ref_num: Optional[str] = None,
         res_num: Optional[str] = None,
         state: Optional[str] = "OK",
+        cb_sig: Optional[str] = None,
+        current_user: Optional[User] = None,
     ) -> Dict[str, Any]:
         """
-        Verifies SEP callback, commits transaction on success, or restores stock on failure.
+        Verifies SEP callback with HMAC callback authentication, RefNum reservation,
+        3-state verification ('verified' | 'ambiguous' | 'failed'), and conditional atomic promotion.
+        Untrusted callbacks NEVER cancel an order or restore stock.
         """
-        # Resolve order
         order = None
         if order_id:
             res = await db.execute(
@@ -253,12 +259,26 @@ class OrderService:
             )
             order = res.scalar_one_or_none()
 
-        if not order:
-            raise DomainException(
-                message="Order record not found.",
-                code="ORDER_NOT_FOUND",
-                status_code=404,
-            )
+        if current_user is not None:
+            if not order:
+                raise DomainException(
+                    message="Order record not found.",
+                    code="ORDER_NOT_FOUND",
+                    status_code=404,
+                )
+            if current_user.role != UserRole.ADMIN and order.user_id != current_user.id:
+                raise DomainException(
+                    message="شما اجازه دسترسی به این سفارش را ندارید.",
+                    code="FORBIDDEN",
+                    status_code=403,
+                )
+        else:
+            if not order or not verify_sep_callback_signature(str(order.id), order.order_number, cb_sig):
+                raise DomainException(
+                    message="امضای بازگشت از درگاه پرداخت نامعتبر است.",
+                    code="INVALID_CALLBACK_SIGNATURE",
+                    status_code=403,
+                )
 
         if order.status != OrderStatus.PENDING:
             return {
@@ -269,86 +289,158 @@ class OrderService:
                 "ref_id": order.zarinpal_ref_id,
             }
 
-        effective_ref_num = ref_num or order.zarinpal_ref_id
+        effective_ref_num = (ref_num or "").strip() or None
         is_user_canceled = state != "OK" or not effective_ref_num
 
         if is_user_canceled:
-            await OrderService._restore_stock_and_fail(db, order, f"SEP state error: {state}")
+            # Untrusted callbacks NEVER cancel an order or restore stock
             return {
                 "success": False,
                 "message": "پرداخت توسط کاربر لغو شد یا با خطا مواجه گردید.",
+                "status": order.status.value,
                 "order_number": order.order_number,
             }
 
-        # Verify against SEP Gateway
-        is_success, verified_ref, raw_res = await payment_service.verify_payment(
+        stmt_tx = (
+            select(PaymentTransaction)
+            .where(
+                PaymentTransaction.order_id == order.id,
+                PaymentTransaction.status == PaymentStatus.PENDING,
+            )
+            .with_for_update()
+        )
+        tx = (await db.execute(stmt_tx)).scalars().first()
+        if not tx:
+            raise DomainException(
+                message="تراکنش فعالی برای این سفارش یافت نشد.",
+                code="TRANSACTION_NOT_FOUND",
+                status_code=404,
+            )
+
+        # Reserve RefNum before calling SEP VerifyTransaction to block cross-order replay
+        tx.ref_id = effective_ref_num
+        try:
+            await db.flush()
+        except IntegrityError:
+            await db.rollback()
+            logger.error(f"❌ Replay attack blocked: RefNum {effective_ref_num} already used")
+            raise DomainException(
+                message="تراکنش تکراری است و قبلاً ثبت شده است.",
+                code="REFNUM_ALREADY_USED",
+                status_code=409,
+            )
+
+        verify_res = await payment_service.verify_payment(
             ref_num=effective_ref_num,
             expected_amount_rial=order.total_amount_rial,
         )
 
-        stmt_tx = select(PaymentTransaction).where(
-            PaymentTransaction.order_id == order.id,
-            PaymentTransaction.status == PaymentStatus.PENDING,
-        )
-        tx = (await db.execute(stmt_tx)).scalars().first()
-
-        if is_success:
-            # Replay protection: ensure RefNum wasn't already settled on another order
-            if verified_ref and not str(verified_ref).startswith("MOCK-REF-"):
-                dup_res = await db.execute(
-                    select(PaymentTransaction).where(
-                        PaymentTransaction.ref_id == verified_ref,
-                        PaymentTransaction.status == PaymentStatus.PAID,
-                        PaymentTransaction.order_id != order.id,
-                    )
+        if verify_res.status == "verified":
+            upd = await db.execute(
+                update(Order)
+                .where(Order.id == order.id, Order.status == OrderStatus.PENDING)
+                .values(
+                    status=OrderStatus.PROCESSING,
+                    payment_status=PaymentStatus.PAID,
+                    zarinpal_ref_id=verify_res.ref_num,
                 )
-                if dup_res.scalar_one_or_none():
-                    logger.error(f"❌ Replay attack blocked: RefNum {verified_ref} already used")
-                    await OrderService._restore_stock_and_fail(
-                        db, order, f"Duplicate RefNum replay blocked: {verified_ref}", tx, json.dumps(raw_res, ensure_ascii=False)
-                    )
-                    return {
-                        "success": False,
-                        "message": "تراکنش تکراری است و قبلاً ثبت شده است.",
-                        "order_number": order.order_number,
-                    }
-
-            tx_detail = raw_res.get("TransactionDetail") or {} if isinstance(raw_res, dict) else {}
-            masked_pan = tx_detail.get("MaskedPan") or tx_detail.get("SecurePan")
-
-            order.status = OrderStatus.PROCESSING
-            order.payment_status = PaymentStatus.PAID
-            order.zarinpal_ref_id = verified_ref
-            if tx:
-                tx.status = PaymentStatus.PAID
-                tx.ref_id = verified_ref
-                if masked_pan:
-                    tx.card_pan = str(masked_pan)
-                tx.raw_response = json.dumps(raw_res, ensure_ascii=False)
-
-            try:
-                await db.commit()
-            except Exception as commit_exc:
-                logger.critical(f"❌ DB commit failed after SEP verify for {order.order_number}: {commit_exc}")
+            )
+            if upd.rowcount == 0:
                 await db.rollback()
-                await payment_service.reverse_payment(verified_ref)
-                raise
+                return {
+                    "success": False,
+                    "message": "وضعیت سفارش تغییر کرده است.",
+                    "order_number": order.order_number,
+                }
+
+            tx_detail = verify_res.raw_response.get("TransactionDetail") or {}
+            masked_pan = tx_detail.get("MaskedPan") or tx_detail.get("SecurePan")
+            tx.status = PaymentStatus.PAID
+            tx.ref_id = verify_res.ref_num
+            if masked_pan:
+                tx.card_pan = str(masked_pan)
+            tx.raw_response = json.dumps(verify_res.raw_response, ensure_ascii=False)
+            await db.commit()
 
             return {
                 "success": True,
                 "message": "پرداخت با موفقیت انجام شد.",
+                "status": OrderStatus.PROCESSING.value,
                 "order_number": order.order_number,
-                "ref_id": verified_ref,
+                "ref_id": verify_res.ref_num,
             }
-        else:
-            await OrderService._restore_stock_and_fail(
-                db, order, "Gateway payment verification failed", tx, json.dumps(raw_res, ensure_ascii=False)
-            )
+
+        if verify_res.status == "ambiguous":
+            # Keep Order & PaymentTransaction PENDING with ref_id preserved for reconciliation
+            tx.raw_response = json.dumps(verify_res.raw_response, ensure_ascii=False)
+            await db.commit()
             return {
                 "success": False,
-                "message": "تایید تراکنش در درگاه بانکی با خطا مواجه شد.",
+                "message": "وضعیت تراکنش در حال بررسی است. لطفاً دقایقی دیگر پیگیری کنید.",
+                "status": OrderStatus.PENDING.value,
                 "order_number": order.order_number,
             }
+
+        # Definitive 'failed' from SEP: keep order PENDING and clear tx.ref_id so customer can retry
+        tx.ref_id = None
+        tx.raw_response = json.dumps(verify_res.raw_response, ensure_ascii=False)
+        await db.commit()
+        return {
+            "success": False,
+            "message": "تایید تراکنش در درگاه بانکی با خطا مواجه شد.",
+            "status": OrderStatus.PENDING.value,
+            "order_number": order.order_number,
+        }
+
+    @staticmethod
+    async def cancel_pending_order_by_user(
+        db: AsyncSession,
+        user: User,
+        order_id: str,
+    ) -> Order:
+        """
+        Explicitly cancels a user's unpaid PENDING order and restores stock.
+        Refuses cancellation if a PENDING transaction already has ref_id set (in-flight/ambiguous).
+        """
+        stmt = (
+            select(Order)
+            .where(Order.id == order_id, Order.user_id == user.id)
+            .options(selectinload(Order.items))
+            .with_for_update()
+        )
+        order = (await db.execute(stmt)).scalar_one_or_none()
+        if not order:
+            raise DomainException(
+                message="Order not found.",
+                code="ORDER_NOT_FOUND",
+                status_code=404,
+            )
+
+        if order.status != OrderStatus.PENDING:
+            raise DomainException(
+                message="تنها سفارش‌های در انتظار پرداخت قابل لغو هستند.",
+                code="ORDER_NOT_PENDING",
+                status_code=400,
+            )
+
+        stmt_tx = (
+            select(PaymentTransaction)
+            .where(
+                PaymentTransaction.order_id == order.id,
+                PaymentTransaction.status == PaymentStatus.PENDING,
+            )
+            .with_for_update()
+        )
+        pending_tx = (await db.execute(stmt_tx)).scalars().first()
+        if pending_tx and pending_tx.ref_id:
+            raise DomainException(
+                message="تراکنش پرداخت در حال بررسی است و امکان لغو سفارش در این لحظه وجود ندارد.",
+                code="PAYMENT_VERIFICATION_IN_PROGRESS",
+                status_code=409,
+            )
+
+        await OrderService._restore_stock_and_fail(db, order, "Cancelled by user")
+        return order
 
     @staticmethod
     async def _restore_stock_and_fail(
@@ -393,50 +485,119 @@ class OrderService:
 
         await db.commit()
 
-
-
     @staticmethod
-    async def cancel_expired_pending_orders(db: AsyncSession, older_than_minutes: int = 30) -> int:
+    async def cancel_expired_pending_orders(db: AsyncSession, older_than_minutes: int = 15) -> int:
         """
         Releases reserved stock for PENDING orders older than the cutoff threshold.
+        Verifies any ambiguous PENDING transaction with ref_id before cancelling.
         """
         from datetime import datetime, timedelta, timezone
         cutoff = datetime.now(timezone.utc) - timedelta(minutes=older_than_minutes)
 
-        stmt = (
-            select(Order)
-            .where(Order.status == OrderStatus.PENDING, Order.created_at < cutoff)
-            .options(selectinload(Order.items))
-            .with_for_update()
+        stmt = select(Order.id).where(
+            Order.status == OrderStatus.PENDING,
+            Order.created_at < cutoff,
         )
-        res = await db.execute(stmt)
-        expired_orders = res.scalars().all()
+        expired_ids = [row[0] for row in (await db.execute(stmt)).all()]
 
         cancelled_count = 0
-        for order in expired_orders:
-            for item in order.items:
-                stmt_v = (
-                    select(ProductVariant)
-                    .where(ProductVariant.id == item.variant_id)
-                    .with_for_update()
+        for oid in expired_ids:
+            try:
+                order = (
+                    await db.execute(
+                        select(Order)
+                        .where(Order.id == oid)
+                        .options(selectinload(Order.items))
+                        .with_for_update()
+                    )
+                ).scalar_one_or_none()
+                if not order or order.status != OrderStatus.PENDING or order.payment_status == PaymentStatus.PAID:
+                    await db.rollback()
+                    continue
+
+                pending_txs = (
+                    await db.execute(
+                        select(PaymentTransaction)
+                        .where(
+                            PaymentTransaction.order_id == order.id,
+                            PaymentTransaction.status == PaymentStatus.PENDING,
+                        )
+                        .with_for_update()
+                    )
+                ).scalars().all()
+
+                tx_with_ref = next((t for t in pending_txs if t.ref_id), None)
+                if tx_with_ref and tx_with_ref.ref_id:
+                    verify_res = await payment_service.verify_payment(
+                        ref_num=tx_with_ref.ref_id,
+                        expected_amount_rial=order.total_amount_rial,
+                    )
+                    if verify_res.status == "verified":
+                        upd = await db.execute(
+                            update(Order)
+                            .where(Order.id == order.id, Order.status == OrderStatus.PENDING)
+                            .values(
+                                status=OrderStatus.PROCESSING,
+                                payment_status=PaymentStatus.PAID,
+                                zarinpal_ref_id=verify_res.ref_num,
+                            )
+                        )
+                        if upd.rowcount == 1:
+                            tx_with_ref.status = PaymentStatus.PAID
+                            tx_with_ref.raw_response = json.dumps(verify_res.raw_response, ensure_ascii=False)
+                            await db.commit()
+                        else:
+                            await db.rollback()
+                        continue
+                    elif verify_res.status == "ambiguous":
+                        await db.rollback()
+                        continue
+                    else:
+                        tx_with_ref.ref_id = None
+
+                upd_cancel = await db.execute(
+                    update(Order)
+                    .where(Order.id == order.id, Order.status == OrderStatus.PENDING)
+                    .values(
+                        status=OrderStatus.CANCELLED,
+                        payment_status=PaymentStatus.FAILED,
+                    )
                 )
-                variant = (await db.execute(stmt_v)).scalar_one_or_none()
-                if variant:
-                    variant.stock += item.quantity
+                if upd_cancel.rowcount == 0:
+                    await db.rollback()
+                    continue
 
-            order.status = OrderStatus.CANCELLED
-            order.payment_status = PaymentStatus.FAILED
-            stmt_transactions = select(PaymentTransaction).where(
-                PaymentTransaction.order_id == order.id,
-                PaymentTransaction.status == PaymentStatus.PENDING,
-            ).with_for_update()
-            transactions = (await db.execute(stmt_transactions)).scalars().all()
-            for transaction in transactions:
-                transaction.status = PaymentStatus.FAILED
-            cancelled_count += 1
+                for item in order.items:
+                    if not item.variant_id:
+                        continue
+                    variant = (
+                        await db.execute(
+                            select(ProductVariant)
+                            .where(ProductVariant.id == item.variant_id)
+                            .with_for_update()
+                        )
+                    ).scalar_one_or_none()
+                    if variant:
+                        variant.stock += item.quantity
+                        db.add(
+                            InventoryMovement(
+                                variant_id=variant.id,
+                                delta=item.quantity,
+                                reason="return",
+                                order_id=order.id,
+                                actor_user_id=order.user_id,
+                                note="Expired pending order auto-cancelled",
+                            )
+                        )
 
-        if cancelled_count > 0:
-            await db.commit()
+                for tx in pending_txs:
+                    tx.status = PaymentStatus.FAILED
+
+                await db.commit()
+                cancelled_count += 1
+            except Exception as exc:
+                logger.error(f"Failed processing expired order {oid}: {exc}")
+                await db.rollback()
 
         return cancelled_count
 
