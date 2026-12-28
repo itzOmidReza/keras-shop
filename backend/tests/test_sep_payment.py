@@ -1,4 +1,5 @@
 from unittest.mock import AsyncMock, MagicMock, patch
+import httpx
 import pytest
 
 from app.core.exceptions import DomainException
@@ -41,7 +42,7 @@ def test_settlement_rejects_more_than_9_accounts():
 @pytest.mark.asyncio
 async def test_request_payment_sends_government_and_settlement_payload():
     svc = SEPPaymentService()
-    svc.terminal_id = "15793309"
+    svc.terminal_id = "16031287"
     svc.is_dev = False
 
     mock_response = MagicMock()
@@ -70,7 +71,55 @@ async def test_request_payment_sends_government_and_settlement_payload():
     assert token == "tok_gov_123"
     assert url == "https://sep.shaparak.ir/OnlinePG/SendToken?token=tok_gov_123"
     sent_json = mock_client.post.call_args.kwargs["json"]
+    assert sent_json["TerminalId"] == "16031287"
     assert sent_json["TranType"] == "Government"
     assert sent_json["SettlementIbanInfo"] == [
         {"IBAN": "IR111111111111111111111111", "Amount": 12000, "PurchaseId": "12345678901234567890123456789"}
     ]
+
+
+@pytest.mark.asyncio
+async def test_verify_payment_strict_checks_and_ambiguous_handling():
+    svc = SEPPaymentService()
+    svc.terminal_id = "16031287"
+    svc.is_dev = False
+
+    # 1. Valid verified response
+    ok_resp = MagicMock(status_code=200)
+    ok_resp.json.return_value = {
+        "Success": True,
+        "ResultCode": 0,
+        "TransactionDetail": {
+            "RefNum": "REF123",
+            "TerminalNumber": "16031287",
+            "OrginalAmount": 50000,
+            "AffectiveAmount": 50000,
+        },
+    }
+    mock_client = AsyncMock()
+    mock_client.post.return_value = ok_resp
+    mock_client.__aenter__.return_value = mock_client
+
+    with patch("app.services.payment.settings.USE_MOCK_PAYMENT", False), patch(
+        "app.services.payment.httpx.AsyncClient", return_value=mock_client
+    ):
+        res = await svc.verify_payment("REF123", 50000)
+    assert res.status == "verified"
+
+    # 2. Amount mismatch -> failed
+    ok_resp.json.return_value["TransactionDetail"]["AffectiveAmount"] = 40000
+    with patch("app.services.payment.settings.USE_MOCK_PAYMENT", False), patch(
+        "app.services.payment.httpx.AsyncClient", return_value=mock_client
+    ):
+        res = await svc.verify_payment("REF123", 50000)
+    assert res.status == "failed"
+
+    # 3. Network timeout -> ambiguous
+    timeout_client = AsyncMock()
+    timeout_client.post.side_effect = httpx.ReadTimeout("timeout")
+    timeout_client.__aenter__.return_value = timeout_client
+    with patch("app.services.payment.settings.USE_MOCK_PAYMENT", False), patch(
+        "app.services.payment.httpx.AsyncClient", return_value=timeout_client
+    ):
+        res = await svc.verify_payment("REF123", 50000)
+    assert res.status == "ambiguous"

@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 import jwt
 import hashlib
+import hmac
 import secrets
 
 from app.core.config import settings
@@ -64,3 +65,21 @@ def hash_otp(code: str, phone: str) -> str:
     """
     raw = f"{code}:{phone}:{settings.SECRET_KEY}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def generate_sep_callback_signature(order_id: str, order_number: str) -> str:
+    """Generate an HMAC-SHA256 signature binding a SEP callback URL to an order."""
+    msg = f"sep-cb:{order_id}:{order_number}".encode("utf-8")
+    return hmac.new(settings.SECRET_KEY.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def verify_sep_callback_signature(
+    order_id: str,
+    order_number: str,
+    signature: Optional[str],
+) -> bool:
+    """Constant-time verification of a SEP callback URL signature."""
+    if not signature or not isinstance(signature, str):
+        return False
+    expected = generate_sep_callback_signature(order_id, order_number)
+    return hmac.compare_digest(expected, signature.strip())

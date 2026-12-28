@@ -221,24 +221,27 @@ async def verify_payment(
         )
 
     expected_rial = order.total_amount_rial if order else tx.amount_rial
-    is_verified, verified_ref, raw_res = await payment_service.verify_payment(
+    verify_res = await payment_service.verify_payment(
         ref_num=payload.refNum,
         expected_amount_rial=expected_rial,
     )
-    if not is_verified:
-        tx.status = PaymentStatus.FAILED
-        if order and order.payment_status != PaymentStatus.PAID:
-            order.payment_status = PaymentStatus.FAILED
+    if not verify_res.is_verified:
+        if verify_res.status == "failed":
+            tx.ref_id = None
         await db.commit()
         return PaymentVerifyResponse(
             success=False,
             orderNumber=order_num,
-            errorMessage="تایید تراکنش در درگاه بانکی سپ ناموفق بود.",
+            errorMessage=(
+                "وضعیت تراکنش در حال بررسی است."
+                if verify_res.status == "ambiguous"
+                else "تایید تراکنش در درگاه بانکی سپ ناموفق بود."
+            ),
         )
 
     tx.status = PaymentStatus.PAID
-    tx.ref_id = verified_ref
-    tx_detail = raw_res.get("TransactionDetail") or {} if isinstance(raw_res, dict) else {}
+    tx.ref_id = verify_res.ref_num
+    tx_detail = verify_res.raw_response.get("TransactionDetail") or {} if isinstance(verify_res.raw_response, dict) else {}
     masked_pan = tx_detail.get("MaskedPan") or tx_detail.get("SecurePan") or payload.cardNumber
     if masked_pan:
         tx.card_pan = str(masked_pan)
@@ -246,12 +249,7 @@ async def verify_payment(
         order.payment_status = PaymentStatus.PAID
         order.status = OrderStatus.PROCESSING
         order.status_label = "پرداخت موفق، در حال آماده‌سازی و بسته‌بندی"
-    try:
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        await payment_service.reverse_payment(verified_ref)
-        raise
+    await db.commit()
 
     return PaymentVerifyResponse(
         success=True,
