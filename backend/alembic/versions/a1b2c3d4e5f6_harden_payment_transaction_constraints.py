@@ -18,6 +18,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    op.execute("ALTER TYPE payment_provider_enum ADD VALUE IF NOT EXISTS 'SEP'")
     op.create_index(
         "ix_payment_transactions_ref_id",
         "payment_transactions",
