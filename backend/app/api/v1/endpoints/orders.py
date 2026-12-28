@@ -271,7 +271,6 @@ async def create_order_frontend(
                 status_code=400,
             )
 
-        variant.stock -= it.quantity
         unit_price_rial = (
             variant.price_rial
             if (variant.price_rial is not None and variant.price_rial > 0)

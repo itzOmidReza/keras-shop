@@ -112,7 +112,6 @@ class OrderService:
                     status_code=400,
                 )
 
-            variant.stock -= item.quantity
             item_total = variant.price_rial * item.quantity
             subtotal_rial += item_total
 
@@ -180,18 +179,6 @@ class OrderService:
         )
         db.add(order)
         await db.flush()
-
-        for item in order_items:
-            if item.variant_id:
-                db.add(
-                    InventoryMovement(
-                        variant_id=item.variant_id,
-                        delta=-item.quantity,
-                        reason="online_sale",
-                        order_id=order.id,
-                        actor_user_id=user.id,
-                    )
-                )
 
         # Build clean signed callback without double question marks
         clean_base = base_callback_url.split("?")[0].rstrip("/")
@@ -360,6 +347,7 @@ class OrderService:
             if masked_pan:
                 tx.card_pan = str(masked_pan)
             tx.raw_response = json.dumps(verify_res.raw_response, ensure_ascii=False)
+            await OrderService.deduct_stock_for_paid_order(db, order)
             await db.commit()
 
             return {
@@ -443,6 +431,35 @@ class OrderService:
         return order
 
     @staticmethod
+    async def deduct_stock_for_paid_order(db: AsyncSession, order: Order) -> None:
+        """Deducts variant stock and records InventoryMovement only after payment is verified."""
+        items = getattr(order, "items", None)
+        if items is None:
+            res = await db.execute(select(OrderItem).where(OrderItem.order_id == order.id))
+            items = res.scalars().all()
+        for item in items:
+            if not item.variant_id:
+                continue
+            variant = (
+                await db.execute(
+                    select(ProductVariant)
+                    .where(ProductVariant.id == item.variant_id)
+                    .with_for_update()
+                )
+            ).scalar_one_or_none()
+            if variant:
+                variant.stock = max(0, variant.stock - item.quantity)
+                db.add(
+                    InventoryMovement(
+                        variant_id=variant.id,
+                        delta=-item.quantity,
+                        reason="online_sale",
+                        order_id=order.id,
+                        actor_user_id=order.user_id,
+                    )
+                )
+
+    @staticmethod
     async def _restore_stock_and_fail(
         db: AsyncSession,
         order: Order,
@@ -450,27 +467,9 @@ class OrderService:
         transaction: Optional[PaymentTransaction] = None,
         raw_res: Optional[str] = None,
     ):
+        """Marks an unpaid PENDING order as CANCELLED/FAILED without altering variant stock."""
         order.status = OrderStatus.CANCELLED
         order.payment_status = PaymentStatus.FAILED
-        for item in order.items:
-            stmt_v = (
-                select(ProductVariant)
-                .where(ProductVariant.id == item.variant_id)
-                .with_for_update()
-            )
-            variant = (await db.execute(stmt_v)).scalar_one_or_none()
-            if variant:
-                variant.stock += item.quantity
-                db.add(
-                    InventoryMovement(
-                        variant_id=variant.id,
-                        delta=item.quantity,
-                        reason="return",
-                        order_id=order.id,
-                        actor_user_id=order.user_id,
-                        note=reason[:250] if reason else None,
-                    )
-                )
 
         stmt_transactions = select(PaymentTransaction).where(
             PaymentTransaction.order_id == order.id,
@@ -545,6 +544,7 @@ class OrderService:
                         if upd.rowcount == 1:
                             tx_with_ref.status = PaymentStatus.PAID
                             tx_with_ref.raw_response = json.dumps(verify_res.raw_response, ensure_ascii=False)
+                            await OrderService.deduct_stock_for_paid_order(db, order)
                             await db.commit()
                         else:
                             await db.rollback()
@@ -566,29 +566,6 @@ class OrderService:
                 if upd_cancel.rowcount == 0:
                     await db.rollback()
                     continue
-
-                for item in order.items:
-                    if not item.variant_id:
-                        continue
-                    variant = (
-                        await db.execute(
-                            select(ProductVariant)
-                            .where(ProductVariant.id == item.variant_id)
-                            .with_for_update()
-                        )
-                    ).scalar_one_or_none()
-                    if variant:
-                        variant.stock += item.quantity
-                        db.add(
-                            InventoryMovement(
-                                variant_id=variant.id,
-                                delta=item.quantity,
-                                reason="return",
-                                order_id=order.id,
-                                actor_user_id=order.user_id,
-                                note="Expired pending order auto-cancelled",
-                            )
-                        )
 
                 for tx in pending_txs:
                     tx.status = PaymentStatus.FAILED
