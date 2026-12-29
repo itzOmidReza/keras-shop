@@ -467,6 +467,9 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
     _orderNumber: string,
     _carrierName: string = 'شرکت ملی پست (پیشتاز)',
   ): string => {
+    if (!useRuntimeConfig().public.postalWebserviceEnabled) {
+      return ''
+    }
     toast.info(
       'اتصال مستقیم به وب‌سرویس شرکت حمل‌ونقل هنوز در سرور پیکربندی نشده است؛ لطفاً بارکد پستی را به صورت دستی ثبت نمایید.',
     )
@@ -479,6 +482,9 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
   ): CarrierInquiryResult | null => {
     activeInquiryResult.value = null
     isInquiring.value = false
+    if (!useRuntimeConfig().public.postalWebserviceEnabled) {
+      return null
+    }
     toast.info(
       'وب‌سرویس استعلام لحظه‌ای شرکت حمل‌ونقل هنوز در سرور متصل نشده است؛ لطفاً از پیوند مستقیم سامانه رسمی شرکت حمل استفاده نمایید.',
     )
