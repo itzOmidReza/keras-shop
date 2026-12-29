@@ -12,7 +12,11 @@ useSeoMeta({
 
 const cartStore = useCartStore()
 const router = useRouter()
-const { isHolidayMode, holidayNoticeText, minCartTotal } = useSiteSettings()
+const { isHolidayMode, holidayNoticeText, minCartTotal, fetchShippingSettings } = useSiteSettings()
+
+onMounted(() => {
+  void fetchShippingSettings()
+})
 
 const {
   authStore,

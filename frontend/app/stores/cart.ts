@@ -135,6 +135,10 @@ export const useCartStore = defineStore('cart', () => {
 
   const combinedDiscountTotal = computed(() => discountTotal.value + couponDiscount.value)
 
+  const freeShippingEnabled = computed(() => {
+    return Boolean(settingsStore.settings.shipping.freeShippingEnabled)
+  })
+
   const freeShippingThreshold = computed(() => {
     return settingsStore.settings.shipping.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD
   })
@@ -144,15 +148,18 @@ export const useCartStore = defineStore('cart', () => {
   })
 
   const amountNeededForFreeShipping = computed(() => {
+    if (!freeShippingEnabled.value) return 0
     return Math.max(0, freeShippingThreshold.value - subtotal.value)
   })
 
   const isFreeShipping = computed(() => {
-    return subtotal.value >= freeShippingThreshold.value && subtotal.value > 0
+    if (subtotal.value <= 0) return false
+    if (flatShippingFee.value === 0) return true
+    return freeShippingEnabled.value && subtotal.value >= freeShippingThreshold.value
   })
 
   const freeShippingProgress = computed(() => {
-    if (subtotal.value <= 0) return 0
+    if (!freeShippingEnabled.value || subtotal.value <= 0 || freeShippingThreshold.value <= 0) return 0
     return Math.min(
       100,
       Math.round((subtotal.value / freeShippingThreshold.value) * 100),
@@ -161,9 +168,6 @@ export const useCartStore = defineStore('cart', () => {
 
   const shippingEstimate = computed(() => {
     if (subtotal.value <= 0) return 0
-    if (selectedShippingMethod.value === 'express') {
-      return 120000 // ۱۲۰,۰۰۰ تومان پیک فوری
-    }
     return isFreeShipping.value ? 0 : flatShippingFee.value
   })
 
@@ -438,6 +442,9 @@ export const useCartStore = defineStore('cart', () => {
     appliedCoupon,
     selectedShippingMethod,
     lastOrderReceipt,
+    freeShippingEnabled,
+    freeShippingThreshold,
+    flatShippingFee,
     amountNeededForFreeShipping,
     isFreeShipping,
     freeShippingProgress,
