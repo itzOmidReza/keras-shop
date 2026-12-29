@@ -35,9 +35,10 @@ const availableCities = computed(() => {
   return list
 })
 
-const handleProvinceChange = () => {
-  const validCities = getCitiesByProvince(province.value)
-  if (!province.value || (city.value && !validCities.includes(city.value))) {
+const handleProvinceChange = (event: Event) => {
+  const newProvince = (event.target as HTMLSelectElement).value
+  const validCities = getCitiesByProvince(newProvince)
+  if (!newProvince || (city.value && !validCities.includes(city.value))) {
     city.value = ''
   }
 }

@@ -27,9 +27,10 @@ const availableCities = computed(() => {
   return list
 })
 
-const handleProvinceChange = () => {
-  const validCities = getCitiesByProvince(newAddressForm.value.province)
-  if (!newAddressForm.value.province || (newAddressForm.value.city && !validCities.includes(newAddressForm.value.city))) {
+const handleProvinceChange = (event: Event) => {
+  const newProvince = (event.target as HTMLSelectElement).value
+  const validCities = getCitiesByProvince(newProvince)
+  if (!newProvince || (newAddressForm.value.city && !validCities.includes(newAddressForm.value.city))) {
     newAddressForm.value.city = ''
   }
 }
