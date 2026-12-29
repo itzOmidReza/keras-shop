@@ -173,6 +173,9 @@ const handleSaveShipping = async () => {
               placeholder="مثال: ارسال رایگان برای تمام سفارش‌های بالای ۱٫۵۰۰٫۰۰۰ تومان"
               class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
             >
+            <p class="text-[11px] text-muted-foreground">
+              در صورت فعال بودن ارسال رایگان، مبلغ سقف خرید در نوار اعلان سربرگ به‌طور خودکار با مقدار «حداقل مبلغ خرید برای ارسال رایگان» همگام‌سازی می‌شود.
+            </p>
           </div>
 
           <div class="space-y-1.5">
