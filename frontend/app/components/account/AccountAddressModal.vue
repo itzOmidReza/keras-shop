@@ -9,6 +9,7 @@ import {
 } from '~/components/ui/dialog'
 import { IRAN_PROVINCES } from '~/utils/validation'
 import { getCitiesByProvince } from '~/data/iranCities'
+import CityCombobox from '~/components/shared/CityCombobox.vue'
 
 const {
   isAddressModalOpen,
@@ -18,17 +19,12 @@ const {
   authStore,
 } = useAccountDashboard()
 
-const availableCities = computed(() => {
-  const list = getCitiesByProvince(newAddressForm.value.province)
-  const currentCity = newAddressForm.value.city
-  if (currentCity && !list.includes(currentCity)) {
-    return [currentCity, ...list]
-  }
-  return list
-})
-
 const handleProvinceChange = (event: Event) => {
   const newProvince = (event.target as HTMLSelectElement).value
+  if (newProvince !== newAddressForm.value.province) {
+    newAddressForm.value.city = ''
+    return
+  }
   const validCities = getCitiesByProvince(newProvince)
   if (!newProvince || (newAddressForm.value.city && !validCities.includes(newAddressForm.value.city))) {
     newAddressForm.value.city = ''
@@ -125,19 +121,12 @@ const handleProvinceChange = (event: Event) => {
 
           <div class="space-y-1">
             <label for="addr-city" class="text-xs font-bold text-ink">شهر</label>
-            <select
+            <CityCombobox
               id="addr-city"
               v-model="newAddressForm.city"
-              :disabled="!newAddressForm.province"
-              class="w-full h-10 rounded-xl border border-sand bg-white px-3 text-xs text-ink focus:border-rose focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-sand/20"
-            >
-              <option value="" disabled>
-                {{ newAddressForm.province ? 'انتخاب شهر...' : 'ابتدا استان را انتخاب کنید' }}
-              </option>
-              <option v-for="cityOption in availableCities" :key="cityOption" :value="cityOption">
-                {{ cityOption }}
-              </option>
-            </select>
+              :province="newAddressForm.province"
+              input-class="h-10 bg-white"
+            />
           </div>
         </div>
 

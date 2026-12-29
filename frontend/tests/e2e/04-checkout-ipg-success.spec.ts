@@ -39,9 +39,10 @@ test.describe('Full 2-Step Checkout & Simulated Shaparak IPG Flow', () => {
       await provinceSelect.selectOption('تهران')
     }
 
-    const citySelect = page.locator('#city')
-    if (await citySelect.isVisible()) {
-      await citySelect.selectOption('تهران')
+    const cityInput = page.locator('#city')
+    if (await cityInput.isVisible()) {
+      await cityInput.fill('تهران')
+      await page.locator('#city-listbox [role="option"]', { hasText: /^تهران$/ }).click()
     }
 
     const addressInput = page.locator('#exactAddress')
