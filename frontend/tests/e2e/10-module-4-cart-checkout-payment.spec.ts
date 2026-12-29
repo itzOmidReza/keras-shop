@@ -126,9 +126,12 @@ test.describe('Module 4: Cart Drawer, Cart Page, Checkout Funnel, Coupons & Paym
     await page.getByRole('button', { name: /انتخاب شیوه ارسال و پرداخت/ }).click()
     await expect(page.getByText('شیوه پرداخت وجه')).toBeVisible({ timeout: 5000 })
 
-    // Switch shipping to express and verify 120,000 Toman shipping row
-    await page.getByText('پیک اختصاصی تهران').click()
-    await expect(page.getByText(/۱۲۰٬۰۰۰ تومان|120,000/).first()).toBeVisible()
+    // Only standard postal shipping and online Shaparak (Saman Bank) payment are offered
+    await expect(page.getByText('پست پیشتاز کشوری')).toBeVisible()
+    await expect(page.getByText('پرداخت آنلاین با کلیه کارت‌های شتاب')).toBeVisible()
+    await expect(page.getByText('اتصال آنی به درگاه الکترونیک شاپرک (بانک سامان)')).toBeVisible()
+    await expect(page.getByText('پیک اختصاصی تهران')).toHaveCount(0)
+    await expect(page.getByText('واریز کارت به کارت مستقیم')).toHaveCount(0)
 
     expect(unexpected5xxUrls).toEqual([])
     expect(pageErrors).toEqual([])
@@ -144,7 +147,7 @@ test.describe('Module 4: Cart Drawer, Cart Page, Checkout Funnel, Coupons & Paym
     await page.goto('/checkout/gateway?token=invalid_missing_token_999')
     await expect(page.locator('[data-testid="gateway-session-error"]')).toBeVisible({ timeout: 10000 })
 
-    // 2. Live cart + 2-step checkout + InlineCheckoutOtp -> live POST /api/orders/create (card_to_card) -> /checkout/success
+    // 2. Live cart + 2-step checkout + InlineCheckoutOtp -> live POST /api/orders/create
     await addFirstAvailableProductToCart(page)
     await page.getByRole('button', { name: 'بستن' }).first().click()
     await page.goto('/checkout')
@@ -159,7 +162,8 @@ test.describe('Module 4: Cart Drawer, Cart Page, Checkout Funnel, Coupons & Paym
     await page.locator('#postalCode').fill('1965843211')
     await page.getByRole('button', { name: /انتخاب شیوه ارسال و پرداخت/ }).click()
 
-    await page.getByText('واریز کارت به کارت مستقیم').click()
+    await expect(page.getByText('پیک اختصاصی تهران')).toHaveCount(0)
+    await expect(page.getByText('واریز کارت به کارت مستقیم')).toHaveCount(0)
     await page.getByRole('button', { name: /ثبت نهایی سفارش و پرداخت/ }).click()
 
     const otpDialog = page.locator('[data-testid="checkout-otp-dialog"]')

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import {
   Truck,
-  Zap,
   CreditCard,
-  Building,
   ArrowRight,
   Lock,
 } from '@lucide/vue'
@@ -47,23 +45,14 @@ const { flatShippingFee, estimatedDispatchText } = useSiteSettings()
         </p>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-        <!-- گزینه ۱: پست پیشتاز کشوری -->
+      <div class="grid grid-cols-1 gap-4 pt-2">
+        <!-- پست پیشتاز کشوری -->
         <div
-          class="relative p-4 rounded-xl border-2 transition-all cursor-pointer space-y-2"
-          :class="[
-            selectedShipping === 'standard'
-              ? 'border-rose bg-rose/5 shadow-2xs'
-              : 'border-sand bg-white hover:border-sand/80',
-          ]"
-          @click="emit('update:selectedShipping', 'standard')"
+          class="relative p-4 rounded-xl border-2 border-rose bg-rose/5 shadow-2xs transition-all space-y-2"
         >
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <Truck
-                class="w-5 h-5"
-                :class="selectedShipping === 'standard' ? 'text-rose' : 'text-muted-foreground'"
-              />
+              <Truck class="w-5 h-5 text-rose" />
               <span class="text-xs font-bold text-ink">پست پیشتاز کشوری</span>
             </div>
             <span
@@ -78,33 +67,6 @@ const { flatShippingFee, estimatedDispatchText } = useSiteSettings()
           </div>
           <p class="text-[11px] text-muted-foreground leading-relaxed">
             {{ estimatedDispatchText || 'تحویل در تمام نقاط کشور طی ۲ الی ۴ روز کاری همراه با کد رهگیری پستی' }}
-          </p>
-        </div>
-
-        <!-- گزینه ۲: پیک فوری کراس (مخصوص تهران) -->
-        <div
-          class="relative p-4 rounded-xl border-2 transition-all cursor-pointer space-y-2"
-          :class="[
-            selectedShipping === 'express'
-              ? 'border-rose bg-rose/5 shadow-2xs'
-              : 'border-sand bg-white hover:border-sand/80',
-          ]"
-          @click="emit('update:selectedShipping', 'express')"
-        >
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <Zap
-                class="w-5 h-5"
-                :class="selectedShipping === 'express' ? 'text-rose' : 'text-muted-foreground'"
-              />
-              <span class="text-xs font-bold text-ink">پیک اختصاصی تهران</span>
-            </div>
-            <span class="text-xs font-bold text-ink">
-              {{ formatToman(120000) }}
-            </span>
-          </div>
-          <p class="text-[11px] text-muted-foreground leading-relaxed">
-            تحویل روز کاری بعد در محدوده مناطق ۲۲ گانه شهر تهران با هماهنگی تلفنی
           </p>
         </div>
       </div>
@@ -122,15 +84,9 @@ const { flatShippingFee, estimatedDispatchText } = useSiteSettings()
       </div>
 
       <div class="space-y-3 pt-2">
-        <!-- درگاه آنلاین شاپرک -->
+        <!-- درگاه آنلاین شاپرک (سپ / بانک سامان) -->
         <div
-          class="p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between"
-          :class="[
-            selectedPayment === 'online_gateway'
-              ? 'border-rose bg-rose/5 shadow-2xs'
-              : 'border-sand bg-white hover:border-sand/80',
-          ]"
-          @click="emit('update:selectedPayment', 'online_gateway')"
+          class="p-4 rounded-xl border-2 border-rose bg-rose/5 shadow-2xs transition-all flex items-center justify-between"
         >
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-rose/10 flex items-center justify-center text-rose shrink-0">
@@ -141,59 +97,17 @@ const { flatShippingFee, estimatedDispatchText } = useSiteSettings()
                 <span class="text-xs font-bold text-ink">
                   پرداخت آنلاین با کلیه کارت‌های شتاب
                 </span>
-                <span class="text-[10px] bg-rose text-white px-2 py-0.5 rounded-full font-bold">
-                  توصیه شده
-                </span>
               </div>
               <p class="text-[11px] text-muted-foreground mt-0.5">
-                اتصال آنی به درگاه الکترونیک شاپرک (بانک سامان / ملت)
+                اتصال آنی به درگاه الکترونیک شاپرک (بانک سامان)
               </p>
             </div>
           </div>
 
           <div
-            class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-            :class="selectedPayment === 'online_gateway' ? 'border-rose' : 'border-sand'"
+            class="w-5 h-5 rounded-full border-2 border-rose flex items-center justify-center shrink-0"
           >
-            <div
-              v-if="selectedPayment === 'online_gateway'"
-              class="w-2.5 h-2.5 rounded-full bg-rose"
-            />
-          </div>
-        </div>
-
-        <!-- کارت به کارت -->
-        <div
-          class="p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between"
-          :class="[
-            selectedPayment === 'card_to_card'
-              ? 'border-rose bg-rose/5 shadow-2xs'
-              : 'border-sand bg-white hover:border-sand/80',
-          ]"
-          @click="emit('update:selectedPayment', 'card_to_card')"
-        >
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-sand/50 flex items-center justify-center text-ink shrink-0">
-              <Building class="w-5 h-5" />
-            </div>
-            <div>
-              <span class="text-xs font-bold text-ink">
-                واریز کارت به کارت مستقیم
-              </span>
-              <p class="text-[11px] text-muted-foreground mt-0.5">
-                ثبت سفارش و واریز به حساب رسمی کراس با پشتیبانی واتس‌اپ
-              </p>
-            </div>
-          </div>
-
-          <div
-            class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-            :class="selectedPayment === 'card_to_card' ? 'border-rose' : 'border-sand'"
-          >
-            <div
-              v-if="selectedPayment === 'card_to_card'"
-              class="w-2.5 h-2.5 rounded-full bg-rose"
-            />
+            <div class="w-2.5 h-2.5 rounded-full bg-rose" />
           </div>
         </div>
       </div>
