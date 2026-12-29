@@ -31,7 +31,6 @@ export const checkoutContent = {
     seoTitle: `پیگیری سفارش و رهگیری مرسولات | ${siteConfig.name}`,
     seoDescription: `سامانه پیگیری وضعیت سفارش، مشاهده بارکد پستی ۲۴ رقمی و مراحل آماده‌سازی سفارش در ${siteConfig.fullName}`,
     timelineHeading: 'مراحل آماده‌سازی و ارسال مرسوله',
-    autoUpdateBadge: 'به‌روزرسانی خودکار',
   },
   success: {
     seoTitle: `سفارش ثبت شد | ${siteConfig.name}`,
