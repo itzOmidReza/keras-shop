@@ -25,10 +25,11 @@ export const defaultSiteSettings: SiteSettings = {
     workingHours: siteConfig.contact.supportHours,
   },
   shipping: {
+    freeShippingEnabled: false,
     freeShippingThreshold: siteConfig.policies.freeShippingThreshold,
     flatShippingFee: siteConfig.policies.standardShippingFee,
-    estimatedDispatchText: 'ارسال ۲ تا ۴ روز کاری با پست پیشتاز و تیپاکس',
-    announcementBarText: announcementBar.text,
+    estimatedDispatchText: 'ارسال ۲ تا ۴ روز کاری با پست پیشتاز',
+    announcementBarText: '',
     announcementBarHighlight: announcementBar.highlight,
     announcementBarVisible: true,
   },
@@ -83,6 +84,11 @@ export const useSettingsStore = defineStore('settings', () => {
         settings.value = {
           ...defaultSiteSettings,
           ...data,
+          shipping: {
+            ...defaultSiteSettings.shipping,
+            ...(data.shipping || {}),
+            freeShippingEnabled: Boolean(data.shipping?.freeShippingEnabled),
+          },
           homeHero: data.homeHero ?? JSON.parse(JSON.stringify(defaultSiteSettings.homeHero)),
         }
       }
@@ -142,6 +148,72 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
+  async function fetchShippingSettings() {
+    try {
+      const data = await $fetch<{
+        shippingCost: number
+        freeShippingEnabled: boolean
+        freeShippingThreshold: number
+      }>('/api/settings/shipping')
+      if (data) {
+        settings.value = {
+          ...settings.value,
+          shipping: {
+            ...settings.value.shipping,
+            flatShippingFee: data.shippingCost,
+            freeShippingEnabled: Boolean(data.freeShippingEnabled),
+            freeShippingThreshold: data.freeShippingThreshold,
+          },
+        }
+      }
+      return data
+    } catch (err: unknown) {
+      error.value = extractApiErrorMessage(err, 'خطا در دریافت تنظیمات هزینه ارسال')
+      return null
+    }
+  }
+
+  async function updateShippingSettings(payload: {
+    shippingCost: number
+    freeShippingEnabled: boolean
+    freeShippingThreshold: number
+  }) {
+    isSaving.value = true
+    error.value = null
+    try {
+      const authStore = useAuthStore()
+      const data = await $fetch<{
+        shippingCost: number
+        freeShippingEnabled: boolean
+        freeShippingThreshold: number
+      }>('/api/admin/settings/shipping', {
+        method: 'PATCH',
+        headers: authStore.getAuthHeaders(),
+        body: payload,
+      })
+      if (data) {
+        settings.value = {
+          ...settings.value,
+          shipping: {
+            ...settings.value.shipping,
+            flatShippingFee: data.shippingCost,
+            freeShippingEnabled: Boolean(data.freeShippingEnabled),
+            freeShippingThreshold: data.freeShippingThreshold,
+          },
+        }
+        toast.success('تنظیمات هزینه ارسال با موفقیت ذخیره شد.')
+      }
+      return data
+    } catch (err: unknown) {
+      const msg = extractApiErrorMessage(err, 'خطا در ذخیره تنظیمات هزینه ارسال')
+      error.value = msg
+      toast.error(msg)
+      throw err
+    } finally {
+      isSaving.value = false
+    }
+  }
+
   return {
     settings,
     isLoading,
@@ -149,7 +221,9 @@ export const useSettingsStore = defineStore('settings', () => {
     isHydrated,
     error,
     fetchSettings,
+    fetchShippingSettings,
     updateSettings,
+    updateShippingSettings,
     resetSettings,
   }
 })

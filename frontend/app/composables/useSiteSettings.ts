@@ -12,6 +12,7 @@ export function useSiteSettings() {
   const integrations = computed(() => store.settings.integrations)
 
   // دسترسی سریع به متغیرهای پراستفاده
+  const freeShippingEnabled = computed(() => Boolean(store.settings.shipping.freeShippingEnabled))
   const freeShippingThreshold = computed(() => store.settings.shipping.freeShippingThreshold)
   const flatShippingFee = computed(() => store.settings.shipping.flatShippingFee)
   const estimatedDispatchText = computed(() => store.settings.shipping.estimatedDispatchText)
@@ -34,6 +35,7 @@ export function useSiteSettings() {
     checkoutRules,
     social,
     integrations,
+    freeShippingEnabled,
     freeShippingThreshold,
     flatShippingFee,
     estimatedDispatchText,
@@ -50,7 +52,9 @@ export function useSiteSettings() {
     isLoading: computed(() => store.isLoading),
     isSaving: computed(() => store.isSaving),
     fetchSettings: store.fetchSettings,
+    fetchShippingSettings: store.fetchShippingSettings,
     updateSettings: store.updateSettings,
+    updateShippingSettings: store.updateShippingSettings,
     resetSettings: store.resetSettings,
   }
 }

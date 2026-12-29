@@ -6,59 +6,68 @@ import {
   ShoppingBag,
   Calendar,
   AlertCircle,
+  Save,
+  Loader2,
 } from '@lucide/vue'
 import type { SiteShippingSettings, SiteCheckoutRules } from '~/types/domain'
-import { formatToman } from '~/utils/format'
 
 const shipping = defineModel<SiteShippingSettings>('shipping', { required: true })
 const checkoutRules = defineModel<SiteCheckoutRules>('checkoutRules', { required: true })
 
-watch(() => shipping.value.freeShippingThreshold, (newVal) => {
-  if (newVal && (!shipping.value.announcementBarText || shipping.value.announcementBarText.includes('ارسال رایگان برای تمام سفارش‌های بالای'))) {
-    shipping.value.announcementBarText = `ارسال رایگان برای تمام سفارش‌های بالای ${formatToman(newVal)}`
+const settingsStore = useSettingsStore()
+const isSavingShipping = ref(false)
+
+const handleSaveShipping = async () => {
+  if (isSavingShipping.value) return
+  isSavingShipping.value = true
+  try {
+    await settingsStore.updateShippingSettings({
+      shippingCost: Math.max(0, Number(shipping.value.flatShippingFee) || 0),
+      freeShippingEnabled: Boolean(shipping.value.freeShippingEnabled),
+      freeShippingThreshold: Math.max(0, Number(shipping.value.freeShippingThreshold) || 0),
+    })
+  } finally {
+    isSavingShipping.value = false
   }
-})
+}
 </script>
 
 <template>
   <div class="space-y-6">
     <!-- بخش ۱: حمل‌ونقل و نوار اعلان -->
     <div class="rounded-2xl border border-sand bg-white p-5 sm:p-6 shadow-2xs space-y-6">
-      <div class="flex items-center gap-3 border-b border-sand/70 pb-4">
-        <div class="w-9 h-9 rounded-xl bg-rose/10 flex items-center justify-center text-rose">
-          <Truck class="w-5 h-5" />
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sand/70 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-rose/10 flex items-center justify-center text-rose shrink-0">
+            <Truck class="w-5 h-5" />
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-ink">
+              تنظیمات هزینه ارسال
+            </h3>
+            <p class="text-xs text-muted-foreground">
+              مدیریت هزینه ثابت پست پیشتاز و شرط ارسال رایگان بالای سقف خرید
+            </p>
+          </div>
         </div>
-        <div>
-          <h3 class="text-sm font-bold text-ink">
-            سیاست‌های حمل‌ونقل و بار اعلان
-          </h3>
-          <p class="text-xs text-muted-foreground">
-            تنظیم حد نصاب‌های ارسال رایگان، نرخ استاندارد و پیام نوار بالای فروشگاه
-          </p>
-        </div>
+
+        <Button
+          size="sm"
+          data-testid="save-shipping-settings-btn"
+          class="h-9 px-4 text-xs font-bold rounded-xl bg-rose text-white hover:bg-rose/90 shadow-xs cursor-pointer flex items-center gap-2 shrink-0 self-start sm:self-auto"
+          :disabled="isSavingShipping || settingsStore.isSaving"
+          @click="handleSaveShipping"
+        >
+          <Loader2 v-if="isSavingShipping" class="w-4 h-4 animate-spin" />
+          <Save v-else class="w-4 h-4" />
+          <span>{{ isSavingShipping ? 'در حال ذخیره...' : 'ذخیره تنظیمات' }}</span>
+        </Button>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div class="space-y-1.5">
-          <label for="shipping-threshold" class="text-xs font-bold text-ink">
-            حد نصاب ارسال رایگان کشوری (تومان)
-          </label>
-          <input
-            id="shipping-threshold"
-            v-model.number="shipping.freeShippingThreshold"
-            type="number"
-            min="0"
-            step="50000"
-            class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
-          >
-          <p class="text-[11px] text-muted-foreground">
-            سفارش‌های با مبلغ بالاتر از این عدد مشمول ارسال رایگان خواهند بود.
-          </p>
-        </div>
-
-        <div class="space-y-1.5">
           <label for="shipping-fee" class="text-xs font-bold text-ink">
-            هزینه ثابت ارسال استاندارد (تومان)
+            هزینه ارسال پیش‌فرض (پست پیشتاز) — تومان
           </label>
           <input
             id="shipping-fee"
@@ -69,8 +78,41 @@ watch(() => shipping.value.freeShippingThreshold, (newVal) => {
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
           >
           <p class="text-[11px] text-muted-foreground">
-            هزینه پست پیشتاز کشوری برای سفارش‌های کمتر از حد نصاب رایگان.
+            هزینه پست پیشتاز کشوری زمانی که سفارش مشمول ارسال رایگان نیست.
           </p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="shipping-threshold" class="text-xs font-bold text-ink">
+            حداقل مبلغ خرید برای ارسال رایگان — تومان
+          </label>
+          <input
+            id="shipping-threshold"
+            v-model.number="shipping.freeShippingThreshold"
+            type="number"
+            min="0"
+            step="50000"
+            :disabled="!shipping.freeShippingEnabled"
+            class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-sand/25"
+          >
+          <p class="text-[11px] text-muted-foreground">
+            {{ shipping.freeShippingEnabled ? 'سفارش‌های برابر یا بیشتر از این مبلغ رایگان ارسال می‌شوند.' : 'برای اعمال سقف خرید، ابتدا کلید ارسال رایگان را فعال کنید.' }}
+          </p>
+        </div>
+
+        <div class="sm:col-span-2 flex items-center justify-between rounded-xl border border-sand/70 bg-paper/60 p-4 gap-4">
+          <div class="space-y-0.5">
+            <label class="text-xs font-bold text-ink block">
+              فعال‌سازی ارسال رایگان بالای سقف خرید
+            </label>
+            <p class="text-[11px] text-muted-foreground">
+              در صورت غیرفعال بودن، هزینه ارسال پیش‌فرض برای تمام سفارش‌ها محاسبه می‌شود.
+            </p>
+          </div>
+          <Switch
+            v-model="shipping.freeShippingEnabled"
+            data-testid="free-shipping-enabled-switch"
+          />
         </div>
 
         <div class="sm:col-span-2 space-y-1.5">
@@ -81,7 +123,7 @@ watch(() => shipping.value.freeShippingThreshold, (newVal) => {
             id="shipping-dispatch-text"
             v-model="shipping.estimatedDispatchText"
             type="text"
-            placeholder="مثال: ارسال ۲ تا ۴ روز کاری با پست پیشتاز و تیپاکس"
+            placeholder="مثال: ارسال ۲ تا ۴ روز کاری با پست پیشتاز"
             class="h-10 w-full rounded-xl border border-sand bg-sand/15 px-3 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all"
           >
           <p class="text-[11px] text-muted-foreground">

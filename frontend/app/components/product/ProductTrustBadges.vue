@@ -7,7 +7,7 @@ import {
 } from '@lucide/vue'
 import { getProductTrustBadges } from '~/data'
 
-const { freeShippingThreshold, returnPolicyDays } = useSiteSettings()
+const { freeShippingEnabled, freeShippingThreshold, returnPolicyDays } = useSiteSettings()
 
 const iconByKey = {
   shipping: Truck,
@@ -16,10 +16,15 @@ const iconByKey = {
 } as const
 
 const dynamicPerks = computed(() =>
-  getProductTrustBadges(freeShippingThreshold.value, returnPolicyDays.value).map((badge) => ({
-    ...badge,
-    icon: iconByKey[badge.key],
-  })),
+  getProductTrustBadges(freeShippingThreshold.value, returnPolicyDays.value).map((badge) => {
+    if (badge.key === 'shipping' && !freeShippingEnabled.value) {
+      return { ...badge, description: 'ارسال امن با پست پیشتاز', icon: iconByKey[badge.key] }
+    }
+    return {
+      ...badge,
+      icon: iconByKey[badge.key],
+    }
+  }),
 )
 </script>
 

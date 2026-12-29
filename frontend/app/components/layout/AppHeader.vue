@@ -28,7 +28,19 @@ const route = useRoute()
 const cartStore = useCartStore()
 const wishlistStore = useWishlistStore()
 const authStore = useAuthStore()
-const { settings, brandNameFa } = useSiteSettings()
+const { settings, brandNameFa, freeShippingEnabled, freeShippingThreshold } = useSiteSettings()
+
+const announcementMessage = computed(() => {
+  const custom = (settings.value.shipping.announcementBarText || '').trim()
+  const isLegacyFreeShippingCopy = custom.includes('ارسال رایگان برای تمام سفارش‌های بالای')
+  if (custom && (!isLegacyFreeShippingCopy || freeShippingEnabled.value)) {
+    return custom
+  }
+  if (freeShippingEnabled.value && freeShippingThreshold.value > 0) {
+    return `ارسال رایگان برای تمام سفارش‌های بالای ${formatToman(freeShippingThreshold.value)}`
+  }
+  return announcementBar.text
+})
 
 const isLinkActive = (href: string) => {
   if (href.includes('?')) {
@@ -122,12 +134,7 @@ onUnmounted(() => {
     >
       <div class="container mx-auto flex items-center justify-center gap-2 text-[11px] font-medium text-ink/80">
         <span>
-          {{
-            settings.shipping.announcementBarText ||
-            (settings.shipping.freeShippingThreshold
-              ? `ارسال رایگان برای تمام سفارش‌های بالای ${formatToman(settings.shipping.freeShippingThreshold)}`
-              : announcementBar.text)
-          }}
+          {{ announcementMessage }}
         </span>
         <template v-if="settings.shipping.announcementBarHighlight || announcementBar.highlight">
           <span class="inline-block w-1 h-1 rounded-full bg-rose shrink-0" />

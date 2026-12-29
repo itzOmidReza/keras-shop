@@ -12,7 +12,7 @@ import { brandPerks, footerSections, siteConfig } from '~/data'
 import { toFa, toEn, formatToman } from '~/utils/format'
 
 const email = ref('')
-const { settings, brandNameFa, freeShippingThreshold, returnPolicyDays } = useSiteSettings()
+const { settings, brandNameFa, freeShippingEnabled, freeShippingThreshold, returnPolicyDays } = useSiteSettings()
 
 const handleNewsletter = () => {
   const cleanEmail = toEn(email.value.trim())
@@ -27,7 +27,12 @@ const handleNewsletter = () => {
 const dynamicBrandPerks = computed(() =>
   brandPerks.map((perk) => {
     if (perk.icon === 'Truck') {
-      return { ...perk, description: `سفارش‌های بالای ${formatToman(freeShippingThreshold.value)} رایگان` }
+      return {
+        ...perk,
+        description: freeShippingEnabled.value
+          ? `سفارش‌های بالای ${formatToman(freeShippingThreshold.value)} رایگان`
+          : 'ارسال امن با پست پیشتاز',
+      }
     }
     if (perk.icon === 'RotateCcw') {
       return { ...perk, description: `تا ${toFa(returnPolicyDays.value)} روز کاری بدون دغدغه` }
