@@ -7,6 +7,7 @@ import {
 } from '@lucide/vue'
 import { IRAN_PROVINCES } from '~/utils/validation'
 import { getCitiesByProvince } from '~/data/iranCities'
+import CityCombobox from '~/components/shared/CityCombobox.vue'
 import type { UserAddress } from '~/types/domain'
 
 defineProps<{
@@ -27,16 +28,12 @@ const phoneNumber = defineModel<string>('phoneNumber', { default: '' })
 const province = defineModel<string>('province', { default: '' })
 const city = defineModel<string>('city', { default: '' })
 
-const availableCities = computed(() => {
-  const list = getCitiesByProvince(province.value)
-  if (city.value && !list.includes(city.value)) {
-    return [city.value, ...list]
-  }
-  return list
-})
-
 const handleProvinceChange = (event: Event) => {
   const newProvince = (event.target as HTMLSelectElement).value
+  if (newProvince !== province.value) {
+    city.value = ''
+    return
+  }
   const validCities = getCitiesByProvince(newProvince)
   if (!newProvince || (city.value && !validCities.includes(city.value))) {
     city.value = ''
@@ -178,20 +175,13 @@ const acceptTerms = defineModel<boolean>('acceptTerms', { default: true })
           <label for="city" class="text-xs font-bold text-ink">
             شهر <span class="text-rose">*</span>
           </label>
-          <select
+          <CityCombobox
             id="city"
             v-model="city"
-            :disabled="!province"
-            class="h-11 w-full rounded-xl border border-sand bg-sand/15 px-3.5 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-sand/20"
-            :class="{ 'border-rose': errors.city }"
-          >
-            <option value="" disabled>
-              {{ province ? 'انتخاب شهر...' : 'ابتدا استان را انتخاب کنید' }}
-            </option>
-            <option v-for="cityOption in availableCities" :key="cityOption" :value="cityOption">
-              {{ cityOption }}
-            </option>
-          </select>
+            :province="province"
+            :invalid="Boolean(errors.city)"
+            input-class="h-11 bg-sand/15"
+          />
           <span v-if="errors.city" class="text-[11px] text-rose block">
             {{ errors.city }}
           </span>
