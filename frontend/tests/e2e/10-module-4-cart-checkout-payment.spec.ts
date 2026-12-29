@@ -118,7 +118,7 @@ test.describe('Module 4: Cart Drawer, Cart Page, Checkout Funnel, Coupons & Paym
     await page.locator('#fullName').fill('مهسا احمدی')
     await page.locator('#phoneNumber').fill('۰۹۱۲۳۴۵۶۷۸۹')
     await page.locator('#province').selectOption('تهران')
-    await page.locator('#city').fill('تهران')
+    await page.locator('#city').selectOption('تهران')
     await page.locator('#exactAddress').fill('خیابان ولیعصر، بالاتر از پارک وی، کوچه فرشته، پلاک ۱۲')
     await page.locator('#postalCode').fill('۱۹۶۵۸۴۳۲۱۰')
 
@@ -152,7 +152,7 @@ test.describe('Module 4: Cart Drawer, Cart Page, Checkout Funnel, Coupons & Paym
     await page.locator('#fullName').fill('سارا رضایی')
     await page.locator('#phoneNumber').fill(testPhone)
     await page.locator('#province').selectOption('تهران')
-    await page.locator('#city').fill('تهران')
+    await page.locator('#city').selectOption('تهران')
     await page.locator('#exactAddress').fill('تهران، خیابان شریعتی، کوچه بهار، پلاک ۱۵')
     await page.locator('#postalCode').fill('1965843211')
     await page.getByRole('button', { name: /انتخاب شیوه ارسال و پرداخت/ }).click()
