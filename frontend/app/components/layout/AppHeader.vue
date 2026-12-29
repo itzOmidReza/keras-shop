@@ -32,12 +32,12 @@ const { settings, brandNameFa, freeShippingEnabled, freeShippingThreshold } = us
 
 const announcementMessage = computed(() => {
   const custom = (settings.value.shipping.announcementBarText || '').trim()
-  const isLegacyFreeShippingCopy = custom.includes('ارسال رایگان برای تمام سفارش‌های بالای')
-  if (custom && (!isLegacyFreeShippingCopy || freeShippingEnabled.value)) {
-    return custom
-  }
-  if (freeShippingEnabled.value && freeShippingThreshold.value > 0) {
+  const referencesFreeShipping = custom.includes('ارسال رایگان')
+  if (freeShippingEnabled.value && freeShippingThreshold.value > 0 && (!custom || referencesFreeShipping)) {
     return `ارسال رایگان برای تمام سفارش‌های بالای ${formatToman(freeShippingThreshold.value)}`
+  }
+  if (custom && !referencesFreeShipping) {
+    return custom
   }
   return announcementBar.text
 })
