@@ -8,6 +8,8 @@ import {
   DialogDescription,
 } from '~/components/ui/dialog'
 import { IRAN_PROVINCES } from '~/utils/validation'
+import { getCitiesByProvince } from '~/data/iranCities'
+import CityCombobox from '~/components/shared/CityCombobox.vue'
 
 const {
   isAddressModalOpen,
@@ -16,6 +18,18 @@ const {
   handleCreateAddress,
   authStore,
 } = useAccountDashboard()
+
+const handleProvinceChange = (event: Event) => {
+  const newProvince = (event.target as HTMLSelectElement).value
+  if (newProvince !== newAddressForm.value.province) {
+    newAddressForm.value.city = ''
+    return
+  }
+  const validCities = getCitiesByProvince(newProvince)
+  if (!newProvince || (newAddressForm.value.city && !validCities.includes(newAddressForm.value.city))) {
+    newAddressForm.value.city = ''
+  }
+}
 </script>
 
 <template>
@@ -95,7 +109,8 @@ const {
             <select
               id="addr-province"
               v-model="newAddressForm.province"
-              class="w-full h-10 rounded-xl border border-sand bg-white px-3 text-xs text-ink focus:border-rose focus:outline-none"
+              class="w-full h-10 rounded-xl border border-sand bg-white px-3 text-xs text-ink focus:border-rose focus:outline-none cursor-pointer"
+              @change="handleProvinceChange"
             >
               <option value="" disabled>انتخاب استان...</option>
               <option v-for="prov in IRAN_PROVINCES" :key="prov" :value="prov">
@@ -106,13 +121,12 @@ const {
 
           <div class="space-y-1">
             <label for="addr-city" class="text-xs font-bold text-ink">شهر</label>
-            <input
+            <CityCombobox
               id="addr-city"
               v-model="newAddressForm.city"
-              type="text"
-              placeholder="نام شهر"
-              class="w-full h-10 rounded-xl border border-sand bg-white px-3 text-xs text-ink focus:border-rose focus:outline-none"
-            >
+              :province="newAddressForm.province"
+              input-class="h-10 bg-white"
+            />
           </div>
         </div>
 

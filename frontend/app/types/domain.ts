@@ -638,6 +638,7 @@ export interface SiteContactSettings {
 }
 
 export interface SiteShippingSettings {
+  freeShippingEnabled: boolean;
   freeShippingThreshold: number; // به تومان
   flatShippingFee: number; // به تومان
   estimatedDispatchText: string;

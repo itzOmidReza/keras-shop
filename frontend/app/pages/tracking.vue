@@ -66,12 +66,11 @@ const {
               <Clock class="w-4 h-4 text-rose" />
               <span>{{ checkoutContent.tracking.timelineHeading }}</span>
             </h3>
-            <span class="text-2xs text-muted-foreground">{{ checkoutContent.tracking.autoUpdateBadge }}</span>
           </div>
 
           <TrackingTimeline
-            :timeline="orderData.timeline"
             :current-status="orderData.status"
+            :created-at="orderData.createdAt"
           />
         </div>
 

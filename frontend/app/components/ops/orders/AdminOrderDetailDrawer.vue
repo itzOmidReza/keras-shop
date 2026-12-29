@@ -25,6 +25,9 @@ import {
 import { toFa, formatToman } from '~/utils/format'
 import type { OrderStatus } from '~/types/domain'
 
+const runtimeConfig = useRuntimeConfig()
+const postalWebserviceEnabled = computed(() => Boolean(runtimeConfig.public.postalWebserviceEnabled))
+
 const {
   isDetailDrawerOpen,
   selectedOrderForDetail,
@@ -225,16 +228,17 @@ const trackingPortalUrl = computed(() => {
             </div>
           </div>
 
-          <!-- بخش وب‌سرویس پستی و بارکد ۲۴ رقمی -->
+          <!-- بخش بارکد و کد رهگیری پستی -->
           <div class="bg-indigo-50/60 border border-indigo-200/90 rounded-2xl p-4 space-y-3.5">
             <div class="flex items-center justify-between">
               <label class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <Truck class="w-4 h-4 text-indigo-600" />
-                <span>وب‌سرویس پستی و بارکد ۲۴ رقمی:</span>
+                <span>{{ postalWebserviceEnabled ? 'وب‌سرویس پستی و بارکد ۲۴ رقمی:' : 'کد رهگیری و بارکد پستی:' }}</span>
               </label>
 
               <!-- دکمه صدور خودکار بارکد از وبسرویس -->
               <button
+                v-if="postalWebserviceEnabled"
                 type="button"
                 class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
                 @click="handleGenerateCarrierBarcode"
@@ -266,6 +270,7 @@ const trackingPortalUrl = computed(() => {
               <div v-if="selectedOrderForDetail.trackingCode" class="flex flex-wrap items-center gap-2 pt-1">
                 <!-- استعلام زنده وضعیت پستی -->
                 <button
+                  v-if="postalWebserviceEnabled"
                   type="button"
                   class="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs"
                   :disabled="isInquiring"
@@ -290,7 +295,7 @@ const trackingPortalUrl = computed(() => {
 
             <!-- کارت نتیجه استعلام زنده وضعیت پستی -->
             <div
-              v-if="activeInquiryResult"
+              v-if="postalWebserviceEnabled && activeInquiryResult"
               class="bg-white border border-indigo-200 rounded-xl p-3.5 space-y-2.5 animate-in fade-in"
             >
               <div class="flex items-center justify-between border-b border-slate-100 pb-2">

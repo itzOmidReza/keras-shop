@@ -61,7 +61,10 @@ const handleCheckout = () => {
       </SheetHeader>
 
       <!-- ۲. سنجه ارسال رایگان -->
-      <div class="bg-sand/35 p-3.5 border-b border-sand/70 space-y-2">
+      <div
+        v-if="cartStore.freeShippingEnabled"
+        class="bg-sand/35 p-3.5 border-b border-sand/70 space-y-2"
+      >
         <div class="flex items-center justify-between text-xs">
           <div
             class="flex items-center gap-1.5 font-bold"

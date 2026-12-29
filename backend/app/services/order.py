@@ -139,22 +139,21 @@ class OrderService:
                 db, val_req
             )
 
-        from app.core.config import FREE_SHIPPING_THRESHOLD_RIAL
+        from app.services.shipping import get_shipping_config, calculate_shipping_fee_rial
+
+        ship_cfg = await get_shipping_config(db)
         shipping_method = (request_data.shipping_method or "pishtaz").lower()
-        if shipping_method == "free":
-            if subtotal_rial < FREE_SHIPPING_THRESHOLD_RIAL:
-                raise DomainException(
-                    message="سبد خرید به حد نصاب ارسال رایگان نرسیده است.",
-                    code="FREE_SHIPPING_NOT_ELIGIBLE",
-                    status_code=400,
-                )
-            shipping_cost_rial = 0
-        elif subtotal_rial >= FREE_SHIPPING_THRESHOLD_RIAL:
-            shipping_cost_rial = 0
-        elif shipping_method == "tipax":
-            shipping_cost_rial = 600_000
-        else:
-            shipping_cost_rial = 500_000
+        is_free_eligible = (
+            ship_cfg["free_shipping_enabled"]
+            and (subtotal_rial // 10) >= ship_cfg["free_shipping_threshold_toman"]
+        )
+        if shipping_method == "free" and not is_free_eligible:
+            raise DomainException(
+                message="سبد خرید به حد نصاب ارسال رایگان نرسیده است.",
+                code="FREE_SHIPPING_NOT_ELIGIBLE",
+                status_code=400,
+            )
+        shipping_cost_rial = calculate_shipping_fee_rial(subtotal_rial, ship_cfg)
         total_amount_rial = max(0, (subtotal_rial - discount_amount_rial)) + shipping_cost_rial
 
         if coupon_entity:

@@ -6,6 +6,8 @@ import {
   Sparkles,
 } from '@lucide/vue'
 import { IRAN_PROVINCES } from '~/utils/validation'
+import { getCitiesByProvince } from '~/data/iranCities'
+import CityCombobox from '~/components/shared/CityCombobox.vue'
 import type { UserAddress } from '~/types/domain'
 
 defineProps<{
@@ -23,8 +25,20 @@ const emit = defineEmits<{
 
 const fullName = defineModel<string>('fullName', { default: '' })
 const phoneNumber = defineModel<string>('phoneNumber', { default: '' })
-const province = defineModel<string>('province', { default: 'تهران' })
-const city = defineModel<string>('city', { default: 'تهران' })
+const province = defineModel<string>('province', { default: '' })
+const city = defineModel<string>('city', { default: '' })
+
+const handleProvinceChange = (event: Event) => {
+  const newProvince = (event.target as HTMLSelectElement).value
+  if (newProvince !== province.value) {
+    city.value = ''
+    return
+  }
+  const validCities = getCitiesByProvince(newProvince)
+  if (!newProvince || (city.value && !validCities.includes(city.value))) {
+    city.value = ''
+  }
+}
 const postalCode = defineModel<string>('postalCode', { default: '' })
 const exactAddress = defineModel<string>('exactAddress', { default: '' })
 const buildingNumber = defineModel<string>('buildingNumber', { default: '' })
@@ -145,8 +159,9 @@ const acceptTerms = defineModel<boolean>('acceptTerms', { default: true })
             v-model="province"
             class="h-11 w-full rounded-xl border border-sand bg-sand/15 px-3.5 text-xs text-ink focus:border-rose focus:bg-white focus:outline-none transition-all cursor-pointer"
             :class="{ 'border-rose': errors.province }"
+            @change="handleProvinceChange"
           >
-            <option value="" disabled selected>انتخاب استان...</option>
+            <option value="" disabled>انتخاب استان...</option>
             <option v-for="prov in IRAN_PROVINCES" :key="prov" :value="prov">
               {{ prov }}
             </option>
@@ -160,14 +175,13 @@ const acceptTerms = defineModel<boolean>('acceptTerms', { default: true })
           <label for="city" class="text-xs font-bold text-ink">
             شهر <span class="text-rose">*</span>
           </label>
-          <input
+          <CityCombobox
             id="city"
             v-model="city"
-            type="text"
-            placeholder="مثال: تهران"
-            class="h-11 w-full rounded-xl border border-sand bg-sand/15 px-3.5 text-xs text-ink placeholder:text-muted-foreground focus:border-rose focus:bg-white focus:outline-none transition-all"
-            :class="{ 'border-rose': errors.city }"
-          >
+            :province="province"
+            :invalid="Boolean(errors.city)"
+            input-class="h-11 bg-sand/15"
+          />
           <span v-if="errors.city" class="text-[11px] text-rose block">
             {{ errors.city }}
           </span>

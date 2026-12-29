@@ -288,22 +288,12 @@ async def create_order_frontend(
         coupon_obj, discount_rial = await coupon_service.validate_and_calculate(db=db, request_data=c_req)
         coupon_obj.times_used += 1
 
-    # 3. Compute shipping fee server-side from SiteSetting
+    # 3. Compute shipping fee server-side from SiteSetting (never trust client shipping fee)
+    from app.services.shipping import get_shipping_config, calculate_shipping_fee_rial
+
     shipping_method = (payload.shippingMethod or "standard").lower()
-    ship_res = await db.execute(select(SiteSetting).where(SiteSetting.key == "shipping"))
-    ship_setting = ship_res.scalar_one_or_none()
-    ship_cfg = ship_setting.value if ship_setting and isinstance(ship_setting.value, dict) else {}
-
-    free_threshold_toman = int(ship_cfg.get("freeShippingThreshold", 1500000))
-    standard_cost_toman = int(ship_cfg.get("standardCost", 65000))
-    express_cost_toman = int(ship_cfg.get("expressCost", 120000))
-
-    if shipping_method == "express":
-        shipping_cost_rial = express_cost_toman * _TOMAN
-    elif subtotal_rial >= (free_threshold_toman * _TOMAN):
-        shipping_cost_rial = 0
-    else:
-        shipping_cost_rial = standard_cost_toman * _TOMAN
+    ship_cfg = await get_shipping_config(db)
+    shipping_cost_rial = calculate_shipping_fee_rial(subtotal_rial, ship_cfg)
 
     final_total_rial = max(0, subtotal_rial - discount_rial + shipping_cost_rial)
 

@@ -80,9 +80,11 @@ test.describe('Stealth Super Admin Operations Nexus & Security Guard', () => {
     await expect(assignBarcodeBtn).toBeVisible()
     await assignBarcodeBtn.click()
 
-    // بررسی دیالوگ تخصیص بارکد ۲۴ رقمی پست
+    // بررسی دیالوگ تخصیص بارکد ۲۴ رقمی پست (ثبت دستی بدون دکمه‌های وب‌سرویس)
     await expect(page.locator('text=تخصیص بارکد ۲۴ رقمی شرکت ملی پست')).toBeVisible()
-    await page.locator('text=تولید بارکد ۲۴ رقمی نمونه برای تست').click()
+    await expect(page.locator('text=صدور و تخصیص مستقیم از وب‌سرویس پستی')).toHaveCount(0)
+    await expect(page.locator('text=تولید بارکد ۲۴ رقمی نمونه برای تست')).toHaveCount(0)
+    await page.locator('input[placeholder*="بارکد ۲۴ رقمی"]').fill('626019000000000000123456')
 
     // ثبت بارکد
     await page.locator('[data-testid="submit-barcode-btn"]').click()

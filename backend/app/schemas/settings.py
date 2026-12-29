@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SiteBrandingSettings(BaseModel):
@@ -23,12 +23,25 @@ class SiteContactSettings(BaseModel):
 
 
 class SiteShippingSettings(BaseModel):
-    freeShippingThreshold: int = 1500000
-    flatShippingFee: int = 65000
-    estimatedDispatchText: str = "ارسال ۲ تا ۴ روز کاری با پست پیشتاز و تیپاکس"
-    announcementBarText: str = "ارسال رایگان برای تمام سفارش‌های بالای ۱٫۵۰۰٫۰۰۰ تومان"
+    freeShippingEnabled: bool = False
+    freeShippingThreshold: int = Field(default=1500000, ge=0)
+    flatShippingFee: int = Field(default=65000, ge=0)
+    estimatedDispatchText: str = "ارسال ۲ تا ۴ روز کاری با پست پیشتاز"
+    announcementBarText: str = ""
     announcementBarHighlight: str = "ضمانت تعویض تا ۷ روز کاری"
     announcementBarVisible: bool = True
+
+
+class ShippingSettingsResponse(BaseModel):
+    shippingCost: int = Field(ge=0)
+    freeShippingEnabled: bool = False
+    freeShippingThreshold: int = Field(ge=0)
+
+
+class ShippingSettingsUpdateRequest(BaseModel):
+    shippingCost: Optional[int] = Field(default=None, ge=0)
+    freeShippingEnabled: Optional[bool] = None
+    freeShippingThreshold: Optional[int] = Field(default=None, ge=0)
 
 
 class SiteCheckoutRules(BaseModel):

@@ -51,7 +51,10 @@ const cartStore = useCartStore()
       <!-- ستون راست: لیست اقلام سبد خرید -->
       <div class="lg:col-span-8 space-y-6">
         <!-- نوار پیشرفت ارسال رایگان -->
-        <div class="rounded-2xl border border-sand bg-white p-4 sm:p-5 shadow-2xs space-y-3">
+        <div
+          v-if="cartStore.freeShippingEnabled"
+          class="rounded-2xl border border-sand bg-white p-4 sm:p-5 shadow-2xs space-y-3"
+        >
           <div class="flex items-center justify-between text-xs sm:text-sm">
             <div
               class="flex items-center gap-2 font-bold"

@@ -4,7 +4,7 @@ import { siteConfig } from './site'
 export const FREE_SHIPPING_THRESHOLD = siteConfig.policies.freeShippingThreshold
 
 export const announcementBar = {
-  text: 'ارسال رایگان برای تمام سفارش‌های بالای ۱٫۵۰۰٫۰۰۰ تومان',
+  text: 'ارسال سریع با پست پیشتاز به سراسر کشور',
   highlight: `ضمانت تعویض تا ${siteConfig.policies.returnPolicyDays === 7 ? '۷' : siteConfig.policies.returnPolicyDays} روز کاری`,
 } as const
 
@@ -18,7 +18,7 @@ export const brandPerks: readonly BrandPerkItem[] = [
   {
     icon: 'Truck',
     title: 'ارسال سریع کشوری',
-    description: 'سفارش‌های بالای ۱٫۵ م رایگان',
+    description: 'ارسال امن با پست پیشتاز',
   },
   {
     icon: 'RotateCcw',

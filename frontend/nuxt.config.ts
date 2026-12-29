@@ -95,6 +95,7 @@ export default defineNuxtConfig({
       cdnUrl: process.env.NUXT_PUBLIC_CDN_URL || 'https://dl.kerass.ir',
       apiBase: '/api',
       enableDevGateway: process.env.NUXT_PUBLIC_ENABLE_DEV_GATEWAY === 'true',
+      postalWebserviceEnabled: process.env.NUXT_PUBLIC_POSTAL_WEBSERVICE_ENABLED === 'true',
     },
   },
 
