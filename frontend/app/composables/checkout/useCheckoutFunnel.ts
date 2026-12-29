@@ -82,9 +82,10 @@ export function useCheckoutFunnel() {
   const [unit] = defineField('unit')
   const [notes] = defineField('notes')
 
-  // شیوه‌های ارسال و پرداخت
-  const selectedShipping = ref<ShippingMethod>(cartStore.selectedShippingMethod || 'standard')
+  // شیوه‌های ارسال و پرداخت (پست پیشتاز کشوری و درگاه آنلاین شاپرک / بانک سامان)
+  const selectedShipping = ref<ShippingMethod>('standard')
   const selectedPayment = ref<PaymentMethod>('online_gateway')
+  cartStore.setShippingMethod('standard')
 
   // در صورت تغییر اطلاعات سفارش قبل از پرداخت، رسید موقت قبلی نامعتبر شود
   watch(
@@ -95,9 +96,9 @@ export function useCheckoutFunnel() {
     { deep: true },
   )
 
-  const handleShippingChange = (method: ShippingMethod) => {
-    selectedShipping.value = method
-    cartStore.setShippingMethod(method)
+  const handleShippingChange = (_method: ShippingMethod) => {
+    selectedShipping.value = 'standard'
+    cartStore.setShippingMethod('standard')
   }
 
   const goToStep2 = handleSubmit(() => {

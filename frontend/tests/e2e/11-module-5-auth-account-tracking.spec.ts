@@ -270,7 +270,6 @@ test.describe('Module 5: OTP Auth, Account Dashboard & Order Tracking', () => {
       await page.locator('#exactAddress').fill('تهران، خیابان شریعتی، کوچه بهار، پلاک ۱۵')
       await page.locator('#postalCode').fill('1965843211')
       await page.getByRole('button', { name: /انتخاب شیوه ارسال و پرداخت/ }).click()
-      await page.getByText('واریز کارت به کارت مستقیم').click()
       await page.getByRole('button', { name: /ثبت نهایی سفارش و پرداخت/ }).click()
       await page.waitForURL(/\/checkout\/success/, { timeout: 15000 })
       const trackingLink = await page.locator('a[href^="/tracking?order="]').first().getAttribute('href')
