@@ -102,17 +102,27 @@ const handleSaveShipping = async () => {
 
         <div class="sm:col-span-2 flex items-center justify-between rounded-xl border border-sand/70 bg-paper/60 p-4 gap-4">
           <div class="space-y-0.5">
-            <label class="text-xs font-bold text-ink block">
+            <label for="free-shipping-enabled" class="text-xs font-bold text-ink block cursor-pointer select-none">
               فعال‌سازی ارسال رایگان بالای سقف خرید
             </label>
             <p class="text-[11px] text-muted-foreground">
               در صورت غیرفعال بودن، هزینه ارسال پیش‌فرض برای تمام سفارش‌ها محاسبه می‌شود.
             </p>
           </div>
-          <Switch
-            v-model="shipping.freeShippingEnabled"
-            data-testid="free-shipping-enabled-switch"
-          />
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span
+              class="text-[11px] font-bold"
+              :class="shipping.freeShippingEnabled ? 'text-rose' : 'text-muted-foreground'"
+            >
+              {{ shipping.freeShippingEnabled ? 'فعال' : 'غیرفعال' }}
+            </span>
+            <Switch
+              id="free-shipping-enabled"
+              v-model="shipping.freeShippingEnabled"
+              data-testid="free-shipping-enabled-switch"
+              class="cursor-pointer border border-ink/25 data-[state=unchecked]:bg-ink/20 data-[state=checked]:bg-rose data-[state=checked]:border-rose"
+            />
+          </div>
         </div>
 
         <div class="sm:col-span-2 space-y-1.5">
@@ -136,7 +146,7 @@ const handleSaveShipping = async () => {
       <div class="pt-4 border-t border-sand/70 space-y-4">
         <div class="flex items-center justify-between">
           <div class="space-y-0.5">
-            <label class="text-xs font-bold text-ink flex items-center gap-2">
+            <label for="announcement-bar-visible" class="text-xs font-bold text-ink flex items-center gap-2 cursor-pointer select-none">
               <Sparkles class="w-4 h-4 text-rose" />
               <span>نمایش نوار اعلان بالای سایت (Announcement Bar)</span>
             </label>
@@ -145,7 +155,9 @@ const handleSaveShipping = async () => {
             </p>
           </div>
           <Switch
+            id="announcement-bar-visible"
             v-model="shipping.announcementBarVisible"
+            class="cursor-pointer border border-ink/25 data-[state=unchecked]:bg-ink/20 data-[state=checked]:bg-rose data-[state=checked]:border-rose"
           />
         </div>
 
@@ -284,6 +296,7 @@ const handleSaveShipping = async () => {
         </div>
         <Switch
           v-model="checkoutRules.holidayModeEnabled"
+          class="cursor-pointer border border-ink/25 data-[state=unchecked]:bg-ink/20 data-[state=checked]:bg-rose data-[state=checked]:border-rose"
         />
       </div>
 
