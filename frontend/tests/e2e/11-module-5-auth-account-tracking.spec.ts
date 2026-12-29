@@ -188,7 +188,7 @@ test.describe('Module 5: OTP Auth, Account Dashboard & Order Tracking', () => {
     await addrDialog.locator('#addr-postal').fill('۱۹۶۵۸۴۳۲۱۱')
     await expect(addrDialog.locator('#addr-postal')).toHaveValue('1965843211')
     await addrDialog.locator('#addr-province').selectOption('تهران')
-    await addrDialog.locator('#addr-city').fill('تهران')
+    await addrDialog.locator('#addr-city').selectOption('تهران')
     await addrDialog.locator('#addr-exact').fill('تهران، خیابان ولیعصر، کوچه نیلوفر، پلاک ۲۴')
 
     const createAddrPromise = page.waitForResponse((r) => r.url().includes('/api/user/addresses') && r.request().method() === 'POST')
@@ -264,7 +264,7 @@ test.describe('Module 5: OTP Auth, Account Dashboard & Order Tracking', () => {
       await page.locator('#fullName').fill('سارا رضایی')
       await page.locator('#phoneNumber').fill(testPhone)
       await page.locator('#province').selectOption('تهران')
-      await page.locator('#city').fill('تهران')
+      await page.locator('#city').selectOption('تهران')
       await page.locator('#exactAddress').fill('تهران، خیابان شریعتی، کوچه بهار، پلاک ۱۵')
       await page.locator('#postalCode').fill('1965843211')
       await page.getByRole('button', { name: /انتخاب شیوه ارسال و پرداخت/ }).click()
