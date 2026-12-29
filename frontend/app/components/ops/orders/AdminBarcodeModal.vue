@@ -9,6 +9,9 @@ import {
 import { useAdminOrders } from '~/composables/admin/useAdminOrders'
 import { SHIPPING_CARRIERS } from '~/utils/orders'
 
+const runtimeConfig = useRuntimeConfig()
+const postalWebserviceEnabled = computed(() => Boolean(runtimeConfig.public.postalWebserviceEnabled))
+
 const {
   isBarcodeModalOpen,
   selectedOrderForBarcode,
@@ -28,12 +31,13 @@ watch(selectedOrderForBarcode, (order) => {
 })
 
 const generateTestBarcode = () => {
+  if (!postalWebserviceEnabled.value) return
   const carrierType = selectedCarrier.value.includes('تیپاکس') ? 'tipax' : 'post'
   barcodeInput.value = generate24DigitBarcode(carrierType)
 }
 
 const handleWebserviceDispatch = () => {
-  if (!selectedOrderForBarcode.value) return
+  if (!postalWebserviceEnabled.value || !selectedOrderForBarcode.value) return
   const code = dispatchShippingAPI(
     selectedOrderForBarcode.value.orderNumber,
     selectedCarrier.value,
@@ -101,6 +105,7 @@ const handleSubmit = async () => {
             <div class="flex items-center justify-between">
               <label class="block text-xs font-bold text-slate-800">بارکد ۲۴ رقمی پست پیشتاز:</label>
               <button
+                v-if="postalWebserviceEnabled"
                 type="button"
                 class="text-[11px] text-indigo-600 hover:underline flex items-center gap-1 font-bold cursor-pointer"
                 @click="generateTestBarcode"
@@ -120,6 +125,7 @@ const handleSubmit = async () => {
 
           <!-- کلید دریافت مستقیم از وب‌سرویس پستی -->
           <button
+            v-if="postalWebserviceEnabled"
             type="button"
             class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             @click="handleWebserviceDispatch"
