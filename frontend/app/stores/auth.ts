@@ -24,11 +24,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   let initPromise: Promise<void> | null = null
 
-  // کوکی‌های SSR برای دسترسی پایدار میان کلاینت و سرور
-  const cookieAuthToken = useCookie<string | null>('auth_token', { maxAge: 30 * 24 * 60 * 60, path: '/' })
-  const cookieAuthUser = useCookie<User | null>('auth_user', { maxAge: 30 * 24 * 60 * 60, path: '/' })
-  const cookieKerasToken = useCookie<string | null>('keras_auth_token', { maxAge: 30 * 24 * 60 * 60, path: '/' })
-  const cookieKerasUser = useCookie<User | null>('keras_user_data', { maxAge: 30 * 24 * 60 * 60, path: '/' })
+  // کوکی‌های SSR برای دسترسی پایدار میان کلاینت و سرور (انقضا: ۷۲ ساعت)
+  const SESSION_MAX_AGE_SECONDS = 72 * 60 * 60
+  const cookieAuthToken = useCookie<string | null>('auth_token', { maxAge: SESSION_MAX_AGE_SECONDS, path: '/' })
+  const cookieAuthUser = useCookie<User | null>('auth_user', { maxAge: SESSION_MAX_AGE_SECONDS, path: '/' })
+  const cookieKerasToken = useCookie<string | null>('keras_auth_token', { maxAge: SESSION_MAX_AGE_SECONDS, path: '/' })
+  const cookieKerasUser = useCookie<User | null>('keras_user_data', { maxAge: SESSION_MAX_AGE_SECONDS, path: '/' })
 
   // خواندن اولیه از کوکی‌ها فقط در کلاینت تا صفحات کش‌شده SWR هیچ‌گاه داده کاربر را در HTML/Payload نپزند
   if (import.meta.client && !token.value) {
