@@ -36,6 +36,10 @@ export default defineNuxtConfig({
     '~/assets/css/tailwind.css',
   ],
 
+  features: {
+    inlineStyles: true,
+  },
+
   vite: {
     plugins: [tailwindcss()],
   },
@@ -74,7 +78,7 @@ export default defineNuxtConfig({
     url: process.env.NUXT_PUBLIC_SITE_URL || siteConfig.url,
     name: siteConfig.name,
     defaultLocale: 'fa',
-    indexable: false,
+    indexable: process.env.NUXT_SITE_INDEXABLE !== 'false',
   },
 
   image: {
@@ -85,6 +89,10 @@ export default defineNuxtConfig({
   seo: {
     redirectToCanonicalSiteUrl: false,
     automaticTwitterTags: false,
+  },
+  robots: {
+    disallow: ['/internal-ops-nexus', '/checkout', '/cart', '/account', '/dev', '/api'],
+    sitemap: ['/sitemap.xml'],
   },
 
   // ۶. متغیرهای محیطی و پیکربندی زمان اجرا (Runtime Config)

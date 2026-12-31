@@ -28,8 +28,8 @@ class Settings(BaseSettings):
     # Security
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 Days
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 3  # 72 Hours (3 Days)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 3
 
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = 60

@@ -6,7 +6,15 @@ export default defineEventHandler(async (event) => {
   const targetUrl = `${minioBase}${strippedPath}`
 
   try {
-    return await proxyRequest(event, targetUrl)
+    return await proxyRequest(event, targetUrl, {
+      onResponse(ev, response) {
+        if (response.ok) {
+          setResponseHeader(ev, 'cache-control', 'public, max-age=2592000, stale-while-revalidate=86400')
+        } else {
+          setResponseHeader(ev, 'cache-control', 'no-store')
+        }
+      },
+    })
   } catch (error: unknown) {
     const err = error as { statusCode?: number; message?: string; data?: unknown }
     throw createError({
