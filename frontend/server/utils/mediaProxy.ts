@@ -50,6 +50,7 @@ export async function proxyBackendMedia(event: H3Event) {
         if (expectedMime && isGenericOrText) {
           setResponseHeader(ev, 'content-type', expectedMime)
         }
+        setResponseHeader(ev, 'cache-control', 'public, max-age=2592000, stale-while-revalidate=86400')
       },
     })
   } catch (error: unknown) {

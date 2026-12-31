@@ -319,6 +319,8 @@ async def list_products(
 
     total = int((await db.execute(count_stmt)).scalar_one() or 0)
     response.headers["X-Total-Count"] = str(total)
+    if not allow_inactive:
+        response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
 
     # Order by
     if sort == "price_asc":

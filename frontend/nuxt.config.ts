@@ -36,6 +36,10 @@ export default defineNuxtConfig({
     '~/assets/css/tailwind.css',
   ],
 
+  features: {
+    inlineStyles: true,
+  },
+
   vite: {
     plugins: [tailwindcss()],
   },
@@ -74,7 +78,7 @@ export default defineNuxtConfig({
     url: process.env.NUXT_PUBLIC_SITE_URL || siteConfig.url,
     name: siteConfig.name,
     defaultLocale: 'fa',
-    indexable: false,
+    indexable: process.env.NUXT_SITE_INDEXABLE !== 'false',
   },
 
   image: {
