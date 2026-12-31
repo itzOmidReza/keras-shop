@@ -142,6 +142,7 @@ export default defineNuxtConfig({
     '/_nuxt/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     '/fonts/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     '/favicon/**': { headers: { 'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400' } },
+    '/logo.jpg': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
     '/images/**': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
     '/uploads/**': { headers: { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=86400' } },
 
@@ -172,6 +173,13 @@ export default defineNuxtConfig({
           as: 'font',
           type: 'font/woff2',
           href: '/fonts/Vazirmatn-Regular.woff2',
+          crossorigin: 'anonymous',
+        },
+        {
+          rel: 'preload',
+          as: 'font',
+          type: 'font/woff2',
+          href: '/fonts/Vazirmatn-Medium.woff2',
           crossorigin: 'anonymous',
         },
         {
