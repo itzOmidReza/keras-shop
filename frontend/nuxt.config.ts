@@ -90,6 +90,10 @@ export default defineNuxtConfig({
     redirectToCanonicalSiteUrl: false,
     automaticTwitterTags: false,
   },
+  robots: {
+    disallow: ['/internal-ops-nexus', '/checkout', '/cart', '/account', '/dev', '/api'],
+    sitemap: ['/sitemap.xml'],
+  },
 
   // ۶. متغیرهای محیطی و پیکربندی زمان اجرا (Runtime Config)
   runtimeConfig: {
